@@ -44,8 +44,8 @@ mix.js([
 // 	'public/assets/prod/cssmove/style2.min.css')
 //    .purgeCss();
 
-mix.postCss('public/style.css', 
-	'public/assets/prod/cssmove/style.min.css').purgeCss();
+// mix.postCss('public/style.css',
+// 	'public/assets/prod/cssmove/style.min.css').purgeCss();
 
 mix.styles([
 		'public/assets/css/bootstrap/bootstrap.min.css',
@@ -64,6 +64,11 @@ mix.styles([
 		// 'public/assets/css/style.min.css',
 		'public/assets/css/buyer-dashboard/style.css',
 	],
-	'public/assets/prod/css/main.min.css').purgeCss({enabled: true,});
+	'public/assets/prod/css/main.min.css').purgeCss({
+			enabled: true,
+		  content: [
+				'./resources/views/**/*.blade.php',
+		  ]
+	});
 
   mix.copyDirectory('vendor/tinymce/tinymce', 'public/js/tinymce');
