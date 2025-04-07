@@ -9,14 +9,18 @@ on:
 
 jobs:
   deploy:
+    name: Deploy to VPS
     runs-on: ubuntu-latest
 
     steps:
-      - name: 📥 Download Release from GitHub
-        uses: dawidd6/action-download-artifact@v2
+      - name: 📥 Download release zip from GitHub Releases
+        uses: cli/cli-action@v2
         with:
-          name: ${{ github.event.inputs.release }}
-          workflow: build-release.yml
+          args: release download ${{ github.event.inputs.release }} \
+            --repo FutureStarr-Media-Dev/futurestarr \
+            --pattern '*.zip'
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
 
       - name: 🔐 Setup SSH
         run: |
