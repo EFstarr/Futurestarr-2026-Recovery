@@ -58,15 +58,23 @@ jobs:
 
       - name: 🗂 Structure build artifact
         run: |
-          mkdir release
-          rsync -av --exclude=node_modules --exclude=.git --exclude=.github --exclude=tests . ./release
+          mkdir ../release
+          rsync -av \
+            --exclude=node_modules \
+            --exclude=.git \
+            --exclude=.github \
+            --exclude=tests \
+            . ../release
 
       - name: 🗜️ Zip the release
+        id: set_output
         run: |
           BUILD_TIME=$(date +'%Y%m%d-%H%M%S')
-          mv release "release-${BUILD_TIME}"
-          zip -r "release-${BUILD_TIME}.zip" "release-${BUILD_TIME}"
-          echo "RELEASE_FILE=release-${BUILD_TIME}.zip" >> $GITHUB_ENV
+          RELEASE_NAME=release-${BUILD_TIME}
+          mv ../release "../${RELEASE_NAME}"
+          zip -r "${RELEASE_NAME}.zip" "../${RELEASE_NAME}"
+          echo "RELEASE_NAME=${RELEASE_NAME}" >> $GITHUB_ENV
+          echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
 
       - name: 📤 Upload Build Artifact
         uses: actions/upload-artifact@v4
