@@ -1,6 +1,10 @@
 name: Build Laravel Release
 
 on:
+  push:
+    branches:
+      - staging
+
   workflow_dispatch:
     inputs:
       env:
@@ -14,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      APP_ENV: ${{ github.event.inputs.env }}
+      APP_ENV: ${{ github.event.inputs.env || 'staging' }}
 
     steps:
       - name: 📥 Checkout code
@@ -50,7 +54,6 @@ jobs:
         run: |
           php artisan config:clear
           php artisan config:cache
-          php artisan route:cache
           php artisan view:cache
 
       - name: 🗂 Structure build artifact
