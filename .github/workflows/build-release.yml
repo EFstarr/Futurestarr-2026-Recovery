@@ -69,7 +69,7 @@ jobs:
           echo "RELEASE_FILE=release-${BUILD_TIME}.zip" >> $GITHUB_ENV
 
       - name: 📤 Upload Build Artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v3@3e60f84991f33d961cdd0f7c1fcad4a264f7b387
         with:
           name: ${{ env.RELEASE_FILE }}
           path: ${{ env.RELEASE_NAME }}.zip
