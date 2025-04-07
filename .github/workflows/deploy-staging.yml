@@ -38,6 +38,7 @@ jobs:
           RELEASE_NAME="${{ github.event.inputs.release }}"
           ZIP_FILE="${RELEASE_NAME}.zip"
           DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
+          SYMLINK_PATH="/home/u2-juwunp0pgyog/www/staging2.futurestarr.com/public_html"
 
           # Upload zip to server
           scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"$DEPLOY_DIR"
@@ -46,7 +47,7 @@ jobs:
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} <<EOF
             cd "$DEPLOY_DIR"
             unzip -q "$ZIP_FILE" -d "\$RELEASE_NAME"
-            rm -f public_html
-            ln -sfn "\$RELEASE_NAME/public" public_html
-            echo "✅ Deployed \$RELEASE_NAME → public_html"
+            rm -f "$SYMLINK_PATH"
+            ln -sfn "\$DEPLOY_DIR/\$RELEASE_NAME/public" "$SYMLINK_PATH"
+            echo "✅ Deployed \$RELEASE_NAME → $SYMLINK_PATH"
           EOF
