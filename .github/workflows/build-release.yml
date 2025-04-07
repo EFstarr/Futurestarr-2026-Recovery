@@ -58,21 +58,25 @@ jobs:
 
       - name: 🗂 Structure build artifact
         run: |
-          mkdir ../release
+          BUILD_DIR="/tmp/release"
+          mkdir -p "$BUILD_DIR"
           rsync -av \
             --exclude=node_modules \
             --exclude=.git \
             --exclude=.github \
             --exclude=tests \
-            . ../release
+            ./ "$BUILD_DIR"
 
       - name: 🗜️ Zip the release
         id: set_output
         run: |
           BUILD_TIME=$(date +'%Y%m%d-%H%M%S')
-          RELEASE_NAME=release-${BUILD_TIME}
-          mv ../release "../${RELEASE_NAME}"
-          zip -r "${RELEASE_NAME}.zip" "../${RELEASE_NAME}"
+          RELEASE_NAME="release-${BUILD_TIME}"
+          RELEASE_DIR="/tmp/${RELEASE_NAME}"
+          mv /tmp/release "$RELEASE_DIR"
+          cd /tmp
+          zip -r "${RELEASE_NAME}.zip" "$RELEASE_NAME"
+          mv "${RELEASE_NAME}.zip" "$GITHUB_WORKSPACE"
           echo "RELEASE_NAME=${RELEASE_NAME}" >> $GITHUB_ENV
           echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
 
