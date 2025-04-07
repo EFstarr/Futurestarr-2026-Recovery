@@ -22,7 +22,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
-          gh auth login --with-token <<< "$GH_TOKEN"
           gh release download ${{ github.event.inputs.release }} \
             --repo FutureStarr-Media-Dev/futurestarr \
             --pattern '*.zip'
