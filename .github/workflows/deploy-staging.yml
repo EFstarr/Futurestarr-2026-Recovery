@@ -13,14 +13,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: 🧰 Install GitHub CLI
+        run: |
+          sudo apt update
+          sudo apt install -y gh
+
       - name: 📥 Download release zip from GitHub Releases
-        uses: cli/cli-action@v2
-        with:
-          args: release download ${{ github.event.inputs.release }} \
-            --repo FutureStarr-Media-Dev/futurestarr \
-            --pattern '*.zip'
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          gh auth login --with-token <<< "$GH_TOKEN"
+          gh release download ${{ github.event.inputs.release }} \
+            --repo FutureStarr-Media-Dev/futurestarr \
+            --pattern '*.zip'
 
       - name: 🔐 Setup SSH
         run: |
