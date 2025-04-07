@@ -47,7 +47,7 @@ jobs:
 
       - name: 🏗 Build Legacy + Vite assets
         run: |
-          npm run build:legacy
+          npm run production
           npm run build:vite
 
       - name: 🧼 Prepare Laravel build (cache configs etc.)
