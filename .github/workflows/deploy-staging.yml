@@ -1,0 +1,44 @@
+name: Deploy Release to Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Release tag (e.g., release-20250407-230341)'
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Download Release from GitHub
+        uses: dawidd6/action-download-artifact@v2
+        with:
+          name: ${{ github.event.inputs.release }}
+          workflow: build-release.yml
+
+      - name: 🔐 Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: 🚀 Deploy to VPS
+        run: |
+          RELEASE_NAME="${{ github.event.inputs.release }}"
+          ZIP_FILE="${RELEASE_NAME}.zip"
+          DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
+
+          # Upload zip to server
+          scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"$DEPLOY_DIR"
+
+          # Extract and symlink remotely
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} <<EOF
+            cd "$DEPLOY_DIR"
+            unzip -q "$ZIP_FILE" -d "\$RELEASE_NAME"
+            rm -f public_html
+            ln -sfn "\$RELEASE_NAME/public" public_html
+            echo "✅ Deployed \$RELEASE_NAME → public_html"
+          EOF
