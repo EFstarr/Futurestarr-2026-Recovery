@@ -84,3 +84,13 @@ jobs:
         with:
           name: ${{ steps.set_output.outputs.release_name }}
           path: ${{ steps.set_output.outputs.release_name }}.zip
+
+      - name: 📢 Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.set_output.outputs.release_name }}
+          name: "Release ${{ steps.set_output.outputs.release_name }}"
+          body: "Automated release from CI"
+          files: ${{ steps.set_output.outputs.release_name }}.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
