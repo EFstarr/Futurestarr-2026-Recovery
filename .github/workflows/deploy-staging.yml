@@ -6,6 +6,8 @@ on:
       release:
         description: 'Release tag (e.g., release-20250407-230341)'
         required: true
+  release:
+    types: [published]
 
 jobs:
   deploy:
@@ -57,8 +59,8 @@ jobs:
             unzip -o -q \"\$ZIP_FILE\" -d .
             cp -f \"\$ENV_SOURCE\" \"\$RELEASE_PATH/.env\"
 
-            rm -f \"$SYMLINK_PATH\"
-            ln -sfn \"\$RELEASE_PATH/public\" \"$SYMLINK_PATH\"
-
+            rm -rf "$SYMLINK_PATH"
+            cp -R "$RELEASE_PATH/public" "$SYMLINK_PATH"
+          
             echo \"✅ Deployed \$RELEASE_NAME → $SYMLINK_PATH (points to Laravel /public)\"
           "
