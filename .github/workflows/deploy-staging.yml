@@ -43,7 +43,7 @@ jobs:
           ZIP_FILE="$RELEASE_NAME.zip"
           DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
           ENV_SOURCE="/home/u2-juwunp0pgyog/envs/staging2.env"
-          PUBLIC_HTML_PATH="/home/u2-juwunp0pgyog/www/staging2.futurestarr.com/public_html"
+          APP_PATH="/home/u2-juwunp0pgyog/www/staging2.futurestarr.com"
 
           # Upload zip to server
           scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"$DEPLOY_DIR"
@@ -55,15 +55,16 @@ jobs:
             ZIP_FILE=\"$ZIP_FILE\"
             DEPLOY_DIR=\"$DEPLOY_DIR\"
             ENV_SOURCE=\"$ENV_SOURCE\"
-            RELEASE_PATH=\"\$DEPLOY_DIR/\$RELEASE_NAME\"
-            PUBLIC_HTML_PATH=\"$PUBLIC_HTML_PATH\"
+            APP_PATH=\"$APP_PATH\"
 
             cd \"\$DEPLOY_DIR\"
-            unzip -o -q \"\$ZIP_FILE\" -d .
-            cp -f \"\$ENV_SOURCE\" \"\$RELEASE_PATH/.env\"
+            unzip -o -q \"\$ZIP_FILE\" -d \"\$APP_PATH\"
+            cp -f \"\$ENV_SOURCE\" \"\$APP_PATH/.env\"
 
-            rm -rf \"\$PUBLIC_HTML_PATH\"
-            cp -R \"\$RELEASE_PATH/public\" \"\$PUBLIC_HTML_PATH\"
+            if [ -d \"\$APP_PATH/public_html\" ]; then
+              rm -rf \"\$APP_PATH/public_html\"
+            fi
+            mv \"\$APP_PATH/public\" \"\$APP_PATH/public_html\"
 
-            echo \"✅ Deployed \$RELEASE_NAME → \$PUBLIC_HTML_PATH (copied Laravel /public contents)\"
+            echo \"✅ Deployed \$RELEASE_NAME with public renamed to public_html in \$APP_PATH\"
           "
