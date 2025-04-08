@@ -56,8 +56,8 @@ jobs:
 
             cd \"\$DEPLOY_DIR\"
             rm -rf \"\$TEMP_DIR\"
-            mkdir -p \"\$TEMP_DIR\"
-            unzip -o -q \"\$ZIP_FILE\" -d \"\$TEMP_DIR\"
+            unzip -o -q \"\$ZIP_FILE\" -d .
+            mv \"\$DEPLOY_DIR/\$RELEASE_NAME\" \"\$TEMP_DIR\"
             cp -f \"\$ENV_SOURCE\" \"\$TEMP_DIR/.env\"
 
             rm -f \"\$BASE_DIR/current\"
