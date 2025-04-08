@@ -44,24 +44,24 @@ jobs:
           # Upload zip to server
           scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"$DEPLOY_DIR"
 
-          # Extract, copy .env, and update symlinks remotely
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} bash <<'EOF'
+          # Remote deployment logic
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
             set -e
-            RELEASE_NAME="${RELEASE_NAME}"
-            DEPLOY_DIR="${DEPLOY_DIR}"
-            BASE_DIR="${BASE_DIR}"
-            ENV_SOURCE="${ENV_SOURCE}"
-            ENV_DEST="$DEPLOY_DIR/$RELEASE_NAME/.env"
+            RELEASE_NAME=\"$RELEASE_NAME\"
+            DEPLOY_DIR=\"$DEPLOY_DIR\"
+            BASE_DIR=\"$BASE_DIR\"
+            ENV_SOURCE=\"$ENV_SOURCE\"
+            ENV_DEST=\"\$DEPLOY_DIR/\$RELEASE_NAME/.env\"
 
-            cd "$DEPLOY_DIR"
-            unzip -o -q "$ZIP_FILE" -d "$RELEASE_NAME"
-            cp -f "$ENV_SOURCE" "$ENV_DEST"
+            cd \"\$DEPLOY_DIR\"
+            unzip -o -q \"\$ZIP_FILE\" -d \"\$RELEASE_NAME\"
+            cp -f \"\$ENV_SOURCE\" \"\$ENV_DEST\"
 
-            rm -f "$BASE_DIR/current"
-            ln -sfn "$DEPLOY_DIR/$RELEASE_NAME" "$BASE_DIR/current"
+            rm -f \"\$BASE_DIR/current\"
+            ln -sfn \"\$DEPLOY_DIR/\$RELEASE_NAME\" \"\$BASE_DIR/current\"
 
-            rm -f "$BASE_DIR/public_html"
-            ln -sfn "$BASE_DIR/current/public" "$BASE_DIR/public_html"
+            rm -f \"\$BASE_DIR/public_html\"
+            ln -sfn \"\$BASE_DIR/current/public\" \"\$BASE_DIR/public_html\"
 
-            echo "✅ Deployed $RELEASE_NAME → $BASE_DIR/current with public_html pointing to /public"
-          EOF
+            echo \"✅ Deployed \$RELEASE_NAME → \$BASE_DIR/current with public_html pointing to /public\"
+          "
