@@ -38,8 +38,8 @@ jobs:
           RELEASE_NAME="${{ github.event.inputs.release }}"
           ZIP_FILE="$RELEASE_NAME.zip"
           DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
-          BASE_DIR="/home/u2-juwunp0pgyog/www/staging2.futurestarr.com"
           ENV_SOURCE="/home/u2-juwunp0pgyog/envs/staging2.env"
+          SYMLINK_PATH="/home/u2-juwunp0pgyog/www/staging2.futurestarr.com/public_html"
 
           # Upload zip to server
           scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"$DEPLOY_DIR"
@@ -50,21 +50,15 @@ jobs:
             RELEASE_NAME=\"$RELEASE_NAME\"
             ZIP_FILE=\"$ZIP_FILE\"
             DEPLOY_DIR=\"$DEPLOY_DIR\"
-            BASE_DIR=\"$BASE_DIR\"
             ENV_SOURCE=\"$ENV_SOURCE\"
-            TEMP_DIR=\"\$DEPLOY_DIR/tmp-\$RELEASE_NAME\"
+            RELEASE_PATH=\"\$DEPLOY_DIR/\$RELEASE_NAME\"
 
             cd \"\$DEPLOY_DIR\"
-            rm -rf \"\$TEMP_DIR\"
             unzip -o -q \"\$ZIP_FILE\" -d .
-            mv \"\$DEPLOY_DIR/\$RELEASE_NAME\" \"\$TEMP_DIR\"
-            cp -f \"\$ENV_SOURCE\" \"\$TEMP_DIR/.env\"
+            cp -f \"\$ENV_SOURCE\" \"\$RELEASE_PATH/.env\"
 
-            rm -f \"\$BASE_DIR/current\"
-            ln -sfn \"\$TEMP_DIR\" \"\$BASE_DIR/current\"
+            rm -f \"$SYMLINK_PATH\"
+            ln -sfn \"\$RELEASE_PATH/public\" \"$SYMLINK_PATH\"
 
-            rm -f \"\$BASE_DIR/public_html\"
-            ln -sfn \"\$BASE_DIR/current/public\" \"\$BASE_DIR/public_html\"
-
-            echo \"✅ Deployed \$RELEASE_NAME → \$BASE_DIR/current with public_html pointing to /public\"
+            echo \"✅ Deployed \$RELEASE_NAME → $SYMLINK_PATH (points to Laravel /public)\"
           "
