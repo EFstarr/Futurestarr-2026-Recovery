@@ -44,6 +44,7 @@ jobs:
           DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
           ENV_SOURCE="/home/u2-juwunp0pgyog/envs/staging2.env"
           APP_PATH="/home/u2-juwunp0pgyog/www/staging2.futurestarr.com"
+          TMP_PATH="\$APP_PATH/tmp-\$RELEASE_NAME"
 
           # Upload zip to server
           scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"$DEPLOY_DIR"
@@ -56,15 +57,21 @@ jobs:
             DEPLOY_DIR=\"$DEPLOY_DIR\"
             ENV_SOURCE=\"$ENV_SOURCE\"
             APP_PATH=\"$APP_PATH\"
+            TMP_PATH=\"$APP_PATH/tmp-$RELEASE_NAME\"
 
             cd \"\$DEPLOY_DIR\"
-            unzip -o -q \"\$ZIP_FILE\" -d \"\$APP_PATH\"
+            unzip -o -q \"\$ZIP_FILE\" -d \"\$TMP_PATH\"
+
+            INNER_DIR=\"\$(find \"\$TMP_PATH\" -mindepth 1 -maxdepth 1 -type d)\"
+
+            cp -R \"\$INNER_DIR/\"* \"\$APP_PATH/\"
             cp -f \"\$ENV_SOURCE\" \"\$APP_PATH/.env\"
 
             if [ -d \"\$APP_PATH/public_html\" ]; then
               rm -rf \"\$APP_PATH/public_html\"
             fi
             mv \"\$APP_PATH/public\" \"\$APP_PATH/public_html\"
+            rm -rf \"\$TMP_PATH\"
 
-            echo \"✅ Deployed \$RELEASE_NAME with public renamed to public_html in \$APP_PATH\"
+            echo \"✅ Deployed \$RELEASE_NAME with public → public_html in \$APP_PATH\"
           "
