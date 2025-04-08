@@ -64,4 +64,4 @@ jobs:
             ln -sfn "$BASE_DIR/current/public" "$BASE_DIR/public_html"
 
             echo "✅ Deployed $RELEASE_NAME → $BASE_DIR/current with public_html pointing to /public"
-          EOF
+EOF
