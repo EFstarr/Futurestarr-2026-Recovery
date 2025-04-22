@@ -64,6 +64,10 @@
             &copy; {{ new Date().getFullYear() }} Future Starr Media LLC. All rights reserved.
         </div>
 
+        <div class="sticky-footer-ad">
+            <AdSenseAd /> <!-- Sticky footer -->
+        </div>
+
         <BackToTop />
     </footer>
 </template>
@@ -82,9 +86,22 @@ const { loadHelpCrunch } = useHelpCrunch()
 
 onMounted(() => {
 	loadHelpCrunch()
+    if (window.adsbygoogle) {
+        window.adsbygoogle.push({});
+    }
 })
 
 const page = usePage()
 const siteConfig = computed(() => page.props.siteConfig)
 const routes = computed(() => page.props.ziggy.routes)
 </script>
+
+<style scoped>
+.sticky-footer-ad {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: #fff;
+  z-index: 1000;
+}
+</style>
