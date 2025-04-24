@@ -99,16 +99,4 @@
   </div>
   <!-- /.content-wrapper -->
 
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "{{ $post->title }}",
-  "image": "{{ $post->image_url }}",
-  "author": "{{ $post->author }}",
-  "datePublished": "{{ $post->published_at }}",
-  "description": "{{ $post->summary }}"
-}
-</script>
-
 @endsection
