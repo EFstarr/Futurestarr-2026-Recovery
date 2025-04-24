@@ -64,6 +64,10 @@
             &copy; {{ new Date().getFullYear() }} Future Starr Media LLC. All rights reserved.
         </div>
 
+        <div class="sticky-footer-ad">
+            <AdSenseAd /> <!-- Sticky footer -->
+        </div>
+
         <BackToTop />
     </footer>
 </template>
@@ -76,6 +80,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { useHelpCrunch } from '@/composables/useHelpCrunch'
 import BackToTop from '@/components/layouts/BackToTop.vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
+import AdSenseAd from '@/components/AdSenseAd.vue';
 
 const { loadHelpCrunch } = useHelpCrunch()
 
@@ -88,3 +93,13 @@ const page = usePage()
 const siteConfig = computed(() => page.props.siteConfig)
 const routes = computed(() => page.props.ziggy.routes)
 </script>
+
+<style scoped>
+.sticky-footer-ad {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: #fff;
+  z-index: 1000;
+}
+</style>
