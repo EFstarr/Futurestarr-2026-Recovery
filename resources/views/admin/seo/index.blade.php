@@ -100,6 +100,7 @@
   <!-- /.content-wrapper -->
 
   <script type="application/ld+json">
+    
    {
      "@context": "https://schema.org",
      "@type": "BlogPosting",
@@ -110,5 +111,5 @@
      "description": "{{ $post->summary }}"
    }
    </script>
-   
+
 @endsection
