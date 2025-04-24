@@ -1,21 +1,15 @@
 <template>
-    <div>
-        <AdSenseAd /> <!-- Above the fold -->
-        <a :href="blogUrl" class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow animate__animated animate__fadeInUp">
-            <img :src="image" :alt="title" class="w-full h-60 object-cover" />
-            <div class="p-5">
-                <h3 class="font-semibold text-lg mb-2 leading-tight line-clamp-2">{{ title }}</h3>
-                <p class="text-sm text-gray-600 mb-4 line-clamp-3" v-html="summary"></p>
-                <div class="text-xs text-gray-500 flex items-center justify-between">
-                    <span>By {{ author }}</span>
-                    <span>{{ date }}</span>
-                </div>
+    <a :href="blogUrl" class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow animate__animated animate__fadeInUp">
+        <img :src="image" :alt="title" class="w-full h-60 object-cover" />
+        <div class="p-5">
+            <h3 class="font-semibold text-lg mb-2 leading-tight line-clamp-2">{{ title }}</h3>
+            <p class="text-sm text-gray-600 mb-4 line-clamp-3" v-html="summary"></p>
+            <div class="text-xs text-gray-500 flex items-center justify-between">
+                <span>By {{ author }}</span>
+                <span>{{ date }}</span>
             </div>
-        </a>
-        <AdSenseAd /> <!-- After first H2 -->
-        <AdSenseAd /> <!-- Mid-content -->
-        <AdSenseAd /> <!-- Before conclusion -->
-    </div>
+        </div>
+    </a>
 </template>
 
 <script setup>
