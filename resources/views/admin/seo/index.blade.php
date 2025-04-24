@@ -110,4 +110,5 @@
      "description": "{{ $post->summary }}"
    }
    </script>
+   
 @endsection
