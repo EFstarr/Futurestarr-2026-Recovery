@@ -82,11 +82,11 @@ jobs:
           mv "${RELEASE_NAME}.zip" "$GITHUB_WORKSPACE"
           echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
 
-      - name: 📤 Upload Build Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.set_output.outputs.release_name }}
-          path: ${{ steps.set_output.outputs.release_name }}.zip
+      # - name: 📤 Upload Build Artifact
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: ${{ steps.set_output.outputs.release_name }}
+      #     path: ${{ steps.set_output.outputs.release_name }}.zip
 
       - name: 📢 Create GitHub Release
         uses: softprops/action-gh-release@v1
