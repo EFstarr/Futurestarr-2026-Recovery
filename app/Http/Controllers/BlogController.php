@@ -131,94 +131,88 @@ class BlogController extends Controller
 
     /*** Single Blog Data Based Upon Blog Id** @param  int  $id* @return \Illuminate\Http\Response*/
 
-    public function singleDetailedRq($cat_slug = '', $blog_slug = '' ,Request $request) 
+    public function singleDetailedRq($cat_slug = '', $blog_slug = '', Request $request)
     {
+        if (!empty($blog_slug) && is_string($blog_slug)) {
+            $talentCategories = TalentCatagory::all();
+            $blogData = BlogContent::with(['getBlogCatagories', 'getBlogComments'])
+                ->where('slug', $blog_slug)
+                ->first();
 
-        if(!empty($blog_slug) && is_string($blog_slug)) 
-        {
-             $talentCategories = [];
-             $blogData = [];
-             $relatedBlogs = [];
-             $metaTags = [];
-             $tag_array = [];
-            
-             $talentCategories = TalentCatagory::all();
+            if (!$blogData) {
+                Session::flash('info', 'Sorry, no such blog available.');
+                return redirect(route('blog.index'));
+            }
 
+            // Increment blog views
+            $blogData->increment('views');
+            $blogData->save();
 
-             $blogCondition = ['slug' => $blog_slug];
-             $blogData = BlogContent::with(['getBlogCatagories', 'getBlogComments'])->where($blogCondition)->first();
-             if(!$blogData){
-                 $totalSubscribers = "No record about Author";
-             }else{
-             $blogAuthor = $blogData['author_token'];
-             $totalSubscribers = BlogSubscription::where('author_token', $blogAuthor)->count();
-             }
+            // Google AdSense ad code
+            $adCode = '<ins class="adsbygoogle"
+                style="display:block"
+                data-ad-client="ca-pub-5874817565023470"
+                data-ad-slot="1805327372"
+                data-ad-format="auto"
+                data-full-width-responsive="true"></ins>
+                <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>';
 
-             if(!empty($blogData)) 
-             {
-                $blogData->increment('views');
-                $blogData->save();
-                    $slug_cat_id = '';
-                   foreach ($talentCategories as $allcats) {
-                     if(strtolower(str_replace(' ', '-', $allcats['name'])) == strtolower($cat_slug)){
-                        $slug_cat_id = $allcats['id'];
-                     }
-                   }
-                 $category_id = $blogData['cat_id'];
-                 if($category_id == $slug_cat_id || $cat_slug == 'detailed' ){
-                   $relatedBlogCond = ['cat_id' => $category_id, 'blog_status' => 1];
-                   $relatedBlogs = BlogContent::where($relatedBlogCond)->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')->where('id',  '!=',  $blogData['id'])->inRandomOrder()->take(15)->get();
+            // Insert ad after the first <h2>
+            $blogData->content = preg_replace('/(<h2[^>]*>.*?<\/h2>)/i', '$1' . $adCode, $blogData->content, 1);
 
-                   $metaTags['title'] = $blogData['title'];
-                   $metaTags['title'] = strlen($metaTags['title']) > 45 ? substr($metaTags['title'],0,45)."..." : $metaTags['title'];
-                   $metaTags['og_image'] = env('APP_URL') .'/'. $blogData['blog_img'];
-                   
-                   $tag_array = ['meta_tags' => $blogData['meta_tags'], 'meta_keywords' => $blogData['meta_keywords'], 'meta_description' => $blogData['meta_description'] ];
+            // Insert ad just before the fourth <h2>
+            $blogData->content = preg_replace_callback(
+                '/(<h2[^>]*>.*?<\/h2>)/i',
+                function ($matches) use (&$adCode) {
+                    static $count = 0;
+                    $count++;
+                    // Insert the ad only before the fourth <h2>
+                    return $count === 4 ? $adCode . $matches[0] : $matches[0];
+                },
+                $blogData->content
+            );
 
-                   $check = Auth::check();
-                   $categoryName = TalentCatagory::where('id', $category_id)->pluck('name')->first();
-                   $catog['cat']  = $categoryName;
-                   $blogData->content = str_replace('<h1', '<h2', $blogData->content);
-                   $blogData->content = str_replace('</h1', '</h2', $blogData->content);
-                   $blogData->content = str_replace('http://futurestarr', 'https://www.futurestarr', $blogData->content);
-                   $blogData->content = str_replace('http://www.futurestarr', 'https://www.futurestarr', $blogData->content);
+            // Prepare other data for the view
+            $totalSubscribers = BlogSubscription::where('author_token', $blogData['author_token'])->count();
+            $relatedBlogs = BlogContent::where('cat_id', $blogData['cat_id'])
+                ->where('blog_status', 1)
+                ->where('id', '!=', $blogData['id'])
+                ->inRandomOrder()
+                ->take(15)
+                ->get();
 
-                   $blogData->content = $this->removeDuplicateHeadings($blogData->content);
-                   
-                   //// check same headings for SEO
-                   $itavail = strpos(strtolower($blogData->content), strtolower('>'.$blogData->title));
-                   // dd(strtolower('>'.$blogData->title));
-                   if($itavail !== false)
-                    {
-                        
-                        $isHeading = $blogData->content[($itavail-2)];
-                        
-                        if($isHeading == "h")
-                        {   
-                           $isHeading .= $blogData->content[($itavail-1)];
-                           $blogData->content = str_replace('<'.$isHeading.'>'.$blogData->title.'</'.$isHeading.'>', '', $blogData->content);
-                        }
-                    }
-                    $tag_array['meta_description'] = strlen($tag_array['meta_description']) > 51 ? substr($tag_array['meta_description'],0,51)."..." : $tag_array['meta_description'];
-                    return view('frontend.blog.detailed', compact('blogData', 'totalSubscribers', 'talentCategories', 'check', 'relatedBlogs', 'tag_array', 'metaTags', 'catog'))->with('layouts', 'talent');
-                 }
-                 else
-                 {
-                    Session::flash('info', 'Sorry No such blog available in this category.');
-                    return redirect( route('blog.index') );
-                 }
-             } 
-             else 
-             {
-                Session::flash('info', 'Sorry No such blog available.');
-                return redirect( route('blog.index') );
-             }
-        } 
-        else 
-        {
-            return redirect( route('blog.index') );
+            $metaTags = [
+                'title' => strlen($blogData['title']) > 45 ? substr($blogData['title'], 0, 45) . "..." : $blogData['title'],
+                'og_image' => env('APP_URL') . '/' . $blogData['blog_img'],
+            ];
+
+            $tag_array = [
+                'meta_tags' => $blogData['meta_tags'],
+                'meta_keywords' => $blogData['meta_keywords'],
+                'meta_description' => strlen($blogData['meta_description']) > 51
+                    ? substr($blogData['meta_description'], 0, 51) . "..."
+                    : $blogData['meta_description'],
+            ];
+
+            $check = Auth::check();
+            $categoryName = TalentCatagory::where('id', $blogData['cat_id'])->pluck('name')->first();
+            $catog = ['cat' => $categoryName];
+
+            return view('frontend.blog.detailed', compact(
+                'blogData',
+                'totalSubscribers',
+                'talentCategories',
+                'check',
+                'relatedBlogs',
+                'tag_array',
+                'metaTags',
+                'catog'
+            ))->with('layouts', 'talent');
         }
+
+        return redirect(route('blog.index'));
     }
+
     public function addBlogLinks(Request $request)
     {
         $validated = $request->validate([

@@ -1,7 +1,5 @@
 @extends('layouts.talent') 
 @section('head_script')
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5874817565023470"
-     crossorigin="anonymous"></script>
 <!-- FutureStarr Ad Campaign 1 -->
 
 @endsection
@@ -33,6 +31,7 @@
 
 <section>
    <div class="container">
+   <x-ad-sense-ad slotId="1805327372" />
    <div class="row">
       <main class="col-md-8 col-lg-9 mb-5 detail-blog-secss">
          <div class="text-extra-dark-gray margin-20px-bottom alt-font text-uppercase text-large font-weight-600 ">
@@ -49,6 +48,7 @@
                {!! $blogData->content !!}
             </p>
          </div>
+         <x-ad-sense-ad slotId="1805327372" />
          <div class="col-md-12 blog-sectionss social-icon-style-6 text-center border-all pt-5 border-top-none">
             <h2 class="pb-4">Share Article</h2>
             <ul class="extra-small-icon pb-4 sharebut">
@@ -84,7 +84,7 @@
                            <div class="card-body">
                               <h4 class="card-title">{{ $blog->meta_tags ?: '' }}</h4>
                               <p style="margin: 15px 5px;" class="card-text">{!! Str::limit(strip_tags($blog->content), 105) !!}</p>
-                              <a href="{{ route('blog.detailed', [ $blog->getBlogCatagories['slug'], $blog->slug] ) }}" class="btn btn-primary">Explore</a>
+                              <a href="{{ route('blog.detailed', [ $blog->getBlogCatagories['slug'], $blog->slug] ) }}" class="btn btn-primary">Explorerrr</a>
                            </div>
                            <div class="col-md-12 border-top padd-15">
                               <div class="dt-au-lestar col-xs-2 col-md-3 star-author text-medium-gray text-extra-small text-uppercase alt-font">
@@ -306,13 +306,11 @@
       </div>
       </aside>
       </div>
-      <ins class="adsbygoogle"
-        style="display:block"
-        data-ad-client="ca-pub-5874817565023470"
-        data-ad-slot="1805327372"
-        data-ad-format="auto"
-        data-full-width-responsive="true">
-      </ins>
+      <x-ad-sense-ad slotId="1805327372" />
+   </div>
+
+   <div class="sticky-footer-ad">
+      <x-ad-sense-ad slotId="1805327372" />
    </div>
 </section>
 <!-- end blog content section -->
@@ -445,6 +443,22 @@
      .paypal-donate{
       margin-top: 30px;
      }
+    .sticky-footer-ad {
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+        background: #fff;
+        z-index: 1000;
+        text-align: center;
+        display: none; /* Hide by default */
+    }
+
+    /* Show only on screens smaller than 768px (mobile devices) */
+    @media screen and (max-width: 768px) {
+        .sticky-footer-ad {
+            display: block;
+        }
+    }
    </style>
         {{-- Buy Guest Post Model Open --}}
 <!-- Modal -->
