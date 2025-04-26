@@ -19,7 +19,25 @@ jobs:
         run: |
           sudo apt update
           sudo apt install -y gh
+          
+      - name: 📥 Checkout Code
+        uses: actions/checkout@v3
 
+      - name: 🔍 Verify Secrets
+        run: |
+          if [ -z "${{ secrets.GH_PAT }}" ]; then
+            echo "❌ GH_PAT is missing or empty!"
+            exit 1
+          else
+            echo "✅ GH_PAT is set."
+          fi
+
+          if [ -z "${{ secrets.SSH_KEY }}" ]; then
+            echo "❌ SSH_KEY is missing!"
+            exit 1
+          else
+            echo "✅ SSH_KEY is set."
+          fi
       - name: 📥 Download release zip from GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
