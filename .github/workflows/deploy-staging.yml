@@ -19,30 +19,30 @@ jobs:
         run: |
           sudo apt update
           sudo apt install -y gh
-          
-      - name: 📥 Checkout Code
-        uses: actions/checkout@v3
 
-      - name: 🔍 Verify Secrets
-        run: |
-          if [ -z "${{ secrets.GH_PAT }}" ]; then
-            echo "❌ GH_PAT is missing or empty!"
-            exit 1
-          else
-            echo "✅ GH_PAT is set."
-          fi
-
-          if [ -z "${{ secrets.SSH_KEY }}" ]; then
-            echo "❌ SSH_KEY is missing!"
-            exit 1
-          else
-            echo "✅ SSH_KEY is set."
-          fi
       - name: 📥 Download release zip from GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
-          TAG_NAME=${{ github.event.release.tag_name || github.event.inputs.release }}
+          # Get TAG_NAME from release event or workflow_dispatch input
+          if [ -n "${{ github.event.release.tag_name }}" ]; then
+            TAG_NAME="${{ github.event.release.tag_name }}"
+          else
+            TAG_NAME="${{ github.event.inputs.release }}"
+          fi
+          
+          echo "Using TAG_NAME=$TAG_NAME"
+
+          # Authenticate with GH_TOKEN
+          echo "$GH_TOKEN" | gh auth login --with-token
+
+          # Check if repository exists first
+          if ! gh repo view FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
+            echo "❌ Repository 'FutureStarr-Media-Dev/futurestarr' not found or access denied."
+            exit 1
+          fi
+
+          # Download release assets
           gh release download "$TAG_NAME" \
             --repo FutureStarr-Media-Dev/futurestarr \
             --pattern '*.zip'
@@ -56,7 +56,12 @@ jobs:
 
       - name: 🚀 Deploy to VPS
         run: |
-          TAG_NAME=${{ github.event.release.tag_name || github.event.inputs.release }}
+          if [ -n "${{ github.event.release.tag_name }}" ]; then
+            TAG_NAME="${{ github.event.release.tag_name }}"
+          else
+            TAG_NAME="${{ github.event.inputs.release }}"
+          fi
+
           RELEASE_NAME="$TAG_NAME"
           ZIP_FILE="$RELEASE_NAME.zip"
           DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
@@ -75,7 +80,7 @@ jobs:
             DEPLOY_DIR=\"$DEPLOY_DIR\"
             ENV_SOURCE=\"$ENV_SOURCE\"
             APP_PATH=\"$APP_PATH\"
-            TMP_PATH=\"$APP_PATH/tmp-$RELEASE_NAME\"
+            TMP_PATH=\"\$APP_PATH/tmp-\$RELEASE_NAME\"
 
             cd \"\$DEPLOY_DIR\"
             unzip -o -q \"\$ZIP_FILE\" -d \"\$TMP_PATH\"
