@@ -396,8 +396,8 @@ if(!empty($segment)) { $bodyClass = Request::segment(1); } else { $bodyClass ='h
 
 	<script  src="https://code.jquery.com/jquery-3.4.1.min.js" integrity="sha256-CSXorXvZcTkaix6Yvo6HppcZGetbYMGWSFlBw8HfCJo=" crossorigin="anonymous"></script>
         <!--<script  src="https://futurestarr.b-cdn.net/jquery-3.4.1.min.js" ></script>-->
-
-	<!-- <script defer src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5874817565023470" crossorigin="anonymous"></script> -->
+        
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5874817565023470" crossorigin="anonymous"></script>
 
 	<script defer src="/public/assets/js/popper.min.js"></script>
 	<script defer src="https://maxcdn.bootstrapcdn.com/bootstrap/4.3.0/js/bootstrap.min.js"></script>
