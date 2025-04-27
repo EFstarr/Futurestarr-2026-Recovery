@@ -14,6 +14,17 @@ jobs:
     name: Deploy to VPS
     runs-on: ubuntu-latest
 
+    env: # <<< Common environment variables shared to all steps
+      GH_TOKEN: ${{ secrets.GH_PAT }}
+      INPUT_TAG_NAME: ${{ github.event.inputs.release }}
+      RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
+      DEPLOY_DIR: ${{ secrets.DEPLOY_PATH }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+      ENV_SOURCE: "/home/u2-juwunp0pgyog/envs/staging2.env"
+      APP_PATH: "/home/u2-juwunp0pgyog/www/staging2.futurestarr.com"
+
     steps:
       - name: 🧰 Install GitHub CLI
         run: |
@@ -21,24 +32,27 @@ jobs:
           sudo apt install -y gh
 
       - name: 📥 Download release zip from GitHub Releases
-        env:
-          GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
-          # Get TAG_NAME from release event or workflow_dispatch input
-          if [ -n "${{ github.event.release.tag_name }}" ]; then
-            TAG_NAME="${{ github.event.release.tag_name }}"
+          # Determine TAG_NAME
+          if [ -n "$RELEASE_TAG_NAME" ]; then
+            TAG_NAME="$RELEASE_TAG_NAME"
           else
-            TAG_NAME="${{ github.event.inputs.release }}"
+            TAG_NAME="$INPUT_TAG_NAME"
           fi
-          
           echo "Using TAG_NAME=$TAG_NAME"
 
           # Authenticate with GH_TOKEN
           echo "$GH_TOKEN" | gh auth login --with-token
 
-          # Check if repository exists first
+          # Check if repository exists
           if ! gh repo view FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
             echo "❌ Repository 'FutureStarr-Media-Dev/futurestarr' not found or access denied."
+            exit 1
+          fi
+
+          # Check if release exists
+          if ! gh release view "$TAG_NAME" --repo FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
+            echo "❌ Release with tag '$TAG_NAME' not found."
             exit 1
           fi
 
@@ -52,40 +66,41 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
 
       - name: 🚀 Deploy to VPS
         run: |
-          if [ -n "${{ github.event.release.tag_name }}" ]; then
-            TAG_NAME="${{ github.event.release.tag_name }}"
+          if [ -n "$RELEASE_TAG_NAME" ]; then
+            TAG_NAME="$RELEASE_TAG_NAME"
           else
-            TAG_NAME="${{ github.event.inputs.release }}"
+            TAG_NAME="$INPUT_TAG_NAME"
           fi
 
           RELEASE_NAME="$TAG_NAME"
           ZIP_FILE="$RELEASE_NAME.zip"
-          DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
-          ENV_SOURCE="/home/u2-juwunp0pgyog/envs/staging2.env"
-          APP_PATH="/home/u2-juwunp0pgyog/www/staging2.futurestarr.com"
-          TMP_PATH="\$APP_PATH/tmp-\$RELEASE_NAME"
+          TMP_PATH="$APP_PATH/tmp-$RELEASE_NAME"
+
+          echo "Uploading $ZIP_FILE to $SSH_HOST:$DEPLOY_DIR..."
 
           # Upload zip to server
-          scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"$DEPLOY_DIR"
+          scp -P "$SSH_PORT" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR"
 
-          # Remote deployment logic
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
+          echo "Deploying release on server..."
+
+          # SSH into server and deploy
+          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "
             set -e
             RELEASE_NAME=\"$RELEASE_NAME\"
             ZIP_FILE=\"$ZIP_FILE\"
             DEPLOY_DIR=\"$DEPLOY_DIR\"
             ENV_SOURCE=\"$ENV_SOURCE\"
             APP_PATH=\"$APP_PATH\"
-            TMP_PATH=\"\$APP_PATH/tmp-\$RELEASE_NAME\"
+            TMP_PATH=\"$TMP_PATH\"
 
             cd \"\$DEPLOY_DIR\"
             unzip -o -q \"\$ZIP_FILE\" -d \"\$TMP_PATH\"
 
-            INNER_DIR=\"\$(find \"\$TMP_PATH\" -mindepth 1 -maxdepth 1 -type d)\"
+            INNER_DIR=\$(find \"\$TMP_PATH\" -mindepth 1 -maxdepth 1 -type d)
 
             cp -R \"\$INNER_DIR/\"* \"\$APP_PATH/\"
             cp -f \"\$ENV_SOURCE\" \"\$APP_PATH/.env\"
@@ -94,6 +109,7 @@ jobs:
               rm -rf \"\$APP_PATH/public_html\"
             fi
             mv \"\$APP_PATH/public\" \"\$APP_PATH/public_html\"
+
             rm -rf \"\$TMP_PATH\"
 
             echo \"✅ Deployed \$RELEASE_NAME with public → public_html in \$APP_PATH\"
