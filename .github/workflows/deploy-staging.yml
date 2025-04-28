@@ -14,6 +14,7 @@ jobs:
     name: Deploy to VPS
     runs-on: ubuntu-latest
     env:
+      TAG_NAME: ${{ github.event.release.tag_name || github.event.inputs.release }}
       GH_TOKEN: ${{ secrets.GH_PAT }}
       DEPLOY_DIR: ${{ secrets.DEPLOY_PATH }}
       SSH_USER: ${{ secrets.SSH_USER }}
@@ -30,16 +31,8 @@ jobs:
 
       - name: 📥 Download release zip from GitHub Releases
         run: |
-          set -x  # Enables command debugging
+          set -x  # Enable debug printing
 
-          # Determine TAG_NAME based on event type
-          if [ "${{ github.event_name }}" == "release" ] && [ -n "${{ github.event.release.tag_name }}" ]; then
-            TAG_NAME="${{ github.event.release.tag_name }}"
-          elif [ -n "$RELEASE_TAG_NAME" ]; then
-            TAG_NAME="$RELEASE_TAG_NAME"
-          else
-            TAG_NAME="$INPUT_TAG_NAME"
-          fi
           echo "Using TAG_NAME=$TAG_NAME"
 
           # Authenticate with GitHub CLI
@@ -57,26 +50,26 @@ jobs:
             exit 1
           fi
 
-          # Download release assets using gh CLI
+          # Try downloading release assets using GitHub CLI
           if ! gh release download "$TAG_NAME" \
             --repo FutureStarr-Media-Dev/futurestarr \
             --pattern '*.zip'; then
-            echo "❌ Download failed using GitHub CLI, falling back to curl..."
+            echo "❌ Download failed using GitHub CLI, trying fallback with curl..."
 
-            # Fallback: Download the release using curl
+            # Fallback: Download directly
             DOWNLOAD_URL="https://github.com/FutureStarr-Media-Dev/futurestarr/releases/download/$TAG_NAME/$TAG_NAME.zip"
             curl -L -H "Authorization: token $GH_TOKEN" \
-                 -o "$TAG_NAME.zip" \
-                 "$DOWNLOAD_URL"
+              -o "$TAG_NAME.zip" \
+              "$DOWNLOAD_URL"
 
             if [ $? -ne 0 ]; then
-              echo "❌ Download failed using curl."
+              echo "❌ Download failed with curl."
               exit 1
             else
-              echo "Download successful using curl!"
+              echo "✅ Download successful with curl fallback!"
             fi
           else
-            echo "Download successful using gh CLI!"
+            echo "✅ Download successful with GitHub CLI!"
           fi
 
       - name: 🔐 Setup SSH
@@ -88,41 +81,51 @@ jobs:
 
       - name: 🚀 Deploy to VPS
         run: |
+          set -e
+          echo "Starting deployment for $TAG_NAME..."
+
           RELEASE_NAME="$TAG_NAME"
           ZIP_FILE="$RELEASE_NAME.zip"
           TMP_PATH="$APP_PATH/tmp-$RELEASE_NAME"
 
-          echo "Uploading $ZIP_FILE to $SSH_HOST:$DEPLOY_DIR..."
+          echo "Uploading $ZIP_FILE to server $SSH_HOST:$DEPLOY_DIR..."
 
-          # Upload zip to server
+          # Upload ZIP to server
           scp -P "$SSH_PORT" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR"
 
           echo "Deploying release on server..."
 
-          # SSH into server and deploy
           ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "
             set -e
-            RELEASE_NAME=\"$RELEASE_NAME\"
-            ZIP_FILE=\"$ZIP_FILE\"
-            DEPLOY_DIR=\"$DEPLOY_DIR\"
-            ENV_SOURCE=\"$ENV_SOURCE\"
-            APP_PATH=\"$APP_PATH\"
-            TMP_PATH=\"$TMP_PATH\"
+            RELEASE_NAME='$RELEASE_NAME'
+            ZIP_FILE='$ZIP_FILE'
+            DEPLOY_DIR='$DEPLOY_DIR'
+            ENV_SOURCE='$ENV_SOURCE'
+            APP_PATH='$APP_PATH'
+            TMP_PATH='$TMP_PATH'
 
             cd \"\$DEPLOY_DIR\"
+
+            # Unzip into temporary path
             unzip -o -q \"\$ZIP_FILE\" -d \"\$TMP_PATH\"
 
+            # Find the inner extracted folder
             INNER_DIR=\$(find \"\$TMP_PATH\" -mindepth 1 -maxdepth 1 -type d)
 
-            cp -R \"\$INNER_DIR/\"* \"\$APP_PATH/\" 
+            # Copy contents to APP_PATH
+            cp -R \"\$INNER_DIR/\"* \"\$APP_PATH/\"
+
+            # Ensure correct .env file
             cp -f \"\$ENV_SOURCE\" \"\$APP_PATH/.env\"
 
+            # Move 'public' directory to 'public_html'
             if [ -d \"\$APP_PATH/public_html\" ]; then
               rm -rf \"\$APP_PATH/public_html\"
             fi
             mv \"\$APP_PATH/public\" \"\$APP_PATH/public_html\"
 
+            # Cleanup
             rm -rf \"\$TMP_PATH\"
 
-            echo \"✅ Deployed \$RELEASE_NAME with public → public_html in \$APP_PATH\"
+            echo \"✅ Deployed \$RELEASE_NAME successfully!\"
           "
