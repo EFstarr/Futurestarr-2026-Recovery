@@ -13,11 +13,8 @@ jobs:
   deploy:
     name: Deploy to VPS
     runs-on: ubuntu-latest
-
-    env: # <<< Common environment variables shared to all steps
+    env:
       GH_TOKEN: ${{ secrets.GH_PAT }}
-      INPUT_TAG_NAME: ${{ github.event.inputs.release }}
-      RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
       DEPLOY_DIR: ${{ secrets.DEPLOY_PATH }}
       SSH_USER: ${{ secrets.SSH_USER }}
       SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -34,42 +31,44 @@ jobs:
       - name: 📥 Download release zip from GitHub Releases
         run: |
           set -x  # Enables command debugging
-      
-          # Determine TAG_NAME
-          if [ -n "$RELEASE_TAG_NAME" ]; then
+
+          # Determine TAG_NAME based on event type
+          if [ "${{ github.event_name }}" == "release" ] && [ -n "${{ github.event.release.tag_name }}" ]; then
+            TAG_NAME="${{ github.event.release.tag_name }}"
+          elif [ -n "$RELEASE_TAG_NAME" ]; then
             TAG_NAME="$RELEASE_TAG_NAME"
           else
             TAG_NAME="$INPUT_TAG_NAME"
           fi
           echo "Using TAG_NAME=$TAG_NAME"
-      
+
           # Authenticate with GitHub CLI
           echo "$GH_TOKEN" | gh auth login --with-token
-      
+
           # Check if repository exists
           if ! gh repo view FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
             echo "❌ Repository 'FutureStarr-Media-Dev/futurestarr' not found or access denied."
             exit 1
           fi
-      
+
           # Check if release exists
           if ! gh release view "$TAG_NAME" --repo FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
             echo "❌ Release with tag '$TAG_NAME' not found."
             exit 1
           fi
-      
+
           # Download release assets using gh CLI
           if ! gh release download "$TAG_NAME" \
             --repo FutureStarr-Media-Dev/futurestarr \
             --pattern '*.zip'; then
             echo "❌ Download failed using GitHub CLI, falling back to curl..."
-      
+
             # Fallback: Download the release using curl
             DOWNLOAD_URL="https://github.com/FutureStarr-Media-Dev/futurestarr/releases/download/$TAG_NAME/$TAG_NAME.zip"
             curl -L -H "Authorization: token $GH_TOKEN" \
-                  -o "$TAG_NAME.zip" \
-                  "$DOWNLOAD_URL"
-      
+                 -o "$TAG_NAME.zip" \
+                 "$DOWNLOAD_URL"
+
             if [ $? -ne 0 ]; then
               echo "❌ Download failed using curl."
               exit 1
@@ -79,18 +78,7 @@ jobs:
           else
             echo "Download successful using gh CLI!"
           fi
-        shell: /usr/bin/bash -e {0}
-        env:
-          GH_TOKEN: ***
-          INPUT_TAG_NAME: release-20250428-095446 
-          RELEASE_TAG_NAME: 
-          DEPLOY_DIR: ***
-          SSH_USER: ***
-          SSH_HOST: ***
-          SSH_PORT: ***
-          ENV_SOURCE: /home/***/envs/staging2.env
-          APP_PATH: /home/***/www/staging2.futurestarr.com
-        
+
       - name: 🔐 Setup SSH
         run: |
           mkdir -p ~/.ssh
@@ -100,12 +88,6 @@ jobs:
 
       - name: 🚀 Deploy to VPS
         run: |
-          if [ -n "$RELEASE_TAG_NAME" ]; then
-            TAG_NAME="$RELEASE_TAG_NAME"
-          else
-            TAG_NAME="$INPUT_TAG_NAME"
-          fi
-
           RELEASE_NAME="$TAG_NAME"
           ZIP_FILE="$RELEASE_NAME.zip"
           TMP_PATH="$APP_PATH/tmp-$RELEASE_NAME"
@@ -132,7 +114,7 @@ jobs:
 
             INNER_DIR=\$(find \"\$TMP_PATH\" -mindepth 1 -maxdepth 1 -type d)
 
-            cp -R \"\$INNER_DIR/\"* \"\$APP_PATH/\"
+            cp -R \"\$INNER_DIR/\"* \"\$APP_PATH/\" 
             cp -f \"\$ENV_SOURCE\" \"\$APP_PATH/.env\"
 
             if [ -d \"\$APP_PATH/public_html\" ]; then
