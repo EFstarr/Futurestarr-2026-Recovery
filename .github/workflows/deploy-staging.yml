@@ -49,7 +49,7 @@ jobs:
           echo "Using TAG_NAME=$TAG_NAME"
 
           # Authenticate
-          echo "$GH_TOKEN" | gh auth login --with-token
+          # echo "$GH_TOKEN" | gh auth login --with-token
 
           # Check repo
           if ! gh repo view FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
