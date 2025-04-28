@@ -90,51 +90,63 @@ jobs:
 
       - name: 🚀 Deploy to VPS
         run: |
-          set -e
-          echo "Starting deployment for $TAG_NAME..."
+          set -euo pipefail
+          echo "🚀 Starting deployment for $TAG_NAME..."
 
           RELEASE_NAME="$TAG_NAME"
           ZIP_FILE="$RELEASE_NAME.zip"
           TMP_PATH="$APP_PATH/tmp-$RELEASE_NAME"
 
-          echo "Uploading $ZIP_FILE to server $SSH_HOST:$DEPLOY_DIR..."
+          echo "📤 Uploading $ZIP_FILE to server $SSH_USER@$SSH_HOST:$DEPLOY_DIR..."
 
           # Upload ZIP to server
           scp -P "$SSH_PORT" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR"
 
-          echo "Deploying release on server..."
+          echo "🔧 Connecting to server for deployment..."
 
-          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "
-            set -e
-            RELEASE_NAME='$RELEASE_NAME'
-            ZIP_FILE='$ZIP_FILE'
-            DEPLOY_DIR='$DEPLOY_DIR'
-            ENV_SOURCE='$ENV_SOURCE'
-            APP_PATH='$APP_PATH'
-            TMP_PATH='$TMP_PATH'
+          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" bash << 'EOF'
+            set -euo pipefail
 
-            cd \"\$DEPLOY_DIR\"
+            echo "🔧 Preparing deployment..."
+
+            # Variables
+            RELEASE_NAME="${RELEASE_NAME}"
+            ZIP_FILE="${ZIP_FILE}"
+            DEPLOY_DIR="${DEPLOY_DIR}"
+            ENV_SOURCE="${ENV_SOURCE}"
+            APP_PATH="${APP_PATH}"
+            TMP_PATH="${TMP_PATH}"
+
+            cd "$DEPLOY_DIR"
 
             # Unzip into temporary path
-            unzip -o -q \"\$ZIP_FILE\" -d \"\$TMP_PATH\"
+            echo "📦 Extracting files..."
+            unzip -o -q "$ZIP_FILE" -d "$TMP_PATH"
 
-            # Find the inner extracted folder
-            INNER_DIR=\$(find \"\$TMP_PATH\" -mindepth 1 -maxdepth 1 -type d)
+            # Find the extracted inner directory
+            INNER_DIR=$(find "$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
 
-            # Copy contents to APP_PATH
-            cp -R \"\$INNER_DIR/\"* \"\$APP_PATH/\"
-
-            # Ensure correct .env file
-            cp -f \"\$ENV_SOURCE\" \"\$APP_PATH/.env\"
-
-            # Move 'public' directory to 'public_html'
-            if [ -d \"\$APP_PATH/public_html\" ]; then
-              rm -rf \"\$APP_PATH/public_html\"
+            if [ -z "$INNER_DIR" ]; then
+              echo "❌ Error: No inner directory found after unzip."
+              exit 1
             fi
-            mv \"\$APP_PATH/public\" \"\$APP_PATH/public_html\"
 
-            # Cleanup
-            rm -rf \"\$TMP_PATH\"
+            echo "📁 Copying extracted files to application path..."
+            cp -R "$INNER_DIR/"* "$APP_PATH/"
 
-            echo \"✅ Deployed \$RELEASE_NAME successfully!\"
-          "
+            # Setup .env
+            echo "🛠️ Setting up environment..."
+            cp -f "$ENV_SOURCE" "$APP_PATH/.env"
+
+            # Handle public_html
+            echo "🔄 Adjusting public directory..."
+            if [ -d "$APP_PATH/public_html" ]; then
+              rm -rf "$APP_PATH/public_html"
+            fi
+            mv "$APP_PATH/public" "$APP_PATH/public_html"
+
+            # Clean up
+            echo "🧹 Cleaning up temporary files..."
+            rm -rf "$TMP_PATH"
+
+            echo "✅ Deployment of $RELEASE_NAME completed successfully!"
