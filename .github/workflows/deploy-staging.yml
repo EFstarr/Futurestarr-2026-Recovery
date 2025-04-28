@@ -31,52 +31,52 @@ jobs:
           sudo apt update
           sudo apt install -y gh
 
-          - name: 📥 Download release zip from GitHub Releases
-          run: |
-            # Determine TAG_NAME
-            if [ -n "$RELEASE_TAG_NAME" ]; then
-              TAG_NAME="$RELEASE_TAG_NAME"
-            else
-              TAG_NAME="$INPUT_TAG_NAME"
-            fi
-            echo "Using TAG_NAME=$TAG_NAME"
-  
-            # Authenticate with GitHub CLI
-            echo "$GH_TOKEN" | gh auth login --with-token --no-browser
-  
-            # Check if repository exists
-            if ! gh repo view FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
-              echo "❌ Repository 'FutureStarr-Media-Dev/futurestarr' not found or access denied."
+      - name: 📥 Download release zip from GitHub Releases
+        run: |
+          # Determine TAG_NAME
+          if [ -n "$RELEASE_TAG_NAME" ]; then
+            TAG_NAME="$RELEASE_TAG_NAME"
+          else
+            TAG_NAME="$INPUT_TAG_NAME"
+          fi
+          echo "Using TAG_NAME=$TAG_NAME"
+
+          # Authenticate with GitHub CLI
+          echo "$GH_TOKEN" | gh auth login --with-token --no-browser
+
+          # Check if repository exists
+          if ! gh repo view FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
+            echo "❌ Repository 'FutureStarr-Media-Dev/futurestarr' not found or access denied."
+            exit 1
+          fi
+
+          # Check if release exists
+          if ! gh release view "$TAG_NAME" --repo FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
+            echo "❌ Release with tag '$TAG_NAME' not found."
+            exit 1
+          fi
+
+          # Download release assets using gh CLI
+          if ! gh release download "$TAG_NAME" \
+            --repo FutureStarr-Media-Dev/futurestarr \
+            --pattern '*.zip'; then
+            echo "❌ Download failed using GitHub CLI, falling back to curl..."
+
+            # Fallback: Download the release using curl
+            DOWNLOAD_URL="https://github.com/FutureStarr-Media-Dev/futurestarr/releases/download/$TAG_NAME/$TAG_NAME.zip"
+            curl -L -H "Authorization: token $GH_TOKEN" \
+                  -o "$TAG_NAME.zip" \
+                  "$DOWNLOAD_URL"
+
+            if [ $? -ne 0 ]; then
+              echo "❌ Download failed using curl."
               exit 1
-            fi
-  
-            # Check if release exists
-            if ! gh release view "$TAG_NAME" --repo FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
-              echo "❌ Release with tag '$TAG_NAME' not found."
-              exit 1
-            fi
-  
-            # Download release assets using gh CLI
-            if ! gh release download "$TAG_NAME" \
-              --repo FutureStarr-Media-Dev/futurestarr \
-              --pattern '*.zip'; then
-              echo "❌ Download failed using GitHub CLI, falling back to curl..."
-  
-              # Fallback: Download the release using curl
-              DOWNLOAD_URL="https://github.com/FutureStarr-Media-Dev/futurestarr/releases/download/$TAG_NAME/$TAG_NAME.zip"
-              curl -L -H "Authorization: token $GH_TOKEN" \
-                   -o "$TAG_NAME.zip" \
-                   "$DOWNLOAD_URL"
-  
-              if [ $? -ne 0 ]; then
-                echo "❌ Download failed using curl."
-                exit 1
-              else
-                echo "Download successful using curl!"
-              fi
             else
-              echo "Download successful using gh CLI!"
+              echo "Download successful using curl!"
             fi
+          else
+            echo "Download successful using gh CLI!"
+          fi
   
       - name: 🔐 Setup SSH
         run: |
