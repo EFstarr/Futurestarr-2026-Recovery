@@ -56,10 +56,27 @@ jobs:
             exit 1
           fi
 
-          # Download release assets
-          gh release download "$TAG_NAME" \
+          # Download release assets using gh CLI
+          if ! gh release download "$TAG_NAME" \
             --repo FutureStarr-Media-Dev/futurestarr \
-            --pattern '*.zip'
+            --pattern '*.zip'; then
+            echo "❌ Download failed using GitHub CLI, falling back to curl..."
+
+            # Fallback: Download the release using curl
+            DOWNLOAD_URL="https://github.com/FutureStarr-Media-Dev/futurestarr/releases/download/$TAG_NAME/$TAG_NAME.zip"
+            curl -L -H "Authorization: token $GH_TOKEN" \
+                 -o "$TAG_NAME.zip" \
+                 "$DOWNLOAD_URL"
+
+            if [ $? -ne 0 ]; then
+              echo "❌ Download failed using curl."
+              exit 1
+            else
+              echo "Download successful using curl!"
+            fi
+          else
+            echo "Download successful using gh CLI!"
+          fi
 
       - name: 🔐 Setup SSH
         run: |
