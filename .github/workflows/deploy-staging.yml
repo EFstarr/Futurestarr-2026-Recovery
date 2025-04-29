@@ -65,7 +65,7 @@ jobs:
           chmod 700 ~/.ssh
           echo "$SSH_PRIVATE_KEY" | tr -d '\r' | sed 's/\\n/\n/g' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          head -n 3 ~/.ssh/deploy_key //logging deploy_key
+          head -n 3 ~/.ssh/deploy_key
 
           cat << EOF > ~/.ssh/config
           Host staging-vps
