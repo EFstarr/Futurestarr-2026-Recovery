@@ -49,20 +49,19 @@ jobs:
           echo "🚀 Starting deployment for $TAG_NAME..."
           ZIP_FILE="$TAG_NAME.zip"
           CHECKSUM_FILE="$TAG_NAME.md5"
-          REMOTE_TMP_ZIP="uploading-$ZIP_FILE"
-          REMOTE_FINAL_ZIP="$ZIP_FILE"
+          REMOTE_ZIP_PATH="$DEPLOY_DIR/$ZIP_FILE"
+          REMOTE_TMP_PATH="$DEPLOY_DIR/${ZIP_FILE}.part"
       
           echo "💾 Creating local checksum..."
           md5sum "$ZIP_FILE" | awk '{ print $1 }' > "$CHECKSUM_FILE"
       
           echo "📤 Uploading zip and checksum via rsync..."
-          rsync -avz -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
-            "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$REMOTE_TMP_ZIP"
-          rsync -avz -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
-            "$CHECKSUM_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$CHECKSUM_FILE"
-      
-          echo "⏳ Waiting to ensure file is flushed..."
-          sleep 10
+          rsync -avz --inplace --partial --temp-suffix=.part \
+            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
+            "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
+            "$CHECKSUM_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
       
           echo "🔧 Running remote deployment script..."
           ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" bash -s -- "$TAG_NAME" "$DEPLOY_DIR" "$ENV_SOURCE" "$APP_PATH" << 'EOF'
@@ -74,14 +73,17 @@ jobs:
             APP_PATH="$4"
       
             ZIP_FILE="${TAG_NAME}.zip"
+            REMOTE_ZIP="${DEPLOY_DIR}/${ZIP_FILE}"
             CHECKSUM_FILE="${DEPLOY_DIR}/${TAG_NAME}.md5"
-            REMOTE_TMP_ZIP="${DEPLOY_DIR}/uploading-${ZIP_FILE}"
-            FINAL_ZIP="${DEPLOY_DIR}/${ZIP_FILE}"
             TMP_PATH="${APP_PATH}/tmp-${TAG_NAME}"
       
             echo "🔧 Starting remote deployment on server..."
-            echo "📦 Moving uploaded file to final name..."
-            mv "$REMOTE_TMP_ZIP" "$FINAL_ZIP"
+      
+            echo "⏳ Waiting for .part file to finish (if any)..."
+            while [ -f "${REMOTE_ZIP}.part" ]; do
+              echo "📦 Upload still in progress..."
+              sleep 3
+            done
       
             echo "🔍 Verifying checksum..."
             cd "$DEPLOY_DIR"
@@ -116,4 +118,3 @@ jobs:
       
             echo "✅ Deployment of $TAG_NAME completed successfully."
           EOF
-                                
