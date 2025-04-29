@@ -47,75 +47,60 @@ jobs:
           set -euo pipefail
       
           echo "🚀 Starting deployment for $TAG_NAME..."
+          ZIP_FILE="$TAG_NAME.zip"
+          MD5_FILE="$TAG_NAME.md5"
+          TEMP_ZIP_FILE="uploading-$ZIP_FILE"
+          TEMP_MD5_FILE="uploading-$MD5_FILE"
+      
           echo "💾 Creating local checksum..."
-          md5sum "$TAG_NAME.zip" > "$TAG_NAME.md5"
+          md5sum "$ZIP_FILE" > "$MD5_FILE"
       
           echo "📤 Uploading zip and checksum with temp name..."
-
-          rsync -avz -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" "$TAG_NAME.zip" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/uploading-$TAG_NAME.zip"
-          rsync -avz -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" "$TAG_NAME.md5" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$TAG_NAME.md5"
-
-
+          rsync -avz -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$TEMP_ZIP_FILE"
+          rsync -avz -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" "$MD5_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$TEMP_MD5_FILE"
+      
           echo "🔧 Running remote deployment script..."
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key "$SSH_USER@$SSH_HOST" bash <<EOF
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" bash << EOF
             set -euo pipefail
             echo "🔧 Starting remote deployment on server..."
       
-            DEPLOY_DIR="$DEPLOY_DIR"
-            ZIP_FILE="$TAG_NAME.zip"
-            TEMP_ZIP_FILE="uploading-$TAG_NAME.zip"
-            CHECKSUM_FILE="$TAG_NAME.md5"
-            TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
-            APP_PATH="$APP_PATH"
-            ENV_SOURCE="$ENV_SOURCE"
+            cd "$DEPLOY_DIR"
       
             echo "📦 Moving uploaded file to final name..."
-            cd "\$DEPLOY_DIR"
-      
-            TRIES=0
-            while [ ! -s "\$TEMP_ZIP_FILE" ] && [ \$TRIES -lt 10 ]; do
-              echo "⏳ Waiting for \$TEMP_ZIP_FILE to be present and non-zero..."
-              sleep 3
-              TRIES=\$((TRIES+1))
-            done
-      
-            if [ ! -s "\$TEMP_ZIP_FILE" ]; then
-              echo "❌ File did not appear or is empty after waiting."
-              exit 1
-            fi
-      
-            mv "\$TEMP_ZIP_FILE" "\$ZIP_FILE"
+            mv "$TEMP_ZIP_FILE" "$ZIP_FILE"
+            mv "$TEMP_MD5_FILE" "$MD5_FILE"
       
             echo "🔍 Verifying checksum..."
-            ACTUAL=\$(md5sum "\$ZIP_FILE" | awk '{ print \$1 }')
-            EXPECTED=\$(cat "\$CHECKSUM_FILE")
-            if [ "\$ACTUAL" != "\$EXPECTED" ]; then
+            EXPECTED=\$(cut -d ' ' -f 1 "$MD5_FILE")
+            ACTUAL=\$(md5sum "$ZIP_FILE" | cut -d ' ' -f 1)
+      
+            if [ "\$EXPECTED" != "\$ACTUAL" ]; then
               echo "❌ MD5 mismatch: expected \$EXPECTED, got \$ACTUAL"
               exit 1
             fi
-            echo "✅ File checksum verified. Proceeding to unzip..."
       
-            echo "📦 Extracting into \$TMP_PATH..."
-            unzip -o -q "\$ZIP_FILE" -d "\$TMP_PATH"
+            echo "📦 Extracting into $APP_PATH/tmp-$TAG_NAME..."
+            unzip -o -q "$ZIP_FILE" -d "$APP_PATH/tmp-$TAG_NAME"
       
-            INNER_DIR=\$(find "\$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
-      
+            INNER_DIR=\$(find "$APP_PATH/tmp-$TAG_NAME" -mindepth 1 -maxdepth 1 -type d)
             if [ -z "\$INNER_DIR" ]; then
               echo "❌ No inner directory found after unzip."
               exit 1
             fi
       
-            echo "📁 Copying files from \$INNER_DIR to \$APP_PATH..."
-            cp -R "\$INNER_DIR/"* "\$APP_PATH/"
+            echo "📁 Copying files to $APP_PATH..."
+            cp -R "\$INNER_DIR/"* "$APP_PATH/"
       
             echo "🛠️ Setting up .env..."
-            cp -f "\$ENV_SOURCE" "\$APP_PATH/.env"
+            cp -f "$ENV_SOURCE" "$APP_PATH/.env"
       
             echo "🔄 Handling public → public_html..."
-            rm -rf "\$APP_PATH/public_html"
-            mv "\$APP_PATH/public" "\$APP_PATH/public_html"
+            rm -rf "$APP_PATH/public_html"
+            mv "$APP_PATH/public" "$APP_PATH/public_html"
       
             echo "🧹 Cleaning up..."
-            rm -rf "\$TMP_PATH"
-            echo "✅ Deployed \$TAG_NAME successfully to \$APP_PATH"
+            rm -rf "$APP_PATH/tmp-$TAG_NAME"
+      
+            echo "✅ Deployed $TAG_NAME successfully to $APP_PATH"
           EOF
+        
