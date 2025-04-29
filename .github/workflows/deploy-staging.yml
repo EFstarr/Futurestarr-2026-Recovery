@@ -49,16 +49,16 @@ jobs:
           echo "🚀 Starting deployment for $TAG_NAME..."
           ZIP_FILE="$TAG_NAME.zip"
           CHECKSUM_FILE="$TAG_NAME.md5"
-          REMOTE_ZIP_PATH="$DEPLOY_DIR/$ZIP_FILE"
-          REMOTE_TMP_PATH="$DEPLOY_DIR/${ZIP_FILE}.part"
+          TEMP_ZIP_FILE="uploading-$ZIP_FILE"
       
           echo "💾 Creating local checksum..."
           md5sum "$ZIP_FILE" | awk '{ print $1 }' > "$CHECKSUM_FILE"
       
-          echo "📤 Uploading zip and checksum via rsync..."
-          rsync -avz --inplace --partial --temp-suffix=.part \
+          echo "📤 Uploading zip and checksum with temp name..."
+          rsync -avz \
             -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
-            "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
+            "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$TEMP_ZIP_FILE"
+      
           rsync -avz \
             -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
             "$CHECKSUM_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
@@ -73,17 +73,14 @@ jobs:
             APP_PATH="$4"
       
             ZIP_FILE="${TAG_NAME}.zip"
-            REMOTE_ZIP="${DEPLOY_DIR}/${ZIP_FILE}"
-            CHECKSUM_FILE="${DEPLOY_DIR}/${TAG_NAME}.md5"
+            TEMP_ZIP_FILE="uploading-${ZIP_FILE}"
+            CHECKSUM_FILE="${TAG_NAME}.md5"
             TMP_PATH="${APP_PATH}/tmp-${TAG_NAME}"
       
             echo "🔧 Starting remote deployment on server..."
       
-            echo "⏳ Waiting for .part file to finish (if any)..."
-            while [ -f "${REMOTE_ZIP}.part" ]; do
-              echo "📦 Upload still in progress..."
-              sleep 3
-            done
+            echo "📦 Moving uploaded file to final name..."
+            mv "$DEPLOY_DIR/$TEMP_ZIP_FILE" "$DEPLOY_DIR/$ZIP_FILE"
       
             echo "🔍 Verifying checksum..."
             cd "$DEPLOY_DIR"
@@ -114,7 +111,7 @@ jobs:
             mv "$APP_PATH/public" "$APP_PATH/public_html"
       
             echo "🧹 Cleaning up..."
-            rm -rf "$TMP_PATH" "$CHECKSUM_FILE"
+            rm -rf "$TMP_PATH" "$DEPLOY_DIR/$CHECKSUM_FILE"
       
             echo "✅ Deployment of $TAG_NAME completed successfully."
           EOF
