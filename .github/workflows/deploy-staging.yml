@@ -47,71 +47,73 @@ jobs:
           set -euo pipefail
       
           echo "🚀 Starting deployment for $TAG_NAME..."
-          ZIP_FILE="$TAG_NAME.zip"
-          CHECKSUM_FILE="$TAG_NAME.md5"
-          TEMP_ZIP_FILE="uploading-$ZIP_FILE"
-      
           echo "💾 Creating local checksum..."
-          md5sum "$ZIP_FILE" | awk '{ print $1 }' > "$CHECKSUM_FILE"
+          md5sum "$TAG_NAME.zip" > "$TAG_NAME.md5"
       
           echo "📤 Uploading zip and checksum with temp name..."
-          rsync -avz \
-            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
-            "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$TEMP_ZIP_FILE"
-      
-          rsync -avz \
-            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
-            "$CHECKSUM_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
+          rsync -avz "$TAG_NAME.zip" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/uploading-$TAG_NAME.zip"
+          rsync -avz "$TAG_NAME.md5" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$TAG_NAME.md5"
       
           echo "🔧 Running remote deployment script..."
-          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" bash -s -- "$TAG_NAME" "$DEPLOY_DIR" "$ENV_SOURCE" "$APP_PATH" << 'EOF'
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key "$SSH_USER@$SSH_HOST" bash <<EOF
             set -euo pipefail
-      
-            TAG_NAME="$1"
-            DEPLOY_DIR="$2"
-            ENV_SOURCE="$3"
-            APP_PATH="$4"
-      
-            ZIP_FILE="${TAG_NAME}.zip"
-            TEMP_ZIP_FILE="uploading-${ZIP_FILE}"
-            CHECKSUM_FILE="${TAG_NAME}.md5"
-            TMP_PATH="${APP_PATH}/tmp-${TAG_NAME}"
-      
             echo "🔧 Starting remote deployment on server..."
       
-            echo "📦 Moving uploaded file to final name..."
-            mv "$DEPLOY_DIR/$TEMP_ZIP_FILE" "$DEPLOY_DIR/$ZIP_FILE"
+            DEPLOY_DIR="$DEPLOY_DIR"
+            ZIP_FILE="$TAG_NAME.zip"
+            TEMP_ZIP_FILE="uploading-$TAG_NAME.zip"
+            CHECKSUM_FILE="$TAG_NAME.md5"
+            TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
+            APP_PATH="$APP_PATH"
+            ENV_SOURCE="$ENV_SOURCE"
       
-            echo "🔍 Verifying checksum..."
-            cd "$DEPLOY_DIR"
-            ACTUAL=$(md5sum "$ZIP_FILE" | awk '{ print $1 }')
-            EXPECTED=$(cat "$CHECKSUM_FILE")
-            if [ "$ACTUAL" != "$EXPECTED" ]; then
-              echo "❌ MD5 mismatch: expected $EXPECTED, got $ACTUAL"
+            echo "📦 Moving uploaded file to final name..."
+            cd "\$DEPLOY_DIR"
+      
+            TRIES=0
+            while [ ! -s "\$TEMP_ZIP_FILE" ] && [ \$TRIES -lt 10 ]; do
+              echo "⏳ Waiting for \$TEMP_ZIP_FILE to be present and non-zero..."
+              sleep 3
+              TRIES=\$((TRIES+1))
+            done
+      
+            if [ ! -s "\$TEMP_ZIP_FILE" ]; then
+              echo "❌ File did not appear or is empty after waiting."
               exit 1
             fi
       
-            echo "📦 Extracting into $TMP_PATH..."
-            unzip -o -q "$ZIP_FILE" -d "$TMP_PATH"
+            mv "\$TEMP_ZIP_FILE" "\$ZIP_FILE"
       
-            INNER_DIR=$(find "$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
-            if [ -z "$INNER_DIR" ]; then
+            echo "🔍 Verifying checksum..."
+            ACTUAL=\$(md5sum "\$ZIP_FILE" | awk '{ print \$1 }')
+            EXPECTED=\$(cat "\$CHECKSUM_FILE")
+            if [ "\$ACTUAL" != "\$EXPECTED" ]; then
+              echo "❌ MD5 mismatch: expected \$EXPECTED, got \$ACTUAL"
+              exit 1
+            fi
+            echo "✅ File checksum verified. Proceeding to unzip..."
+      
+            echo "📦 Extracting into \$TMP_PATH..."
+            unzip -o -q "\$ZIP_FILE" -d "\$TMP_PATH"
+      
+            INNER_DIR=\$(find "\$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
+      
+            if [ -z "\$INNER_DIR" ]; then
               echo "❌ No inner directory found after unzip."
               exit 1
             fi
       
-            echo "📁 Copying contents to $APP_PATH..."
-            cp -R "$INNER_DIR/"* "$APP_PATH/"
+            echo "📁 Copying files from \$INNER_DIR to \$APP_PATH..."
+            cp -R "\$INNER_DIR/"* "\$APP_PATH/"
       
             echo "🛠️ Setting up .env..."
-            cp -f "$ENV_SOURCE" "$APP_PATH/.env"
+            cp -f "\$ENV_SOURCE" "\$APP_PATH/.env"
       
-            echo "🔄 Renaming public → public_html..."
-            rm -rf "$APP_PATH/public_html"
-            mv "$APP_PATH/public" "$APP_PATH/public_html"
+            echo "🔄 Handling public → public_html..."
+            rm -rf "\$APP_PATH/public_html"
+            mv "\$APP_PATH/public" "\$APP_PATH/public_html"
       
             echo "🧹 Cleaning up..."
-            rm -rf "$TMP_PATH" "$DEPLOY_DIR/$CHECKSUM_FILE"
-      
-            echo "✅ Deployment of $TAG_NAME completed successfully."
+            rm -rf "\$TMP_PATH"
+            echo "✅ Deployed \$TAG_NAME successfully to \$APP_PATH"
           EOF
