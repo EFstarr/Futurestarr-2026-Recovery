@@ -51,9 +51,10 @@ jobs:
           md5sum "$TAG_NAME.zip" > "$TAG_NAME.md5"
       
           echo "📤 Uploading zip and checksum with temp name..."
-          rsync -avz "$TAG_NAME.zip" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/uploading-$TAG_NAME.zip"
-          rsync -avz "$TAG_NAME.md5" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$TAG_NAME.md5"
       
+          rsync -avz -e "ssh -p $SSH_PORT" "$TAG_NAME.zip" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/uploading-$TAG_NAME.zip"
+          rsync -avz -e "ssh -p $SSH_PORT" "$TAG_NAME.md5" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$TAG_NAME.md5"
+
           echo "🔧 Running remote deployment script..."
           ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key "$SSH_USER@$SSH_HOST" bash <<EOF
             set -euo pipefail
