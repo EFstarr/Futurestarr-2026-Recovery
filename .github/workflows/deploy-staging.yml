@@ -60,11 +60,26 @@ jobs:
           ZIP_FILE="$TAG_NAME.zip"
           TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
 
+          echo "🔧 Configuring SSH..."
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          echo "$SSH_PRIVATE_KEY" | tr -d '\r' | sed 's/\\n/\n/g' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          cat << EOF > ~/.ssh/config
+          Host staging-vps
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            StrictHostKeyChecking no
+          EOF
+
           echo "📤 Uploading $ZIP_FILE to server with scp..."
-          scp -P "$SSH_PORT" -i ~/.ssh/deploy_key "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR"
+          scp "$ZIP_FILE" staging-vps:$DEPLOY_DIR
 
           echo "🔧 Running remote deployment script via ssh..."
-          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" bash << EOF
+          ssh staging-vps << EOF
             set -euo pipefail
             echo "🔧 Starting remote deployment..."
 
@@ -102,3 +117,4 @@ jobs:
 
             echo "✅ Deployed \$RELEASE_NAME successfully to \$APP_PATH"
           EOF
+  
