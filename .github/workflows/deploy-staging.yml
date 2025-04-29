@@ -10,111 +10,48 @@ on:
     types: [published]
 
 jobs:
-  deploy:
-    name: Deploy to VPS
+  upload-and-deploy:
     runs-on: ubuntu-latest
-    env:
-      TAG_NAME: ${{ github.event.release.tag_name || github.event.inputs.release }}
-      GH_TOKEN: ${{ secrets.GH_PAT }}
-      DEPLOY_DIR: ${{ secrets.DEPLOY_PATH }}
-      SSH_USER: ${{ secrets.SSH_USER }}
-      SSH_HOST: ${{ secrets.SSH_HOST }}
-      SSH_PORT: ${{ secrets.SSH_PORT }}
-      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-      ENV_SOURCE: "/home/u2-juwunp0pgyog/envs/staging2.env"
-      APP_PATH: "/home/u2-juwunp0pgyog/www/staging2.futurestarr.com"
 
     steps:
-      - name: 📥 Download release zip from GitHub Releases
-        run: |
-          set -euo pipefail
-          echo "Using TAG_NAME=${TAG_NAME}"
+    - name: Download release asset
+      env:
+        GITHUB_TOKEN: ${{ secrets.GIT_PAT }}
+      run: |
+        TAG_NAME="${{ github.event.inputs.tag }}"
+        REPO="${{ github.repository }}"
+        echo "Fetching release asset for $TAG_NAME"
 
-          DOWNLOAD_URL="https://github.com/FutureStarr-Media-Dev/futurestarr/releases/download/${TAG_NAME}/${TAG_NAME}.zip"
-          curl -L -H "Authorization: token $GH_TOKEN" -o "${TAG_NAME}.zip" "$DOWNLOAD_URL"
+        ASSET_URL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" \
+          "https://api.github.com/repos/$REPO/releases/tags/$TAG_NAME" \
+          | jq -r '.assets[] | select(.name | endswith(".zip")) | .url')
 
-      - name: 🔐 Setup SSH
-        run: |
-          set -euo pipefail
-          echo "🔑 Setting up SSH key..."
-          mkdir -p ~/.ssh
-          echo "$SSH_PRIVATE_KEY" | tr -d '\r' | sed 's/\\n/\n/g' > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+        if [ -z "$ASSET_URL" ]; then
+          echo "No zip asset found for tag $TAG_NAME"
+          exit 1
+        fi
 
-      - name: 🚀 Deploy to VPS
-        run: |
-          set -euo pipefail
+        curl -L -H "Authorization: token $GITHUB_TOKEN" \
+          -H "Accept: application/octet-stream" \
+          "$ASSET_URL" -o release.zip
 
-          echo "🚀 Starting deployment for $TAG_NAME..."
-          ZIP_FILE="$TAG_NAME.zip"
-          TMP_ZIP="uploading-$ZIP_FILE"
-          CHECKSUM_FILE="$TAG_NAME.md5"
-          REMOTE="$SSH_USER@$SSH_HOST"
-          TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
+    - name: Install SSH key
+      run: |
+        mkdir -p ~/.ssh
+        echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+        chmod 600 ~/.ssh/id_rsa
+        ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
 
-          echo "💾 Creating local checksum..."
-          md5sum "$ZIP_FILE" > "$CHECKSUM_FILE"
+    - name: Upload zip to remote server
+      run: |
+        scp -P ${{ secrets.SSH_PORT }} release.zip \
+          ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.DEPLOY_PATH }}/release.zip
 
-          echo "📤 Uploading zip and checksum with temp name..."
-          rsync -avz -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key" "$ZIP_FILE" "$REMOTE:$DEPLOY_DIR/$TMP_ZIP"
-          rsync -avz -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key" "$CHECKSUM_FILE" "$REMOTE:$DEPLOY_DIR/$CHECKSUM_FILE"
-
-          echo "🔧 Running remote deployment script..."
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key "$REMOTE" bash <<EOF
-            set -euo pipefail
-            echo "🔧 Starting remote deployment on server..."
-
-            cd "$DEPLOY_DIR"
-
-            echo "📦 Moving uploaded file to final name..."
-            mv "$TMP_ZIP" "$ZIP_FILE"
-
-            echo "🔍 Waiting for full upload to complete..."
-            attempts=0
-            max_attempts=2000
-            sleep_time=5
-
-            while true; do
-              if md5sum -c "$CHECKSUM_FILE"; then
-                echo "✅ Checksum verified, continuing..."
-                break
-              fi
-
-              attempts=$((attempts+1))
-              if [ "$attempts" -ge "$max_attempts" ]; then
-                echo "❌ Upload incomplete or corrupt after multiple retries"
-                exit 1
-              fi
-
-              echo "⏳ Checksum mismatch, waiting... (\$attempts/\$max_attempts)"
-              sleep "$sleep_time"
-            done
-
-            echo "📦 Extracting into $TMP_PATH..."
-            mkdir -p "$TMP_PATH"
-            unzip -o -q "$ZIP_FILE" -d "$TMP_PATH"
-
-            INNER_DIR=\$(find "$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
-
-            if [ -z "$INNER_DIR" ]; then
-              echo "❌ No inner directory found after unzip."
-              exit 1
-            fi
-
-            echo "📁 Copying files from \$INNER_DIR to $APP_PATH..."
-            cp -R "$INNER_DIR/"* "$APP_PATH/"
-
-            echo "🛠️ Setting up .env..."
-            cp -f "$ENV_SOURCE" "$APP_PATH/.env"
-
-            echo "🔄 Handling public → public_html..."
-            rm -rf "$APP_PATH/public_html"
-            mv "$APP_PATH/public" "$APP_PATH/public_html"
-
-            echo "🧹 Cleaning up..."
-            rm -rf "$TMP_PATH"
-            rm -f "$ZIP_FILE" "$CHECKSUM_FILE"
-
-            echo "✅ Deployment of $TAG_NAME successful."
-          EOF
+    - name: Unzip on remote server
+      run: |
+        ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
+        set -e
+        echo "Unzipping to: ${{ secrets.UNZIP_PATH }}"
+        mkdir -p "${{ secrets.UNZIP_PATH }}"
+        unzip -o "${{ secrets.DEPLOY_PATH }}/release.zip" -d "${{ secrets.UNZIP_PATH }}"
+        EOF
