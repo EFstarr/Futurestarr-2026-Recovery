@@ -45,19 +45,19 @@ jobs:
       - name: 🚀 Deploy to VPS
         run: |
           set -euo pipefail
-
+      
           echo "🚀 Starting deployment for $TAG_NAME..."
           ZIP_FILE="$TAG_NAME.zip"
           TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
           REMOTE_TMP_ZIP="$DEPLOY_DIR/uploading-$ZIP_FILE"
-
+      
           echo "📤 Uploading $ZIP_FILE to server as $REMOTE_TMP_ZIP..."
           scp "$ZIP_FILE" staging-vps:"$REMOTE_TMP_ZIP"
-
+      
           echo "🔧 Finalizing upload and running deployment..."
           ssh staging-vps << EOF
             set -euo pipefail
-
+      
             echo "🔧 Starting remote deployment..."
             RELEASE_NAME="$TAG_NAME"
             ZIP_FILE="$ZIP_FILE"
@@ -67,36 +67,37 @@ jobs:
             TMP_PATH="$TMP_PATH"
             REMOTE_TMP_ZIP="\$DEPLOY_DIR/uploading-\$ZIP_FILE"
             FINAL_ZIP="\$DEPLOY_DIR/\$ZIP_FILE"
-
+      
             # Ensure upload completed
             echo "📦 Moving uploaded file to final name..."
             mv "\$REMOTE_TMP_ZIP" "\$FINAL_ZIP"
-
+      
             echo "🔍 Verifying file integrity..."
             unzip -t "\$FINAL_ZIP" >/dev/null || { echo "❌ Zip file is corrupted or incomplete."; exit 1; }
-
+      
             echo "📦 Extracting \$FINAL_ZIP into \$TMP_PATH..."
             unzip -o -q "\$FINAL_ZIP" -d "\$TMP_PATH"
-
+      
             INNER_DIR=\$(find "\$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
-
+      
             if [ -z "\$INNER_DIR" ]; then
               echo "❌ No inner directory found after unzip."
               exit 1
             fi
-
+      
             echo "📁 Copying files from \$INNER_DIR to \$APP_PATH..."
             cp -R "\$INNER_DIR/"* "\$APP_PATH/"
-
+      
             echo "🛠️ Setting up .env..."
             cp -f "\$ENV_SOURCE" "\$APP_PATH/.env"
-
+      
             echo "🔄 Handling public → public_html..."
             rm -rf "\$APP_PATH/public_html"
             mv "\$APP_PATH/public" "\$APP_PATH/public_html"
-
+      
             echo "🧹 Cleaning up..."
             rm -rf "\$TMP_PATH"
-
+      
             echo "✅ Deployed \$RELEASE_NAME successfully to \$APP_PATH"
           EOF
+        
