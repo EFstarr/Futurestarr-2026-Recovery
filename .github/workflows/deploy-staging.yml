@@ -28,9 +28,7 @@ jobs:
       - name: 📥 Download release zip from GitHub Releases
         run: |
           set -euo pipefail
-          TAG_NAME="${TAG_NAME}"
           echo "Using TAG_NAME=${TAG_NAME}"
-
           DOWNLOAD_URL="https://github.com/FutureStarr-Media-Dev/futurestarr/releases/download/${TAG_NAME}/${TAG_NAME}.zip"
           curl -L -H "Authorization: token $GH_TOKEN" -o "${TAG_NAME}.zip" "$DOWNLOAD_URL"
 
@@ -39,8 +37,8 @@ jobs:
           set -euo pipefail
           echo "🔑 Setting up SSH..."
           mkdir -p ~/.ssh
-          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
 
       - name: 🚀 Deploy to VPS
@@ -60,12 +58,13 @@ jobs:
 
           ZIP_FILE="$TAG_NAME.zip"
           TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
+          SSH_OPTIONS="-i ~/.ssh/deploy_key -p $SSH_PORT"
 
           echo "📤 Uploading $ZIP_FILE to server..."
-          rsync -avz -e "ssh -p $SSH_PORT" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
+          rsync -avz -e "ssh $SSH_OPTIONS" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
 
           echo "🔧 Running remote deployment script..."
-          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" bash << EOF
+          ssh $SSH_OPTIONS "$SSH_USER@$SSH_HOST" bash << EOF
             set -euo pipefail
             echo "🔧 Preparing deployment..."
 
