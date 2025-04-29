@@ -51,9 +51,13 @@ jobs:
           TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
           REMOTE_TMP_ZIP="$DEPLOY_DIR/uploading-$ZIP_FILE"
           FINAL_ZIP="$DEPLOY_DIR/$ZIP_FILE"
+          CHECKSUM_FILE="$TAG_NAME.md5"
       
-          echo "📤 Uploading $ZIP_FILE to server as temporary file..."
-          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$REMOTE_TMP_ZIP"
+          echo "💾 Creating checksum..."
+          md5sum "$ZIP_FILE" | awk '{ print $1 }' > "$CHECKSUM_FILE"
+      
+          echo "📤 Uploading $ZIP_FILE and checksum to server..."
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" "$ZIP_FILE" "$CHECKSUM_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR"
       
           echo "🔧 Running remote deployment script..."
           ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" << EOF
@@ -66,17 +70,24 @@ jobs:
             ENV_SOURCE="$ENV_SOURCE"
             APP_PATH="$APP_PATH"
             TMP_PATH="$TMP_PATH"
+            CHECKSUM_FILE="\$DEPLOY_DIR/${TAG_NAME}.md5"
             REMOTE_TMP_ZIP="\$DEPLOY_DIR/uploading-\$ZIP_FILE"
             FINAL_ZIP="\$DEPLOY_DIR/\$ZIP_FILE"
       
             echo "📦 Moving uploaded file to final name..."
             mv "\$REMOTE_TMP_ZIP" "\$FINAL_ZIP"
       
-            echo "🔍 Verifying zip integrity..."
-            unzip -t "\$FINAL_ZIP" > /dev/null || { echo '❌ Zip verification failed'; exit 1; }
+            echo "🔍 Verifying md5 checksum..."
+            cd "\$DEPLOY_DIR"
+            ACTUAL=\$(md5sum "\$ZIP_FILE" | awk '{ print \$1 }')
+            EXPECTED=\$(cat "\$CHECKSUM_FILE")
+            if [ "\$ACTUAL" != "\$EXPECTED" ]; then
+              echo "❌ MD5 mismatch: expected \$EXPECTED, got \$ACTUAL"
+              exit 1
+            fi
       
             echo "📦 Extracting into \$TMP_PATH..."
-            unzip -o -q "\$FINAL_ZIP" -d "\$TMP_PATH"
+            unzip -o -q "\$ZIP_FILE" -d "\$TMP_PATH"
       
             INNER_DIR=\$(find "\$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
             if [ -z "\$INNER_DIR" ]; then
@@ -95,8 +106,8 @@ jobs:
             mv "\$APP_PATH/public" "\$APP_PATH/public_html"
       
             echo "🧹 Cleaning up temp files..."
-            rm -rf "\$TMP_PATH"
+            rm -rf "\$TMP_PATH" "\$CHECKSUM_FILE"
       
             echo "✅ Deployment of \$RELEASE_NAME completed successfully."
           EOF
-          
+              
