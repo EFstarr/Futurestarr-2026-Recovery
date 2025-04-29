@@ -45,58 +45,76 @@ jobs:
       - name: 🚀 Deploy to VPS
         run: |
           set -euo pipefail
-      
+
           echo "🚀 Starting deployment for $TAG_NAME..."
           ZIP_FILE="$TAG_NAME.zip"
           TMP_ZIP="uploading-$ZIP_FILE"
           CHECKSUM_FILE="$TAG_NAME.md5"
           REMOTE="$SSH_USER@$SSH_HOST"
           TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
-      
+
           echo "💾 Creating local checksum..."
           md5sum "$ZIP_FILE" > "$CHECKSUM_FILE"
-      
+
           echo "📤 Uploading zip and checksum with temp name..."
           rsync -avz -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key" "$ZIP_FILE" "$REMOTE:$DEPLOY_DIR/$TMP_ZIP"
           rsync -avz -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key" "$CHECKSUM_FILE" "$REMOTE:$DEPLOY_DIR/$CHECKSUM_FILE"
-      
+
           echo "🔧 Running remote deployment script..."
           ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key "$REMOTE" bash <<EOF
             set -euo pipefail
             echo "🔧 Starting remote deployment on server..."
-      
+
             cd "$DEPLOY_DIR"
-      
+
             echo "📦 Moving uploaded file to final name..."
             mv "$TMP_ZIP" "$ZIP_FILE"
-      
-            echo "🔍 Verifying checksum..."
-            md5sum -c "$CHECKSUM_FILE" || { echo "❌ MD5 mismatch"; exit 1; }
-      
+
+            echo "🔍 Waiting for full upload to complete..."
+            attempts=0
+            max_attempts=2000
+            sleep_time=5
+
+            while true; do
+              if md5sum -c "$CHECKSUM_FILE"; then
+                echo "✅ Checksum verified, continuing..."
+                break
+              fi
+
+              attempts=$((attempts+1))
+              if [ "$attempts" -ge "$max_attempts" ]; then
+                echo "❌ Upload incomplete or corrupt after multiple retries"
+                exit 1
+              fi
+
+              echo "⏳ Checksum mismatch, waiting... (\$attempts/\$max_attempts)"
+              sleep "$sleep_time"
+            done
+
             echo "📦 Extracting into $TMP_PATH..."
             mkdir -p "$TMP_PATH"
             unzip -o -q "$ZIP_FILE" -d "$TMP_PATH"
-      
+
             INNER_DIR=\$(find "$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
-      
-            if [ -z "\$INNER_DIR" ]; then
+
+            if [ -z "$INNER_DIR" ]; then
               echo "❌ No inner directory found after unzip."
               exit 1
             fi
-      
-            echo "📁 Copying files from \$INNER_DIR to \$APP_PATH..."
-            cp -R "\$INNER_DIR/"* "$APP_PATH/"
-      
+
+            echo "📁 Copying files from \$INNER_DIR to $APP_PATH..."
+            cp -R "$INNER_DIR/"* "$APP_PATH/"
+
             echo "🛠️ Setting up .env..."
             cp -f "$ENV_SOURCE" "$APP_PATH/.env"
-      
+
             echo "🔄 Handling public → public_html..."
             rm -rf "$APP_PATH/public_html"
             mv "$APP_PATH/public" "$APP_PATH/public_html"
-      
+
             echo "🧹 Cleaning up..."
             rm -rf "$TMP_PATH"
-      
+            rm -f "$ZIP_FILE" "$CHECKSUM_FILE"
+
             echo "✅ Deployment of $TAG_NAME successful."
           EOF
-        
