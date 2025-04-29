@@ -1,0 +1,56 @@
+name: Upload Zip to Remote Server
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Git tag to download zip from'
+        required: true
+        type: string
+
+jobs:
+  upload-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Download release asset
+      env:
+        GITHUB_TOKEN: ${{ secrets.GIT_PAT }}
+      run: |
+        TAG_NAME="${{ github.event.inputs.tag }}"
+        REPO="${{ github.repository }}"
+        echo "Fetching release asset for $TAG_NAME"
+
+        ASSET_URL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" \
+          "https://api.github.com/repos/$REPO/releases/tags/$TAG_NAME" \
+          | jq -r '.assets[] | select(.name | endswith(".zip")) | .url')
+
+        if [ -z "$ASSET_URL" ]; then
+          echo "No zip asset found for tag $TAG_NAME"
+          exit 1
+        fi
+
+        curl -L -H "Authorization: token $GITHUB_TOKEN" \
+          -H "Accept: application/octet-stream" \
+          "$ASSET_URL" -o release.zip
+
+    - name: Install SSH key
+      run: |
+        mkdir -p ~/.ssh
+        echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+        chmod 600 ~/.ssh/id_rsa
+        ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+    - name: Upload zip to remote server
+      run: |
+        scp -P ${{ secrets.SSH_PORT }} release.zip \
+          ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.DEPLOY_PATH }}/release.zip
+
+    - name: Unzip on remote server
+      run: |
+        ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
+        set -e
+        echo "Unzipping to: ${{ secrets.UNZIP_PATH }}"
+        mkdir -p "${{ secrets.UNZIP_PATH }}"
+        unzip -o "${{ secrets.DEPLOY_PATH }}/release.zip" -d "${{ secrets.UNZIP_PATH }}"
+        EOF
