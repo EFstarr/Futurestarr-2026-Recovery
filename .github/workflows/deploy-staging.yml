@@ -61,7 +61,7 @@ jobs:
           TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
 
           echo "📤 Uploading $ZIP_FILE to server with scp..."
-          scp -P "$SSH_PORT" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR"
+          scp -P "$SSH_PORT" -i ~/.ssh/deploy_key "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR"
 
           echo "🔧 Running remote deployment script via ssh..."
           ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" bash << EOF
