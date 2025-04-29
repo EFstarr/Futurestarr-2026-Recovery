@@ -48,47 +48,43 @@ jobs:
       
           echo "🚀 Starting deployment for $TAG_NAME..."
           ZIP_FILE="$TAG_NAME.zip"
-          MD5_FILE="$TAG_NAME.md5"
-          TEMP_ZIP_FILE="uploading-$ZIP_FILE"
-          TEMP_MD5_FILE="uploading-$MD5_FILE"
+          TMP_ZIP="uploading-$ZIP_FILE"
+          CHECKSUM_FILE="$TAG_NAME.md5"
+          REMOTE="$SSH_USER@$SSH_HOST"
+          TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
       
           echo "💾 Creating local checksum..."
-          md5sum "$ZIP_FILE" > "$MD5_FILE"
+          md5sum "$ZIP_FILE" > "$CHECKSUM_FILE"
       
           echo "📤 Uploading zip and checksum with temp name..."
-          rsync -avz -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$TEMP_ZIP_FILE"
-          rsync -avz -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" "$MD5_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/$TEMP_MD5_FILE"
+          rsync -avz -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key" "$ZIP_FILE" "$REMOTE:$DEPLOY_DIR/$TMP_ZIP"
+          rsync -avz -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key" "$CHECKSUM_FILE" "$REMOTE:$DEPLOY_DIR/$CHECKSUM_FILE"
       
           echo "🔧 Running remote deployment script..."
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" bash << EOF
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key "$REMOTE" bash <<EOF
             set -euo pipefail
             echo "🔧 Starting remote deployment on server..."
       
             cd "$DEPLOY_DIR"
       
             echo "📦 Moving uploaded file to final name..."
-            mv "$TEMP_ZIP_FILE" "$ZIP_FILE"
-            mv "$TEMP_MD5_FILE" "$MD5_FILE"
+            mv "$TMP_ZIP" "$ZIP_FILE"
       
             echo "🔍 Verifying checksum..."
-            EXPECTED=\$(cut -d ' ' -f 1 "$MD5_FILE")
-            ACTUAL=\$(md5sum "$ZIP_FILE" | cut -d ' ' -f 1)
+            md5sum -c "$CHECKSUM_FILE" || { echo "❌ MD5 mismatch"; exit 1; }
       
-            if [ "\$EXPECTED" != "\$ACTUAL" ]; then
-              echo "❌ MD5 mismatch: expected \$EXPECTED, got \$ACTUAL"
-              exit 1
-            fi
+            echo "📦 Extracting into $TMP_PATH..."
+            mkdir -p "$TMP_PATH"
+            unzip -o -q "$ZIP_FILE" -d "$TMP_PATH"
       
-            echo "📦 Extracting into $APP_PATH/tmp-$TAG_NAME..."
-            unzip -o -q "$ZIP_FILE" -d "$APP_PATH/tmp-$TAG_NAME"
+            INNER_DIR=\$(find "$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
       
-            INNER_DIR=\$(find "$APP_PATH/tmp-$TAG_NAME" -mindepth 1 -maxdepth 1 -type d)
             if [ -z "\$INNER_DIR" ]; then
               echo "❌ No inner directory found after unzip."
               exit 1
             fi
       
-            echo "📁 Copying files to $APP_PATH..."
+            echo "📁 Copying files from \$INNER_DIR to \$APP_PATH..."
             cp -R "\$INNER_DIR/"* "$APP_PATH/"
       
             echo "🛠️ Setting up .env..."
@@ -99,8 +95,8 @@ jobs:
             mv "$APP_PATH/public" "$APP_PATH/public_html"
       
             echo "🧹 Cleaning up..."
-            rm -rf "$APP_PATH/tmp-$TAG_NAME"
+            rm -rf "$TMP_PATH"
       
-            echo "✅ Deployed $TAG_NAME successfully to $APP_PATH"
+            echo "✅ Deployment of $TAG_NAME successful."
           EOF
         
