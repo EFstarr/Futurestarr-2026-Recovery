@@ -42,54 +42,64 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
 
-      - name: 🚀 Deploy to VPS
-        run: |
-          set -euo pipefail
-          echo "🚀 Starting deployment for $TAG_NAME..."
-
-          echo "🔍 Verifying environment variables..."
-          echo "TAG_NAME:       $TAG_NAME"
-          echo "DEPLOY_DIR:     $DEPLOY_DIR"
-          echo "SSH_USER:       $SSH_USER"
-          echo "SSH_HOST:       $SSH_HOST"
-          echo "SSH_PORT:       $SSH_PORT"
-          echo "APP_PATH:       $APP_PATH"
-          echo "ENV_SOURCE:     $ENV_SOURCE"
-          [ -n "$SSH_PRIVATE_KEY" ] && echo "SSH_PRIVATE_KEY: [OK]" || { echo "SSH_PRIVATE_KEY: [❌ NOT LOADED]"; exit 1; }
-
-          ZIP_FILE="$TAG_NAME.zip"
-          TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
-          SSH_OPTIONS="-i ~/.ssh/deploy_key -p $SSH_PORT -o StrictHostKeyChecking=no"
-
-          echo "📤 Uploading $ZIP_FILE to server..."
-          rsync -avz -e "ssh $SSH_OPTIONS" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
-
-          echo "🔧 Running remote deployment script..."
-          ssh $SSH_OPTIONS "$SSH_USER@$SSH_HOST" bash << EOF
-            set -euo pipefail
-            echo "🔧 Preparing deployment..."
-
-            cd "$DEPLOY_DIR"
-            echo "📦 Extracting $ZIP_FILE to $TMP_PATH..."
-            unzip -o -q "$ZIP_FILE" -d "$TMP_PATH"
-
-            INNER_DIR=\$(find "$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
-            if [ -z "\$INNER_DIR" ]; then
-              echo "❌ No inner directory found after unzip."
-              exit 1
-            fi
-
-            echo "📁 Copying files from \$INNER_DIR to $APP_PATH..."
-            cp -R "\$INNER_DIR/"* "$APP_PATH/"
-
-            echo "🛠️ Setting up .env file..."
-            cp -f "$ENV_SOURCE" "$APP_PATH/.env"
-
-            echo "🔄 Handling public_html..."
-            rm -rf "$APP_PATH/public_html"
-            mv "$APP_PATH/public" "$APP_PATH/public_html"
-
-            echo "🧹 Cleaning up..."
-            rm -rf "$TMP_PATH"
-            echo "✅ Deployment of $TAG_NAME completed successfully."
-          EOF
+          - name: 🚀 Deploy to VPS
+            run: |
+              set -euo pipefail
+          
+              echo "🚀 Starting deployment for $TAG_NAME..."
+              echo "🔍 Verifying environment variables..."
+              echo "TAG_NAME:       $TAG_NAME"
+              echo "DEPLOY_DIR:     $DEPLOY_DIR"
+              echo "SSH_USER:       $SSH_USER"
+              echo "SSH_HOST:       $SSH_HOST"
+              echo "SSH_PORT:       $SSH_PORT"
+              echo "APP_PATH:       $APP_PATH"
+              echo "ENV_SOURCE:     $ENV_SOURCE"
+              [ -n "$SSH_PRIVATE_KEY" ] && echo "SSH_PRIVATE_KEY: [OK]" || { echo "SSH_PRIVATE_KEY: [❌ NOT LOADED]"; exit 1; }
+          
+              ZIP_FILE="$TAG_NAME.zip"
+              TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
+          
+              echo "📤 Uploading $ZIP_FILE to server with scp..."
+              scp -P "$SSH_PORT" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR"
+          
+              echo "🔧 Running remote deployment script via ssh..."
+              ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" bash << EOF
+                set -euo pipefail
+                echo "🔧 Starting remote deployment..."
+          
+                RELEASE_NAME="$TAG_NAME"
+                ZIP_FILE="$ZIP_FILE"
+                DEPLOY_DIR="$DEPLOY_DIR"
+                ENV_SOURCE="$ENV_SOURCE"
+                APP_PATH="$APP_PATH"
+                TMP_PATH="$TMP_PATH"
+          
+                cd "\$DEPLOY_DIR"
+          
+                echo "📦 Extracting \$ZIP_FILE into \$TMP_PATH..."
+                unzip -o -q "\$ZIP_FILE" -d "\$TMP_PATH"
+          
+                INNER_DIR=\$(find "\$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
+          
+                if [ -z "\$INNER_DIR" ]; then
+                  echo "❌ No inner directory found after unzip."
+                  exit 1
+                fi
+          
+                echo "📁 Copying files from \$INNER_DIR to \$APP_PATH..."
+                cp -R "\$INNER_DIR/"* "\$APP_PATH/"
+          
+                echo "🛠️ Setting up .env..."
+                cp -f "\$ENV_SOURCE" "\$APP_PATH/.env"
+          
+                echo "🔄 Handling public → public_html..."
+                rm -rf "\$APP_PATH/public_html"
+                mv "\$APP_PATH/public" "\$APP_PATH/public_html"
+          
+                echo "🧹 Cleaning up..."
+                rm -rf "\$TMP_PATH"
+          
+                echo "✅ Deployed \$RELEASE_NAME successfully to \$APP_PATH"
+              EOF
+        
