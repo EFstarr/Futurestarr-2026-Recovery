@@ -47,54 +47,36 @@ jobs:
           set -euo pipefail
 
           echo "🚀 Starting deployment for $TAG_NAME..."
-          echo "🔍 Verifying environment variables..."
-          echo "TAG_NAME:       $TAG_NAME"
-          echo "DEPLOY_DIR:     $DEPLOY_DIR"
-          echo "SSH_USER:       $SSH_USER"
-          echo "SSH_HOST:       $SSH_HOST"
-          echo "SSH_PORT:       $SSH_PORT"
-          echo "APP_PATH:       $APP_PATH"
-          echo "ENV_SOURCE:     $ENV_SOURCE"
-          [ -n "$SSH_PRIVATE_KEY" ] && echo "SSH_PRIVATE_KEY: [OK]" || { echo "SSH_PRIVATE_KEY: [❌ NOT LOADED]"; exit 1; }
-
           ZIP_FILE="$TAG_NAME.zip"
           TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
+          REMOTE_TMP_ZIP="$DEPLOY_DIR/uploading-$ZIP_FILE"
 
-          echo "🔧 Configuring SSH..."
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          echo "$SSH_PRIVATE_KEY" | tr -d '\r' | sed 's/\\n/\n/g' > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          head -n 3 ~/.ssh/deploy_key
+          echo "📤 Uploading $ZIP_FILE to server as $REMOTE_TMP_ZIP..."
+          scp "$ZIP_FILE" staging-vps:"$REMOTE_TMP_ZIP"
 
-          cat << EOF > ~/.ssh/config
-          Host staging-vps
-            HostName $SSH_HOST
-            Port $SSH_PORT
-            User $SSH_USER
-            IdentityFile ~/.ssh/deploy_key
-            StrictHostKeyChecking no
-          EOF
-
-          echo "📤 Uploading $ZIP_FILE to server with scp..."
-          scp "$ZIP_FILE" staging-vps:$DEPLOY_DIR
-
-          echo "🔧 Running remote deployment script via ssh..."
+          echo "🔧 Finalizing upload and running deployment..."
           ssh staging-vps << EOF
             set -euo pipefail
-            echo "🔧 Starting remote deployment..."
 
+            echo "🔧 Starting remote deployment..."
             RELEASE_NAME="$TAG_NAME"
             ZIP_FILE="$ZIP_FILE"
             DEPLOY_DIR="$DEPLOY_DIR"
             ENV_SOURCE="$ENV_SOURCE"
             APP_PATH="$APP_PATH"
             TMP_PATH="$TMP_PATH"
+            REMOTE_TMP_ZIP="\$DEPLOY_DIR/uploading-\$ZIP_FILE"
+            FINAL_ZIP="\$DEPLOY_DIR/\$ZIP_FILE"
 
-            cd "\$DEPLOY_DIR"
+            # Ensure upload completed
+            echo "📦 Moving uploaded file to final name..."
+            mv "\$REMOTE_TMP_ZIP" "\$FINAL_ZIP"
 
-            echo "📦 Extracting \$ZIP_FILE into \$TMP_PATH..."
-            unzip -o -q "\$ZIP_FILE" -d "\$TMP_PATH"
+            echo "🔍 Verifying file integrity..."
+            unzip -t "\$FINAL_ZIP" >/dev/null || { echo "❌ Zip file is corrupted or incomplete."; exit 1; }
+
+            echo "📦 Extracting \$FINAL_ZIP into \$TMP_PATH..."
+            unzip -o -q "\$FINAL_ZIP" -d "\$TMP_PATH"
 
             INNER_DIR=\$(find "\$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
 
@@ -118,4 +100,3 @@ jobs:
 
             echo "✅ Deployed \$RELEASE_NAME successfully to \$APP_PATH"
           EOF
-  
