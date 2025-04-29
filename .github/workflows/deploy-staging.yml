@@ -14,9 +14,6 @@ jobs:
     name: Deploy to VPS
     runs-on: ubuntu-latest
     env:
-      GITHUB_EVENT_NAME: ${{ github.event_name }}
-      GITHUB_EVENT_RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
-      GITHUB_EVENT_INPUTS_RELEASE: ${{ github.event.inputs.release }}
       TAG_NAME: ${{ github.event.release.tag_name || github.event.inputs.release }}
       GH_TOKEN: ${{ secrets.GH_PAT }}
       DEPLOY_DIR: ${{ secrets.DEPLOY_PATH }}
@@ -28,146 +25,71 @@ jobs:
       APP_PATH: "/home/u2-juwunp0pgyog/www/staging2.futurestarr.com"
 
     steps:
-      - name: 🧰 Install GitHub CLI
-        run: |
-          sudo apt update
-          sudo apt install -y gh
-
       - name: 📥 Download release zip from GitHub Releases
         run: |
-          set -x  # Enable bash debugging
+          set -euo pipefail
+          TAG_NAME="${TAG_NAME}"
+          echo "Using TAG_NAME=${TAG_NAME}"
 
-          # Get TAG_NAME depending on event
-          if [ "${GITHUB_EVENT_NAME}" == "release" ] && [ -n "${GITHUB_EVENT_RELEASE_TAG_NAME}" ]; then
-            TAG_NAME="${GITHUB_EVENT_RELEASE_TAG_NAME}"
-          elif [ -n "${GITHUB_EVENT_INPUTS_RELEASE}" ]; then
-            TAG_NAME="${GITHUB_EVENT_INPUTS_RELEASE}"
-          else
-            echo "❌ No TAG_NAME found from event data."
-            exit 1
-          fi
-
-          echo "Using TAG_NAME=$TAG_NAME"
-
-          # Authenticate
-          # echo "$GH_TOKEN" | gh auth login --with-token
-
-          # Check repo
-          if ! gh repo view FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
-            echo "❌ Repository 'FutureStarr-Media-Dev/futurestarr' not found or access denied."
-            exit 1
-          fi
-
-          # Check release
-          if ! gh release view "$TAG_NAME" --repo FutureStarr-Media-Dev/futurestarr > /dev/null 2>&1; then
-            echo "❌ Release with tag '$TAG_NAME' not found."
-            exit 1
-          fi
-
-          # Download release
-          if ! gh release download "$TAG_NAME" --repo FutureStarr-Media-Dev/futurestarr --pattern '*.zip'; then
-            echo "❌ Download failed using gh CLI, trying fallback with curl..."
-
-            DOWNLOAD_URL="https://github.com/FutureStarr-Media-Dev/futurestarr/releases/download/$TAG_NAME/$TAG_NAME.zip"
-            curl -L -H "Authorization: token $GH_TOKEN" -o "$TAG_NAME.zip" "$DOWNLOAD_URL"
-
-            if [ $? -ne 0 ]; then
-              echo "❌ Download failed using curl."
-              exit 1
-            else
-              echo "✅ Download successful using curl!"
-            fi
-          else
-            echo "✅ Download successful using gh CLI!"
-          fi
-
+          DOWNLOAD_URL="https://github.com/FutureStarr-Media-Dev/futurestarr/releases/download/${TAG_NAME}/${TAG_NAME}.zip"
+          curl -L -H "Authorization: token $GH_TOKEN" -o "${TAG_NAME}.zip" "$DOWNLOAD_URL"
 
       - name: 🔐 Setup SSH
         run: |
+          set -euo pipefail
+          echo "🔑 Setting up SSH..."
           mkdir -p ~/.ssh
-          echo "${SSH_PRIVATE_KEY}" > ~/.ssh/id_rsa
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -p "${SSH_PORT}" "${SSH_HOST}" >> ~/.ssh/known_hosts
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
 
       - name: 🚀 Deploy to VPS
         run: |
           set -euo pipefail
-          echo "🚀 Starting deployment for ${TAG_NAME}..."
-
-          # --- Logging environment variables ---
+          echo "🚀 Starting deployment for $TAG_NAME..."
 
           echo "🔍 Verifying environment variables..."
-          echo "TAG_NAME:       ${TAG_NAME}"
-          echo "DEPLOY_DIR:     ${DEPLOY_DIR}"
-          echo "SSH_USER:       ${SSH_USER}"
-          echo "SSH_HOST:       ${SSH_HOST}"
-          echo "SSH_PORT:       ${SSH_PORT}"
-          echo "APP_PATH:       ${APP_PATH}"
-          echo "ENV_SOURCE:     ${ENV_SOURCE}"
+          echo "TAG_NAME:       $TAG_NAME"
+          echo "DEPLOY_DIR:     $DEPLOY_DIR"
+          echo "SSH_USER:       $SSH_USER"
+          echo "SSH_HOST:       $SSH_HOST"
+          echo "SSH_PORT:       $SSH_PORT"
+          echo "APP_PATH:       $APP_PATH"
+          echo "ENV_SOURCE:     $ENV_SOURCE"
+          [ -n "$SSH_PRIVATE_KEY" ] && echo "SSH_PRIVATE_KEY: [OK]" || { echo "SSH_PRIVATE_KEY: [❌ NOT LOADED]"; exit 1; }
 
-          # NOTE: Do NOT echo the SSH_PRIVATE_KEY directly for security reasons.
-          if [ -n "${SSH_PRIVATE_KEY:-}" ]; then
-            echo "SSH_PRIVATE_KEY: [OK: Loaded]"
-          else
-            echo "SSH_PRIVATE_KEY: [❌ ERROR: NOT LOADED]"
-          fi
+          ZIP_FILE="$TAG_NAME.zip"
+          TMP_PATH="$APP_PATH/tmp-$TAG_NAME"
 
-          echo ""
-      
-          RELEASE_NAME="${TAG_NAME}"
-          ZIP_FILE="${RELEASE_NAME}.zip"
-          TMP_PATH="${APP_PATH}/tmp-${RELEASE_NAME}"
-      
-          echo "📤 Uploading ${ZIP_FILE} to server ${SSH_USER}@${SSH_HOST}:${DEPLOY_DIR} using rsync..."
-      
-          # Upload ZIP to server using rsync
-          rsync -avz -e "ssh -p ${SSH_PORT}" "${ZIP_FILE}" "${SSH_USER}@${SSH_HOST}:${DEPLOY_DIR}/"
-      
-          echo "🔧 Connecting to server for deployment..."
-      
-          ssh -p "${SSH_PORT}" "${SSH_USER}@${SSH_HOST}" bash << EOF
+          echo "📤 Uploading $ZIP_FILE to server..."
+          rsync -avz -e "ssh -p $SSH_PORT" "$ZIP_FILE" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
+
+          echo "🔧 Running remote deployment script..."
+          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" bash << EOF
             set -euo pipefail
-      
             echo "🔧 Preparing deployment..."
-      
-            # Variables
-            RELEASE_NAME="${RELEASE_NAME}"
-            ZIP_FILE="${ZIP_FILE}"
-            DEPLOY_DIR="${DEPLOY_DIR}"
-            ENV_SOURCE="${ENV_SOURCE}"
-            APP_PATH="${APP_PATH}"
-            TMP_PATH="${TMP_PATH}"
-      
-            cd "${DEPLOY_DIR}"
-      
-            # Unzip into temporary path
-            echo "📦 Extracting files..."
-            unzip -o -q "${ZIP_FILE}" -d "${TMP_PATH}"
-      
-            # Find the extracted inner directory
-            INNER_DIR=\$(find "${TMP_PATH}" -mindepth 1 -maxdepth 1 -type d)
-      
-            if [ -z "\${INNER_DIR}" ]; then
-              echo "❌ Error: No inner directory found after unzip."
+
+            cd "$DEPLOY_DIR"
+            echo "📦 Extracting $ZIP_FILE to $TMP_PATH..."
+            unzip -o -q "$ZIP_FILE" -d "$TMP_PATH"
+
+            INNER_DIR=\$(find "$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
+            if [ -z "\$INNER_DIR" ]; then
+              echo "❌ No inner directory found after unzip."
               exit 1
             fi
-      
-            echo "📁 Copying extracted files to application path..."
-            cp -R "\${INNER_DIR}/"* "\${APP_PATH}/"
-      
-            # Setup .env
-            echo "🛠️ Setting up environment..."
-            cp -f "\${ENV_SOURCE}" "\${APP_PATH}/.env"
-      
-            # Handle public_html
-            echo "🔄 Adjusting public directory..."
-            if [ -d "\${APP_PATH}/public_html" ]; then
-              rm -rf "\${APP_PATH}/public_html"
-            fi
-            mv "\${APP_PATH}/public" "\${APP_PATH}/public_html"
-      
-            # Clean up
-            echo "🧹 Cleaning up temporary files..."
-            rm -rf "\${TMP_PATH}"
-      
-            echo "✅ Deployment of \${RELEASE_NAME} completed successfully!"
+
+            echo "📁 Copying files from \$INNER_DIR to $APP_PATH..."
+            cp -R "\$INNER_DIR/"* "$APP_PATH/"
+
+            echo "🛠️ Setting up .env file..."
+            cp -f "$ENV_SOURCE" "$APP_PATH/.env"
+
+            echo "🔄 Handling public_html..."
+            rm -rf "$APP_PATH/public_html"
+            mv "$APP_PATH/public" "$APP_PATH/public_html"
+
+            echo "🧹 Cleaning up..."
+            rm -rf "$TMP_PATH"
+            echo "✅ Deployment of $TAG_NAME completed successfully."
+          EOF
