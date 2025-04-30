@@ -34,9 +34,9 @@
    <x-ad-sense-ad slotId="1805327372" />
    <div class="row">
       <main class="col-md-8 col-lg-9 mb-5 detail-blog-secss">
-         <div class="text-extra-dark-gray margin-20px-bottom alt-font text-uppercase text-large font-weight-600 ">
+         <!-- <div class="text-extra-dark-gray margin-20px-bottom alt-font text-uppercase text-large font-weight-600 ">
             <h1 class="aside-title margin-0">{{ $blogData->meta_tags }}</h1>
-         </div>
+         </div> -->
          <div class="blog-details-da border-all blog-details-text last-paragraph-no-margin text-center">
             @if(!empty($blogData->blog_img)) 
             <img src="{{ asset($blogData->blog_img)}}" width="400" height="100"
