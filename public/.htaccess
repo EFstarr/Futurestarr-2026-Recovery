@@ -39,6 +39,7 @@
     </IfModule>
 
     RewriteEngine On
+    RewriteBase /
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
@@ -54,15 +55,15 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 
-    RewriteCond %{REQUEST_URI} !^/public/
-    RewriteRule ^(.*)$ /public/$1 [L,R=301]
+    RewriteCond %{REQUEST_URI} !^/index.php
+    RewriteRule ^(.*)$ index.php [L]
 </IfModule>
 
 RewriteCond %{HTTPS} =off
 RewriteCond %{REQUEST_METHOD} !^(?:POST|PUT)$
 
 RewriteCond %{THE_REQUEST} ^.*/index.php
-RewriteRule ^(.*)index.php$ https://www.futurestarr.com/$1 [R=301,L]
+RewriteRule ^(.*)index.php$ https://www.staging2.futurestarr.com/$1 [R=301,L]
 
 RewriteCond %{THE_REQUEST} ^.*/index.html
-RewriteRule ^(.*)index.html$ https://www.futurestarr.com/$1 [R=301,L]
+RewriteRule ^(.*)index.html$ https://www.staging2.futurestarr.com/$1 [R=301,L]
