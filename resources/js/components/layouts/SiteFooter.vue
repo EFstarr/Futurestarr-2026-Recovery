@@ -73,7 +73,7 @@
 </template>
 
 <script setup>
-import googlePlayImage from '@images/webp/google-play.webp'
+import googlePlayImage from '@/assets/images/webp/google-play.webp'
 import { computed, onMounted } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 

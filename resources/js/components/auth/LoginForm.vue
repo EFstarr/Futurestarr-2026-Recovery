@@ -100,7 +100,7 @@
 import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { route } from 'ziggy-js';
-import news21Image from '@images/webp/news-21.webp';
+import news21Image from '@/assets/images/webp/news-21.webp';
 import Alert from '@/components/ui/Alert.vue';
 import { usePage } from '@inertiajs/vue3';
 

@@ -96,8 +96,8 @@
 </template>
 
 <script setup>
-import bannerImage from '@images/webp/welcome-banner.webp'
-import aboutImage from '@images/webp/welcome.webp'
+import bannerImage from '@/assets/images/webp/welcome-banner.webp'
+import aboutImage from '@/assets/images/webp/welcome.webp'
 import { computed } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 

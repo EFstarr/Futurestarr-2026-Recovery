@@ -71,9 +71,9 @@
 </template>
 
 <script setup>
-import featuredArtist1Image from '@images/webp/featured-artists-1.webp'
-import featuredArtist2Image from '@images/webp/featured-artists-2.webp'
-import featuredArtist3Image from '@images/webp/featured-artists-3.webp'
+import featuredArtist1Image from '@/assets/images/webp/featured-artists-1.webp'
+import featuredArtist2Image from '@/assets/images/webp/featured-artists-2.webp'
+import featuredArtist3Image from '@/assets/images/webp/featured-artists-3.webp'
 </script>
 
 <style scoped>

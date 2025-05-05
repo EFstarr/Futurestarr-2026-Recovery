@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\URL;
 use PlatformCommunity\Flysystem\BunnyCDN\BunnyCDNAdapter;
 use PlatformCommunity\Flysystem\BunnyCDN\BunnyCDNClient;
 use PlatformCommunity\Flysystem\BunnyCDN\BunnyCDNRegion;
-
+use Inertia\Inertia;
+use Illuminate\Support\Facades\Blade;
+use Innologica\LaravelVite\Vite;
 
 use Illuminate\Support\ServiceProvider;
 
@@ -34,61 +36,57 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        // Set the root view for Inertia
+        Inertia::setRootView('app'); // This binds Inertia to resources/views/app.blade.php
 
-  #   \Storage::extend('bunnycdn', function ($app, $config) 
-  #    {
-  #       $adapter = new BunnyCDNAdapter(
-  #            new BunnyCDNClient(
-  #                $config['storage_zone'],
-  #                $config['api_key'],
-  #                $config['region']
-  #            ),
-  #            'https://futurestarr.b-cdn.net' # Optional
-  #        );
+        // Add version tracking for cache busting
+        Inertia::version(fn () => md5_file(public_path('mix-manifest.json')));
 
-  #        return new FilesystemAdapter(
-  #            new Filesystem($adapter, $config),
-  #            $adapter,
-  #            $config
-  #        );
-  #    });
+        // Share common data with all Inertia components
+        Inertia::share([
+            'auth.user' => fn () => auth()->user(),
+        ]);
+        
+        Blade::directive('vite', function ($expression) {
+            return "<?php echo app(Vite::class)->useBuildDirectory('build')->withEntryPoints({$expression})->toHtml(); ?>";
+        });
 
-      Paginator::useBootstrap();
+        Paginator::useBootstrap();
       
-      view()->composer('*', function ($view)
-      {
-        $global_data = array();
-        $support_user = User::find(env('SUPPORT_USER_ID'));
-        if($support_user)
+        view()->composer('*', function ($view)
         {
-          $global_data['support_profile_image'] = $support_user->profile_pic;
-        }
-        else 
+            $global_data = array();
+            $support_user = User::find(env('SUPPORT_USER_ID'));
+            if($support_user)
+            {
+                $global_data['support_profile_image'] = $support_user->profile_pic;
+            }
+            else 
+            {
+                $global_data['support_profile_image'] = NULL;
+            }
+
+            if(Session::has('chat_session_id') && Session::has('guest_user_id'))
+            {
+                $guest_totalSorted = SupportChatGuestController::frontIndexGuest();
+
+                $global_data['chat_session_id'] = Session::get('chat_session_id');
+                $global_data['guest_user_id'] = Session::get('guest_user_id');
+                $global_data['guest_user_name'] = Session::get('guest_user_name');
+            }
+            else 
+            {
+                $guest_totalSorted = array();
+            }
+            $global_data['totalSorted'] = $guest_totalSorted;
+
+            $view->with('global_data', $global_data);
+        });
+
+        URL::macro('canonical', function () 
         {
-          $global_data['support_profile_image'] = NULL;
-        }
-
-        if(Session::has('chat_session_id') && Session::has('guest_user_id'))
-        {
-          $guest_totalSorted = SupportChatGuestController::frontIndexGuest();
-
-          $global_data['chat_session_id'] = Session::get('chat_session_id');
-          $global_data['guest_user_id'] = Session::get('guest_user_id');
-          $global_data['guest_user_name'] = Session::get('guest_user_name');
-        }
-        else 
-        {
-          $guest_totalSorted = array();
-        }
-        $global_data['totalSorted'] = $guest_totalSorted;
-
-          $view->with('global_data', $global_data);
-      });
-
-       URL::macro('canonical', function () 
-       {
-          return url()->current();
-       });
+            return url()->current();
+        });
 
     }
 }

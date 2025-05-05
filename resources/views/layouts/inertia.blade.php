@@ -11,10 +11,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
 
     @routes
-    @include('partials.vite')
+    @vite(['resources/js/app.js']) <!-- Let Vite handle assets -->
     @inertiaHead
 </head>
 <body class="font-sans antialiased">
-@inertia
+    @inertia
 </body>
 </html>

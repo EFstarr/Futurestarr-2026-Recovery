@@ -27,35 +27,9 @@ class HomeController extends Controller
     }
 
     /*** Show the application dashboard.** @return \Illuminate\Contracts\Support\Renderable*/
-    public function index(Request $request)
+    public function index()
     {
-
-        $blogs = BlogContent::with('getBlogCatagories')->where('blog_status', 1)->orderBy('id', 'DESC')
-                            ->limit(3)->get();
-        $metaTags =  Metatags::where('page_title','=','Home')->first();
-        // $catagories = TalentCatagory::all()->random(8);
-        $catagories = TalentCatagory::whereNotIn('id', [17,18])->inRandomOrder()->limit(8)->get();
-
-        $display_pop = session('welcome_user');
-        if ($display_pop == 'seller' || $display_pop == 'buyer')
-        {
-            $request->session()->pull('welcome_user');
-        }
-
-        $users = [];
-
-        if(!empty(Auth::check()))
-        {
-            $users = $this->users();
-        }
-        if (Auth::check()==true)
-        {
-            return view($this->getView('home'),compact('blogs','metaTags', 'catagories', 'display_pop'));
-        }
-        else
-        {
-            return view($this->getView('home'),compact('blogs','metaTags', 'catagories', 'display_pop'));
-        }
+        return Inertia::render('Home');
     }
 
     public function home_more()

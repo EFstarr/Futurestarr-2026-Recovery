@@ -30,7 +30,7 @@
 </template>
 
 <script setup>
-import sideImage from '@images/webp/get-started-front.webp'
+import sideImage from '@/assets/images/webp/get-started-front.webp'
 </script>
 
 <style scoped>

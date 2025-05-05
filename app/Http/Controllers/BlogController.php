@@ -131,7 +131,7 @@ class BlogController extends Controller
 
     /*** Single Blog Data Based Upon Blog Id** @param  int  $id* @return \Illuminate\Http\Response*/
 
-    public function singleDetailedRq($cat_slug = '', $blog_slug = '', Request $request)
+    public function singleDetailedRq(Request $request, $cat_slug = null, $blog_slug = null)
     {
         if (!empty($blog_slug) && is_string($blog_slug)) {
             $talentCategories = TalentCatagory::all();

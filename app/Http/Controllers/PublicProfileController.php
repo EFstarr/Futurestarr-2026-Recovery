@@ -35,13 +35,12 @@ use App\Models\LivestreamCount;
 use App\Models\LivestreamComment;
 use App\Models\Sellerpost;
 
-
 class PublicProfileController extends Controller
 {  
      use MailsendTrait;
 
     /*** Display a buyer public profile.** @return \Illuminate\Http\Response*/
-    public function index($id = '', Request $request) 
+    public function index(Request $request, $id = null) 
     {
       if(!empty($id) && is_string($id)) 
       {
@@ -144,7 +143,7 @@ class PublicProfileController extends Controller
 
     /*** Show the form for creating a new resource.** @return \Illuminate\Http\Response
      */
-    public function create($id = '', Request $request)
+    public function create(Request $request, $id = null)
     { 
         if(!empty($id) && is_string($id)) 
         {

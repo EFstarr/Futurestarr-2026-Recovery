@@ -34,5 +34,5 @@
     </section>
 </template>
 <script setup>
-import futureStarrAppPromoImage from '@images/webp/playstore-image.webp'
+import futureStarrAppPromoImage from '@/assets/images/webp/playstore-image.webp'
 </script>

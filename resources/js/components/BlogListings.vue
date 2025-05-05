@@ -1,5 +1,5 @@
 <template>
-    <section class="bg-white text-black py-20">
+    <section v-if="blogs && blogs.length" class="bg-white text-black py-20">
         <div class="container mx-auto px-4">
             <h2 class="text-center text-sm text-gray-500 uppercase tracking-widest mb-2 animate__animated animate__fadeInDown">News</h2>
             <h3 class="text-center text-3xl md:text-4xl font-bold mb-12 animate__animated animate__fadeInDown animate__delay-1s">Latest Blogs</h3>

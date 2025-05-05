@@ -8,7 +8,9 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^7.4.33|^8.1",
+        "php": "^7.3|^8.0",
+        "laravel/framework": "^9.0 || ^10.0",
+        "laravel/vite-plugin": "^1.0",
         "abraham/twitteroauth": "^2.0",
         "alexusmai/laravel-file-manager": "^2.5",
         "beyondcode/laravel-websockets": "^2.0@beta",
@@ -19,7 +21,6 @@
         "guzzlehttp/guzzle": "^7.7",
         "illuminate/support": "*",
         "inertiajs/inertia-laravel": "^1.3",
-        "laravel/framework": "^8.12",
         "laravel/socialite": "^5.8",
         "laravel/tinker": "^2.5",
         "laravel/ui": "^3.2",
@@ -68,8 +69,11 @@
             "App\\": "app/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/",
-            "files\\" : ["app/Helpers/Customhelper.php"]
-        }
+            "Files\\": "app/Helpers/"
+        },
+        "files": [
+            "app/Helpers/Customhelper.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
