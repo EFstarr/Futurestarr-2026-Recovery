@@ -1,6 +1,5 @@
 <template>
     <div>
-        <AdSenseAd /> <!-- Above the fold -->
         <a :href="blogUrl" class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow animate__animated animate__fadeInUp">
             <img :src="image" :alt="title" class="w-full h-60 object-cover" />
             <div class="p-5">
@@ -12,9 +11,6 @@
                     </div>
             </div>
         </a>
-         <AdSenseAd /> <!-- After first H2 -->
-         <AdSenseAd /> <!-- Mid-content -->
-         <AdSenseAd /> <!-- Before conclusion -->
      </div>
 </template>
 

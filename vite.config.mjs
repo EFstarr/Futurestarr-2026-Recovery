@@ -28,6 +28,9 @@ export default defineConfig({
 		},
 	},
 	server: {
+		host: 'localhost', // or '0.0.0.0' if you're in Docker/WSL
+		port: 5173,
+		strictPort: true,
 		watch: {
 			ignored: ['**/public/**', '**/.git/**', '**/storage/**', '**/.idea/**']
 		}

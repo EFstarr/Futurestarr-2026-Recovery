@@ -50,6 +50,16 @@
                 <a
                         :class="[
     'text-sm hover:text-yellow-400 transition-all duration-200 cursor-pointer',
+    currentRoute === 'social-buzz.index' ? 'text-amber-400' : 'text-white'
+]"
+                        :href="route('social-buzz.index')"
+                >
+                    SOCIAL BUZZ
+                </a>
+
+                <a
+                        :class="[
+    'text-sm hover:text-yellow-400 transition-all duration-200 cursor-pointer',
     currentRoute === 'talent.index' ? 'text-amber-400' : 'text-white'
   ]"
                         :href="route('talent.index')"
