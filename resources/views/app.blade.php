@@ -14,6 +14,29 @@
     @endif
 
     @inertiaHead
+    
+    <script>
+      (function () {
+        var ua = window.navigator.userAgent;
+        var isIE = ua.indexOf('MSIE ') > -1 || ua.indexOf('Trident/') > -1;
+
+        if (isIE) {
+          document.write(`
+            <div style="
+              background: #f87171;
+              color: white;
+              padding: 12px;
+              font-family: sans-serif;
+              font-size: 16px;
+              text-align: center;
+            ">
+              🚫 FutureStarr does not support Internet Explorer.
+              Please use a modern browser like Chrome, Firefox, or Edge.
+            </div>
+          `);
+        }
+      })();
+    </script>
 </head>
 <body class="font-sans antialiased">
     @inertia
