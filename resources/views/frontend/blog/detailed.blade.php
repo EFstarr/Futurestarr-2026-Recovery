@@ -299,10 +299,15 @@
         @endif
         {{-- End Buy Guest Post Button Create --}}
 
-        <form action="https://www.paypal.com/donate" method="post" target="_top" class="paypal-donate">
+        <form action="https://www.paypal.com/donate" method="post" target="_top" class="paypal-donate" id="paypalDonate">
             <input type="hidden" name="hosted_button_id" value="TGNTCSWLKKNJW" />
             <input type="image" src="https://pics.paypal.com/00/s/YWY5YzdmZDctNDczOC00YmNkLWFiYTYtNzdiMWM2YmM4OTQx/file.PNG" border="0" name="submit" title="PayPal - The safer, easier way to pay online!" alt="Donate with PayPal button" />
         </form>
+      </div>
+      
+      <div class="side-ad-desktop" id="sideAdDesktop">
+        <x-ad-sense-ad slotId="1805327372" />
+      </div>
       </div>
       </aside>
       </div>
@@ -452,7 +457,26 @@
         text-align: center;
         display: none; /* Hide by default */
     }
-
+      .side-ad-desktop {
+      width: 100%;
+      margin: 32px auto;
+      position: sticky;
+      top: 100px;
+      height: fit-content;
+      display: block;
+   }
+   @media (max-width: 1024px) {
+      .side-ad-desktop {
+         display: none;
+      }
+   }
+   .fixed-side-ad {
+      position: fixed !important;
+      top: 100px;
+      right: 0;
+      width: 300px;
+      z-index: 1001;
+   }
     /* Show only on screens smaller than 768px (mobile devices) */
     @media screen and (max-width: 768px) {
         .sticky-footer-ad {
@@ -655,6 +679,27 @@
 		     });
 
         });
+
+      document.addEventListener('DOMContentLoaded', function() {
+         var ad = document.getElementById('sideAdDesktop');
+         var donate = document.getElementById('paypalDonate');
+         var stickyClass = 'fixed-side-ad';
+
+         function checkSticky() {
+            if (!ad || !donate) return;
+            var donateRect = donate.getBoundingClientRect();
+            // If the bottom of the donate button is above the top of the viewport
+            if (donateRect.bottom < 100) {
+                  ad.classList.add(stickyClass);
+            } else {
+                  ad.classList.remove(stickyClass);
+            }
+         }
+
+         window.addEventListener('scroll', checkSticky);
+         window.addEventListener('resize', checkSticky);
+         checkSticky();
+      });
     });
 </script>
 @stop

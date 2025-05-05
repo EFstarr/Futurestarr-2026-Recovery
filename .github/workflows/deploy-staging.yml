@@ -70,6 +70,7 @@ jobs:
             if [ -d \"\$APP_PATH/public_html\" ]; then
               rm -rf \"\$APP_PATH/public_html\"
             fi
+            echo \"✅ \$APP_PATH with public → public_html in \$APP_PATH\"
             mv \"\$APP_PATH/public\" \"\$APP_PATH/public_html\"
             rm -rf \"\$TMP_PATH\"
 
