@@ -183,7 +183,7 @@
 		<div class="row">
 			<main class="col-md-12 blog-sectionss" style="margin-bottom: -40px;">
 				<div class="col-md-8 col-sm-8 col-xs-12 blog-post-content blog-first-sec margin-10px-bottom xs-margin-10px-bottom xs-text-center">
-				  <h1   class="text-extra-dark-gray text-uppercase alt-font text-large font-weight-600 margin-15px-bottom display-block"> Latest Blogs11 {{$catid->name ?? ''}}</h1>
+				  <h1   class="text-extra-dark-gray text-uppercase alt-font text-large font-weight-600 margin-15px-bottom display-block"> Latest Blogs {{$catid->name ?? ''}}</h1>
 			    </div>
 			    <div class="col-md-4 col-sm-4 col-xs-12 blog-post-content blog-first-sec margin-10px-bottom xs-margin-10px-bottom xs-text-center">
 					

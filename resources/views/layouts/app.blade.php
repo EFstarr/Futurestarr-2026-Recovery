@@ -21,7 +21,28 @@
 
     <!-- Scripts -->
     <script src="{{ asset('js/app.js') }}"></script>
-    
+    <script>
+      (function () {
+        var ua = window.navigator.userAgent;
+        var isIE = ua.indexOf('MSIE ') > -1 || ua.indexOf('Trident/') > -1;
+
+        if (isIE) {
+          document.write(`
+            <div style="
+              background: #f87171;
+              color: white;
+              padding: 12px;
+              font-family: sans-serif;
+              font-size: 16px;
+              text-align: center;
+            ">
+              🚫 FutureStarr does not support Internet Explorer.<br>
+              Please use a modern browser like Chrome, Firefox, or Edge.
+            </div>
+          `);
+        }
+      })();
+    </script>
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.gstatic.com/">
     <link href="https://fonts.googleapis.com/css?family=Nunito" rel="stylesheet">

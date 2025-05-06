@@ -456,6 +456,8 @@
         z-index: 1000;
         text-align: center;
         display: none; /* Hide by default */
+        max-height: 120px; /* Set a reasonable max height for mobile */
+        overflow: hidden;
     }
       .side-ad-desktop {
       width: 100%;
