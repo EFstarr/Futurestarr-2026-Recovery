@@ -40,7 +40,7 @@
          <div class="blog-details-da border-all blog-details-text last-paragraph-no-margin text-center">
             @if(!empty($blogData->blog_img)) 
             <img src="{{ asset($blogData->blog_img)}}" width="400" height="100"
-               object-fit: cover;padding:15px;" alt="{{$blogData->alt ?? 'blog_img'}}"/>
+               style="object-fit: cover;padding:15px;" alt="{{$blogData->alt ?? 'blog_img'}}"/>
             @else 
             <img style="height: 400px !important;width:1500px !important;" width="400" height="100" src="{{ asset('assets/images/defaultblog.png')}}" alt="Blog Banner"/>
             @endif
