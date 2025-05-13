@@ -1,0 +1,45 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ✅ GLOBAL PROTECTION - fixes all AdSense containers */
+.adsbygoogle,
+.adsense-wrapper,
+div[id^="aswift_"] {
+    min-width: 300px !important;
+    width: 100% !important;
+    display: block !important;
+    overflow: hidden !important;
+}
+
+
