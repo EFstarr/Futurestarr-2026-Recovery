@@ -7,7 +7,7 @@
    <div class="container text-center">
       <h1 class="alt-font text-white font-weight-600 mb-2">{{ $blogData->meta_tags }}</h1>
       <span class="text-white opacity6 alt-font">Posted on {{ \Carbon\Carbon::parse($blogData->date)->format('F d, Y') }} by {{ $blogData->author_first_name }} {{ $blogData->author_last_name }}</span>
-   </div>
+</div>
 </section>
 
 <!-- Main Blog Content -->
