@@ -1,33 +1,39 @@
-# Logs
-*.log
+/node_modules/
+/vendor/
+/public/storage
+/storage/*.key
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/testing/*
+/storage/framework/views/*
+/storage/logs/*.log
+.env
+.env.*
+composer.lock
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Composer
-composer.lock
-
-# IDEs
-.idea
-*.iml
-
-# OS generated
+# OS files
 .DS_Store
 Thumbs.db
 ehthumbs.db
-Icon?
 Desktop.ini
+Icon?
 
-# Optional: if you use Laravel Telescope
-storage/telescope
-
-# Optional: if you use Laravel Horizon
-storage/horizon
-
-# Optional: if you use Xdebug with PhpStorm and store debug outputs
+# IDE files
+.idea/
+.vscode/
+*.iml
 .phpstorm.meta.php
 
-# Ignore compiled caches (CodeEx update)
+# Laravel Telescope
+storage/telescope
+
+# Laravel Horizon
+storage/horizon
+
+# Compiled caches (Laravel specific)
 bootstrap/cache/*.php
 !bootstrap/cache/.gitignore

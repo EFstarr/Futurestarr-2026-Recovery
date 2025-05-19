@@ -1,0 +1,428 @@
+AWSTATS DATA FILE 7.7 (build 20161204)
+# If you remove this file, all statistics for date 202504 will be lost/reset.
+# Last config file used to build this data file was /etc/awstats/awstats.staging2.futurestarr.com.conf.
+
+# Position (offset in bytes) in this file for beginning of each section for
+# direct I/O access. If you made changes somewhere in this file, you should
+# also remove completely the MAP section (AWStats will rewrite it at next
+# update).
+BEGIN_MAP 28
+POS_GENERAL 2007                
+POS_TIME 2700                
+POS_VISITOR 17029               
+POS_DAY 17330               
+POS_DOMAIN 3522                
+POS_LOGIN 3788                
+POS_ROBOT 3983                
+POS_WORMS 4115                
+POS_EMAILSENDER 4246                
+POS_EMAILRECEIVER 4389                
+POS_SESSION 17767               
+POS_SIDER 17974               
+POS_FILETYPES 4524                
+POS_DOWNLOADS 4792                
+POS_OS 6172                
+POS_BROWSER 6270                
+POS_SCREENSIZE 6390                
+POS_UNKNOWNREFERER 6464                
+POS_UNKNOWNREFERERBROWSER 6551                
+POS_ORIGIN 6633                
+POS_SEREFERRALS 6770                
+POS_PAGEREFS 6914                
+POS_SEARCHWORDS 7062                
+POS_KEYWORDS 7214                
+POS_MISC 2363                
+POS_ERRORS 7273                
+POS_CLUSTER 3644                
+POS_SIDER_404 7437                
+END_MAP
+
+# LastLine    = Date of last record processed - Last record line number in last log - Last record offset in last log - Last record signature value
+# FirstTime   = Date of first visit for history file
+# LastTime    = Date of last visit for history file
+# LastUpdate  = Date of last update - Nb of parsed records - Nb of parsed old records - Nb of parsed new records - Nb of parsed corrupted - Nb of parsed dropped
+# TotalVisits = Number of visits
+# TotalUnique = Number of unique visitors
+# MonthHostsKnown   = Number of hosts known
+# MonthHostsUnKnown = Number of hosts unknown
+BEGIN_GENERAL 8
+LastLine 20250501000000 11090 3642692 21024174621358
+FirstTime 20250407160753
+LastTime 20250430233823
+LastUpdate 20250501043459 11090 3273 7810 0 6
+TotalVisits 50                  
+TotalUnique 5                   
+MonthHostsKnown 0                   
+MonthHostsUnknown 5                   
+END_GENERAL
+
+# Misc ID - Pages - Hits - Bandwidth
+BEGIN_MISC 10
+DirectorSupport 0 0 0
+RealPlayerSupport 0 0 0
+JavaEnabled 0 0 0
+FlashSupport 0 0 0
+PDFSupport 0 0 0
+AddToFavourites 0 26 0
+QuickTimeSupport 0 0 0
+WindowsMediaPlayerSupport 0 0 0
+JavascriptDisabled 0 0 0
+TotalMisc 0 0 0
+END_MISC
+
+# Hour - Pages - Hits - Bandwidth - Not viewed Pages - Not viewed Hits - Not viewed Bandwidth
+BEGIN_TIME 24
+0 35 96 12760036 131 248 301634
+1 12 18 3853968 5 8 7003
+2 4 31 3484636 6 44 47165
+3 8 9 251060 310 343 156095
+4 72 214 34599016 272 433 415006
+5 20 80 14341402 3 81 155577
+6 3 20 272776 7 18 21022
+7 16 77 8513751 12 57 61582
+8 23 73 9445320 0 25 42546
+9 42 99 10387027 9 95 189329
+10 24 73 6642855 13 115 156611
+11 2 2 61457 5 19 15209
+12 1 2 27634 350 364 103569
+13 1 1 32346 393 396 106898
+14 13 122 9499662 245 330 192558
+15 4 4 123061 37 48 33531
+16 2 3 448645 1 7 11412
+17 31 108 15369216 1 26 75629
+18 9 38 3271522 9 75 138148
+19 11 67 2471949 219 258 136260
+20 14 36 2669762 614 659 367226
+21 8 13 3435291 918 918 236989
+22 6 23 315382 613 635 200958
+23 30 83 12558211 3246 4411 5317461
+END_TIME
+
+# Domain - Pages - Hits - Bandwidth
+# The 10 first Pages must be first (order not required for others)
+BEGIN_DOMAIN 3
+us 350 1166 117000493
+in 37 98 8301082
+ua 4 28 1981578
+END_DOMAIN
+
+# Cluster ID - Pages - Hits - Bandwidth
+BEGIN_CLUSTER 0
+END_CLUSTER
+
+# Login - Pages - Hits - Bandwidth - Last visit
+# The 10 first Pages must be first (order not required for others)
+BEGIN_LOGIN 1
+admin 390 1291 127265782 20250430233825
+END_LOGIN
+
+# Robot ID - Hits - Bandwidth - Last visit - Hits on robots.txt
+# The 10 first Hits must be first (order not required for others)
+BEGIN_ROBOT 0
+END_ROBOT
+
+# Worm ID - Hits - Bandwidth - Last visit
+# The 5 first Hits must be first (order not required for others)
+BEGIN_WORMS 0
+END_WORMS
+
+# EMail - Hits - Bandwidth - Last visit
+# The 20 first Hits must be first (order not required for others)
+BEGIN_EMAILSENDER 0
+END_EMAILSENDER
+
+# EMail - Hits - Bandwidth - Last visit
+# The 20 first hits must be first (order not required for others)
+BEGIN_EMAILRECEIVER 0
+END_EMAILRECEIVER
+
+# Files type - Hits - Bandwidth - Bandwidth without compression - Bandwidth after compression
+BEGIN_FILETYPES 10
+jpg 51 15560433 0 0
+jpeg 6 278706 0 0
+Unknown 150 4707292 0 0
+html 71 2768020 0 0
+gif 49 7165727 0 0
+js 243 4544943 0 0
+webp 149 16343724 0 0
+png 407 44176429 0 0
+woff 21 1178268 0 0
+css 145 3006779 0 0
+END_FILETYPES
+
+# Downloads - Hits - Bandwidth
+BEGIN_DOWNLOADS 16
+/build/assets/talentmallpage-categ-Fashion-DYU6hWuC.mp4 0 14 1745240
+http://staging2.futurestarr.com/build/assets/talentmallpage-categ-Science-C45fDqOO.mp4 0 5 885570
+http://staging2.futurestarr.com/build/assets/talentmallpage-categ-Food-QVBnmV0D.mp4 0 5 522780
+/build/assets/talentmallpage-categ-Cosmetics-CNyIG2nX.mp4 0 18 2861280
+/build/assets/talentmallpage-categ-Music-D0hm__sK.mp4 0 14 984438
+http://staging2.futurestarr.com/build/assets/talentmallpage-categ-Math-CsTHXJ9Q.mp4 0 5 1251290
+http://staging2.futurestarr.com/build/assets/talentmallpage-categ-Cosmetics-CNyIG2nX.mp4 0 5 794800
+/build/assets/talentmallpage-categ-Science-C45fDqOO.mp4 0 18 3188052
+/build/assets/talentmallpage-categ-Photography-XCnAz7wC.mp4 0 18 2071134
+/build/assets/talentmallpage-categ-Math-CsTHXJ9Q.mp4 0 18 4504644
+http://staging2.futurestarr.com/build/assets/talentmallpage-categ-Fashion-DYU6hWuC.mp4 0 6 747960
+http://staging2.futurestarr.com/build/assets/talentmallpage-categ-Music-D0hm__sK.mp4 0 6 421902
+/build/assets/talentmallpage-categ-Comedy-CcXy8Hg5.mp4 0 18 4004154
+http://staging2.futurestarr.com/build/assets/talentmallpage-categ-Photography-XCnAz7wC.mp4 0 5 575315
+/build/assets/talentmallpage-categ-Food-QVBnmV0D.mp4 0 18 1882008
+http://staging2.futurestarr.com/build/assets/talentmallpage-categ-Comedy-CcXy8Hg5.mp4 0 5 1112265
+END_DOWNLOADS
+
+# OS ID - Hits
+BEGIN_OS ID - Hits - Pages 2
+linuxandroid 23 1
+win10 1447 390
+END_OS
+
+# Browser ID - Hits - Pages
+BEGIN_BROWSER 3
+chrome134.0.0.0 286 83
+chrome135.0.0.0 1136 286
+chrome136.0.0.0 48 22
+END_BROWSER
+
+# Screen size - Hits
+BEGIN_SCREENSIZE 0
+END_SCREENSIZE
+
+# Unknown referer OS - Last visit date
+BEGIN_UNKNOWNREFERER 0
+END_UNKNOWNREFERER
+
+# Unknown referer Browser - Last visit date
+BEGIN_UNKNOWNREFERERBROWSER 0
+END_UNKNOWNREFERERBROWSER
+
+# Origin - Pages - Hits 
+BEGIN_ORIGIN 6
+From0 29 59
+From1 0 0
+From2 0 0
+From3 0 0
+From4 362 1411
+From5 0 0
+END_ORIGIN
+
+# Search engine referers ID - Pages - Hits
+BEGIN_SEREFERRALS 0
+END_SEREFERRALS
+
+# External page referers - Pages - Hits
+# The 10 first Pages must be first (order not required for others)
+BEGIN_PAGEREFS 0
+END_PAGEREFS
+
+# Search keyphrases - Number of search
+# The 10 first number of search must be first (order not required for others)
+BEGIN_SEARCHWORDS 0
+END_SEARCHWORDS
+
+# Search keywords - Number of search
+# The 10 first number of search must be first (order not required for others)
+BEGIN_KEYWORDS 0
+END_KEYWORDS
+
+# Errors - Hits - Bandwidth
+BEGIN_ERRORS 6
+500 45 46318
+403 10 118680
+302 18 7276
+404 4750 7001351
+401 328 131134
+301 4385 1125681
+END_ERRORS
+
+# URL with 404 errors - Hits - Last URL referrer
+BEGIN_SIDER_404 78
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Entertainment.gif 4 http://staging2.futurestarr.com/talent-mall
+/talent-mall-category-gifs/talentmallpage-categ-Fashion-Designer.gif 7 https://staging2.futurestarr.com/talent-mall
+/talent-mall-category-gifs/talentmallpage-categ-Author.gif 7 https://staging2.futurestarr.com/talent-mall
+/uploads/social-buzz/5a573d9cb6a75c27e0f2527f202d885d.mp4 6 https://staging2.futurestarr.com/social-buzz
+/uploads/social-buzz/25aa13d4823095539387c8de9bb4b775.mp4 6 https://staging2.futurestarr.com/social-buzz
+http://staging2.futurestarr.com/admin 1 -
+/talent-mall-category-gifs/talentmallpage-categ-Fitness.gif 7 https://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/blog-media/8aae7775bffcbc2ba18f2c72467d583c.jpg 5 http://staging2.futurestarr.com/
+http://staging2.futurestarr.com/talent-mall-category-images/detailed/commedy-banner.jpg 1 http://staging2.futurestarr.com/star-search/comedy
+/blog-media/1745554712.png 6 http://staging2.futurestarr.com/blog
+/blog-media/2ac6f93f4967c188836454e6b376133b.jpg 5 https://staging2.futurestarr.com/blog/news/diddy-wants-young-thug-lawyer-brian-steel-on-defense-team-full-analysis-x26-vimeo-2025-video
+http://staging2.futurestarr.com/public/assets/js/popper.min.js 48 http://staging2.futurestarr.com/blog/mathematics
+/uploads/commercial-product/e4e6b765981297afab44b10ae4194b60.mp3 2 https://staging2.futurestarr.com/talent-mall/searchmusic
+/talent-mall-category-gifs/talentmallpage-categ-Nutrition.gif 7 https://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/uploads/social-buzz/eeb9702f7e5ca83b0623ccc598a17628.mp4 2 http://staging2.futurestarr.com/social-buzz
+/blog-media/45b5b2723380125e0ec9ea01f758c20f.jpg 2 https://staging2.futurestarr.com/
+http://staging2.futurestarr.com/blog-media/8677bf36ff0a6276d97bc028e99b1bca.jpg 22 http://staging2.futurestarr.com/blog/news/peloton-chief-marketing-officer-lauren-weinberg-is-leaving-the-company-vimeo-video-2025-viral-leadership-shift-amid-marketing-restructuring
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Science.gif 4 http://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/uploads/social-buzz/e0499dd7a79bf1ff0a42b5502ce8e2c9.mp4 2 http://staging2.futurestarr.com/social-buzz
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Comedy.gif 4 http://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-tattoo.gif 4 http://staging2.futurestarr.com/talent-mall
+/blog-media/20ecd010d12b9dd5f4afeddf344fd080.jpg 4 https://staging2.futurestarr.com/blog/author/unlock-the-secrets-of-applying-to-shanghai-jiao-tong-university
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Fashion-Designer.gif 4 http://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/public/assets/js/toastr.min.js 47 http://staging2.futurestarr.com/blog/mathematics
+/talent-mall-category-gifs/talentmallpage-categ-Model.gif 7 https://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/Skype_ring.mp3 50 http://staging2.futurestarr.com/blog/mathematics
+http://staging2.futurestarr.com/node_modules/axios/dist/axios.min.js 48 http://staging2.futurestarr.com/blog/mathematics
+http://staging2.futurestarr.com/talent-mall-category-images/detailed/phography-banner.jpg 1 http://staging2.futurestarr.com/star-search/photography
+http://staging2.futurestarr.com/uploads/social-buzz/38df5f2bbf6fd2be45b6f779cff5b32a.mp4 2 http://staging2.futurestarr.com/social-buzz
+/talent-mall-category-gifs/talentmallpage-categ-Photography.gif 7 https://staging2.futurestarr.com/talent-mall
+/uploads/social-buzz/eeb9702f7e5ca83b0623ccc598a17628.mp4 6 https://staging2.futurestarr.com/social-buzz
+/blog-media/8677bf36ff0a6276d97bc028e99b1bca.jpg 10 http://staging2.futurestarr.com/blog/news/peloton-chief-marketing-officer-lauren-weinberg-is-leaving-the-company-vimeo-video-2025-viral-leadership-shift-amid-marketing-restructuring
+http://staging2.futurestarr.com/uploads/social-buzz/5a573d9cb6a75c27e0f2527f202d885d.mp4 2 http://staging2.futurestarr.com/social-buzz
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Cosmetics.gif 4 http://staging2.futurestarr.com/talent-mall
+/blog-media/826b3a40b43f13b8318fecfd03252d05.jpg 1 https://staging2.futurestarr.com/blog/fitness/afc-champions-league-elite-top-teams-insights
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Music.gif 5 http://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/blog-media/1745554712.png 4 http://staging2.futurestarr.com/blog
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Food.gif 4 http://staging2.futurestarr.com/talent-mall
+/talent-mall-category-gifs/talentmallpage-categ-Science.gif 7 https://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/uploads/social-buzz/a91fe442a6d84816c1601e0ea158441d.mp4 2 http://staging2.futurestarr.com/social-buzz
+/node_modules/axios/dist/axios.min.js 79 https://staging2.futurestarr.com/talent-mall
+/talent-mall-category-gifs/talentmallpage-categ-Music.gif 7 https://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Mathematics.gif 4 http://staging2.futurestarr.com/talent-mall
+/talent-mall-category-gifs/talentmallpage-categ-Mathematics.gif 7 https://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/seller 1 -
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Photography.gif 4 http://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Author.gif 4 http://staging2.futurestarr.com/talent-mall
+/talent-mall-category-gifs/talentmallpage-categ-Food.gif 7 https://staging2.futurestarr.com/talent-mall
+/public/assets/js/toastr.min.js 79 https://staging2.futurestarr.com/talent-mall
+/talent-mall-category-gifs/talentmallpage-categ-tattoo.gif 7 https://staging2.futurestarr.com/talent-mall
+/public/index.php 2803 https://staging2.futurestarr.com/public/index.php
+/talent-mall-category-images/detailed/phography-banner.jpg 1 https://staging2.futurestarr.com/star-search/photography
+/ 5 -
+/talent-mall-category-gifs/talentmallpage-categ-National-Geographic.gif 7 https://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/talent-mall-category-gifs/css/style.css 1 http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Music.gif
+/public/css/style.css 1134 https://staging2.futurestarr.com/public/index.php
+/blog-media/c486436e94869ef86ad8b05c3ef7a1bb.jpg 1 https://staging2.futurestarr.com/blog/author/future-inspire-shape-tomorrow-with-vision-and-innovation-2024
+/blog-media/8aae7775bffcbc2ba18f2c72467d583c.jpg 2 https://staging2.futurestarr.com/
+/talent-mall-category-gifs/talentmallpage-categ-Cosmetics.gif 7 https://staging2.futurestarr.com/talent-mall
+/Skype_ring.mp3 78 https://staging2.futurestarr.com/talent-mall
+/talent-mall-category-images/detailed/cosmetics-banner.jpg 1 https://staging2.futurestarr.com/star-search/cosmetics
+/blog-media/4a92d4ea03344f60041157017d8ac622.jpg 1 https://staging2.futurestarr.com/blog
+/uploads/social-buzz/e0499dd7a79bf1ff0a42b5502ce8e2c9.mp4 6 https://staging2.futurestarr.com/social-buzz
+/uploads/social-buzz/38df5f2bbf6fd2be45b6f779cff5b32a.mp4 6 https://staging2.futurestarr.com/social-buzz
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-National-Geographic.gif 4 http://staging2.futurestarr.com/talent-mall
+/talent-mall-category-gifs/talentmallpage-categ-Entertainment.gif 7 https://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Model.gif 4 http://staging2.futurestarr.com/talent-mall
+/blog-media/de8d02015d71b9f29ad055dc58e068b4.jpg 3 https://staging2.futurestarr.com/blog/fitness/how-much-will-tom-brady-make-in-2023
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Fitness.gif 4 http://staging2.futurestarr.com/talent-mall
+/blog-media/3536e3ba14883f4af9ba2d9e8d808290.jpg 5 https://staging2.futurestarr.com/blog/author/legal-lessons-from-dr-cornel-west-attorney-lisa-robinsons-social-justice-approach-in-atlanta
+http://staging2.futurestarr.com/uploads/social-buzz/25aa13d4823095539387c8de9bb4b775.mp4 2 http://staging2.futurestarr.com/social-buzz
+/uploads/commercial-product/a4d96e232509c2c8c601fe445f62208c.mp3 2 https://staging2.futurestarr.com/talent-mall/searchmusic
+/blog-media/1745912041.png 1 https://staging2.futurestarr.com/blog
+http://staging2.futurestarr.com/talent-mall-category-gifs/talentmallpage-categ-Nutrition.gif 4 http://staging2.futurestarr.com/talent-mall
+http://staging2.futurestarr.com/blog-media/45b5b2723380125e0ec9ea01f758c20f.jpg 5 http://staging2.futurestarr.com/
+/public/assets/js/popper.min.js 78 https://staging2.futurestarr.com/talent-mall
+/talent-mall-category-gifs/talentmallpage-categ-Comedy.gif 7 https://staging2.futurestarr.com/talent-mall
+/uploads/social-buzz/a91fe442a6d84816c1601e0ea158441d.mp4 5 https://staging2.futurestarr.com/social-buzz
+END_SIDER_404
+
+# Host - Pages - Hits - Bandwidth - Last visit date - [Start date of last visit] - [Last page of last visit]
+# [Start date of last visit] and [Last page of last visit] are saved only if session is not finished
+# The 10 first Hits must be first (order not required for others)
+BEGIN_VISITOR 5
+72.207.173.154 156 633 52966315 20250430101845
+77.247.126.189 149 549 49241318 20250430233823
+68.229.10.206 45 154 14792860 20250409094342
+157.119.212.117 37 106 8301082 20250422102609
+178.251.109.238 4 28 1981578 20250426144403
+END_VISITOR
+
+# Date - Pages - Hits - Bandwidth - Visits
+BEGIN_DAY 15
+20250407 1 1 17371 1
+20250408 54 170 33944122 2
+20250409 28 43 7924518 4
+20250413 16 42 8829868 1
+20250420 20 80 10227786 1
+20250421 13 61 4357805 1
+20250422 81 213 22307017 6
+20250423 4 38 517078 2
+20250424 29 90 10764401 5
+20250425 50 136 14198196 6
+20250426 31 157 14029451 6
+20250427 11 59 4579791 3
+20250428 22 117 12343951 6
+20250429 8 30 1985598 3
+20250430 23 55 8809032 3
+END_DAY
+
+# Session range - Number of visits
+BEGIN_SESSION 7
+0s-30s 26
+1h+ 1
+5mn-15mn 2
+30mn-1h 4
+15mn-30mn 5
+2mn-5mn 2
+30s-2mn 10
+END_SESSION
+
+# URL - Pages - Bandwidth - Entry - Exit
+# The 10 first Pages must be first (order not required for others)
+BEGIN_SIDER 65
+/ 41 1255692 13 6
+http://staging2.futurestarr.com/ 30 1512328 7 4
+/blog 20 312934 5 3
+/assets/fonts/themify9f24.woff 16 897728 0 2
+http://staging2.futurestarr.com/blog 16 311180 3 2
+/build/assets/hero-bg-new-NRVTwZtX.webp 15 2618820 0 3
+/build/assets/featured-artists-3-DAJVgKkR.webp 15 3010710 0 0
+/build/assets/google-play-cWqoqnng.webp 15 42780 0 1
+/build/assets/playstore-image-BIJWVpGZ.webp 15 860370 0 0
+/build/assets/featured-artists-1-Dl-kaugU.webp 15 2084790 0 0
+http://staging2.futurestarr.com/blog/news/peloton-chief-marketing-officer-lauren-weinberg-is-leaving-the-company-vimeo-video-2025-viral-leadership-shift-amid-marketing-restructuring 13 422804 6 8
+/blog/fitness/afc-champions-league-elite-top-teams-insights 1 640797 0 0
+http://staging2.futurestarr.com/login/user 1 122 0 0
+http://staging2.futurestarr.com/assets/images/social-buzz/camera-clip.webp 1 3654 0 0
+/star-search/undefined 6 213 0 0
+/blog/news 4 63571 1 1
+/assets/images/social-buzz/camera-clip.webp 3 10962 0 0
+/blog/author/legal-lessons-from-dr-cornel-west-attorney-lisa-robinsons-social-justice-approach-in-atlanta 5 121828 2 3
+http://staging2.futurestarr.com/build/assets/news-21-DY_kJaHQ.webp 1 19688 0 0
+http://staging2.futurestarr.com/blog/author 1 18809 0 0
+http://staging2.futurestarr.com/blog/entertainment 1 18793 1 0
+http://staging2.futurestarr.com/build/assets/featured-artists-1-Dl-kaugU.webp 5 694930 0 0
+http://staging2.futurestarr.com/blog/food 1 18821 0 0
+/blog/fitness 2 30302 1 1
+http://staging2.futurestarr.com/talent-mall 4 100399 0 0
+http://staging2.futurestarr.com/build/assets/featured-artists-2-CNN5RxwU.webp 5 820150 0 0
+/build/assets/news-21-DY_kJaHQ.webp 2 39376 0 0
+http://staging2.futurestarr.com/register 1 20958 0 0
+http://staging2.futurestarr.com/blog/mathematics 2 37690 1 2
+http://staging2.futurestarr.com/build/assets/google-play-cWqoqnng.webp 5 14260 0 0
+/build/assets/welcome-CBeQn3Gi.webp 1 17122 0 0
+/register 7 135290 1 1
+http://staging2.futurestarr.com/star-search/undefined 4 232 0 0
+/blog/author/unlock-the-secrets-of-applying-to-shanghai-jiao-tong-university 4 1289321 1 2
+/blog/author/future-inspire-shape-tomorrow-with-vision-and-innovation-2024 1 26173 0 1
+/star-search/photography 1 12796 0 0
+http://staging2.futurestarr.com/social-buzz 1 55067 1 0
+/blog/fitness/how-much-will-tom-brady-make-in-2023 4 125411 1 1
+http://staging2.futurestarr.com/talent-mall/searchauthor 1 21266 0 0
+/about-us 1 4459 0 0
+/blog/music 2 28346 0 0
+http://staging2.futurestarr.com/star-search/comedy 1 16940 0 1
+/star-search 5 73239 0 0
+/blog/author 2 28404 0 0
+/talent-mall 7 141731 0 0
+http://staging2.futurestarr.com/star-search 4 72925 0 0
+http://staging2.futurestarr.com/build/assets/playstore-image-BIJWVpGZ.webp 5 286790 0 0
+/social-buzz 3 73141 1 0
+http://staging2.futurestarr.com/build/assets/hero-bg-new-NRVTwZtX.webp 5 872940 0 0
+/login/user 7 728 0 1
+/blog/photography 1 14212 0 0
+/blog/news/diddy-wants-young-thug-lawyer-brian-steel-on-defense-team-full-analysis-x26-vimeo-2025-video 5 130949 3 2
+http://staging2.futurestarr.com/build/assets/get-started-front-DmSYQopY.webp 5 357780 0 0
+/blog/entertainment 2 28401 0 0
+/talent-mall/searchmusic 2 30288 1 1
+/build/assets/welcome-banner-CeqolE8O.webp 1 51242 0 0
+http://staging2.futurestarr.com/blog/news 1 18850 0 0
+/star-search/cosmetics 1 12775 0 0
+/blog/news/peloton-chief-marketing-officer-lauren-weinberg-is-leaving-the-company-vimeo-video-2025-viral-leadership-shift-amid-marketing-restructuring 2 65325 1 1
+http://staging2.futurestarr.com/build/assets/featured-artists-3-DAJVgKkR.webp 5 1003570 0 0
+http://staging2.futurestarr.com/assets/fonts/themify9f24.woff 5 280540 0 2
+http://staging2.futurestarr.com/search 2 164862 0 0
+/build/assets/featured-artists-2-CNN5RxwU.webp 15 2460450 0 0
+/build/assets/get-started-front-DmSYQopY.webp 15 1073340 0 1
+http://staging2.futurestarr.com/star-search/photography 1 16940 0 0
+END_SIDER

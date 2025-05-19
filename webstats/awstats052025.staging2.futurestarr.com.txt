@@ -1,0 +1,389 @@
+AWSTATS DATA FILE 7.7 (build 20161204)
+# If you remove this file, all statistics for date 202505 will be lost/reset.
+# Last config file used to build this data file was /etc/awstats/awstats.staging2.futurestarr.com.conf.
+
+# Position (offset in bytes) in this file for beginning of each section for
+# direct I/O access. If you made changes somewhere in this file, you should
+# also remove completely the MAP section (AWStats will rewrite it at next
+# update).
+BEGIN_MAP 28
+POS_GENERAL 2007                
+POS_TIME 2691                
+POS_VISITOR 12450               
+POS_DAY 13528               
+POS_DOMAIN 3527                
+POS_LOGIN 3843                
+POS_ROBOT 4038                
+POS_WORMS 4455                
+POS_EMAILSENDER 4586                
+POS_EMAILRECEIVER 4729                
+POS_SESSION 13747               
+POS_SIDER 13953               
+POS_FILETYPES 4864                
+POS_DOWNLOADS 5132                
+POS_OS 5729                
+POS_BROWSER 5871                
+POS_SCREENSIZE 6085                
+POS_UNKNOWNREFERER 6159                
+POS_UNKNOWNREFERERBROWSER 6632                
+POS_ORIGIN 7100                
+POS_SEREFERRALS 7238                
+POS_PAGEREFS 7382                
+POS_SEARCHWORDS 7557                
+POS_KEYWORDS 7709                
+POS_MISC 2355                
+POS_ERRORS 7768                
+POS_CLUSTER 3699                
+POS_SIDER_404 7909                
+END_MAP
+
+# LastLine    = Date of last record processed - Last record line number in last log - Last record offset in last log - Last record signature value
+# FirstTime   = Date of first visit for history file
+# LastTime    = Date of last visit for history file
+# LastUpdate  = Date of last update - Nb of parsed records - Nb of parsed old records - Nb of parsed new records - Nb of parsed corrupted - Nb of parsed dropped
+# TotalVisits = Number of visits
+# TotalUnique = Number of unique visitors
+# MonthHostsKnown   = Number of hosts known
+# MonthHostsUnKnown = Number of hosts unknown
+BEGIN_GENERAL 8
+LastLine 20250507035751 134550 46500603 0
+FirstTime 20250501000016
+LastTime 20250507035750
+LastUpdate 20250507043451 134550 128609 5935 0 6
+TotalVisits 76                  
+TotalUnique 24                  
+MonthHostsKnown 0                   
+MonthHostsUnknown 25                  
+END_GENERAL
+
+# Misc ID - Pages - Hits - Bandwidth
+BEGIN_MISC 10
+PDFSupport 0 0 0
+FlashSupport 0 0 0
+RealPlayerSupport 0 0 0
+WindowsMediaPlayerSupport 0 0 0
+TotalMisc 0 0 0
+JavaEnabled 0 0 0
+AddToFavourites 0 0 0
+QuickTimeSupport 0 0 0
+JavascriptDisabled 0 0 0
+DirectorSupport 0 0 0
+END_MISC
+
+# Hour - Pages - Hits - Bandwidth - Not viewed Pages - Not viewed Hits - Not viewed Bandwidth
+BEGIN_TIME 24
+0 28 100 11010255 161 352 473408
+1 34 150 13411631 7 86 312536
+2 0 0 0 0 4 20
+3 12 57 5892035 0 14 24910
+4 30 152 18008289 13 90 425414
+5 1 1 25391 1247 2494 3268858
+6 55 115 18472669 11630 23361 32733245
+7 46 74 18093197 12085 24194 31988607
+8 19 81 3973982 9739 19497 25506718
+9 32 188 20054327 9019 18091 26532564
+10 10 10 901430 8857 17726 24005005
+11 64 225 28494713 6713 13496 32517549
+12 88 1014 91758999 33 413 15961841
+13 57 239 22220740 16 113 568959
+14 3 23 2864600 222 229 563604
+15 9 14 3515135 20 27 12988
+16 20 102 7908490 107 139 691838
+17 0 0 2446762 41 41 10280
+18 8 17 468020 16 57 1133904
+19 0 0 0 0 8 1024
+20 15 43 4116590 4 81 434882
+21 0 0 0 0 8 1024
+22 0 0 0 0 0 0
+23 0 0 0 55 70 7388
+END_TIME
+
+# Domain - Pages - Hits - Bandwidth
+# The 10 first Pages must be first (order not required for others)
+BEGIN_DOMAIN 6
+us 359 1304 126236428
+ua 146 1256 99458727
+pk 8 13 2235632
+id 8 15 2359789
+rs 8 15 2359814
+fr 2 2 365034
+END_DOMAIN
+
+# Cluster ID - Pages - Hits - Bandwidth
+BEGIN_CLUSTER 0
+END_CLUSTER
+
+# Login - Pages - Hits - Bandwidth - Last visit
+# The 10 first Pages must be first (order not required for others)
+BEGIN_LOGIN 1
+admin 192 1408 111760819 20250506132708
+END_LOGIN
+
+# Robot ID - Hits - Bandwidth - Last visit - Hits on robots.txt
+# The 10 first Hits must be first (order not required for others)
+BEGIN_ROBOT 7
+Googlebot\-Image/ 180 13688027 20250506121946 0
+proximic 35 4224189 20250506184005 0
+Googlebot/ 31 446839 20250505060334 0
+Mediapartners-Google 19 1322732 20250506183910 0
+link 16 3793063 20250506183805 0
+oBot/ 9 927361 20250506183932 0
+bot[\s_+:,\.\;\/\\-] 9 1514706 20250506131405 0
+END_ROBOT
+
+# Worm ID - Hits - Bandwidth - Last visit
+# The 5 first Hits must be first (order not required for others)
+BEGIN_WORMS 0
+END_WORMS
+
+# EMail - Hits - Bandwidth - Last visit
+# The 20 first Hits must be first (order not required for others)
+BEGIN_EMAILSENDER 0
+END_EMAILSENDER
+
+# EMail - Hits - Bandwidth - Last visit
+# The 20 first hits must be first (order not required for others)
+BEGIN_EMAILRECEIVER 0
+END_EMAILRECEIVER
+
+# Files type - Hits - Bandwidth - Bandwidth without compression - Bandwidth after compression
+BEGIN_FILETYPES 10
+gif 92 395324 0 0
+css 236 4199083 0 0
+js 393 7810326 0 0
+html 88 3910941 0 0
+jpeg 2 92902 0 0
+Unknown 178 11648859 0 0
+png 983 94770523 0 0
+jpg 368 40833311 0 0
+woff 25 1401812 0 0
+webp 240 27330512 0 0
+END_FILETYPES
+
+# Downloads - Hits - Bandwidth
+BEGIN_DOWNLOADS 8
+/build/assets/talentmallpage-categ-Comedy-CcXy8Hg5.mp4 0 33 7340949
+/build/assets/talentmallpage-categ-Cosmetics-CNyIG2nX.mp4 0 33 5245680
+/build/assets/talentmallpage-categ-Fashion-DYU6hWuC.mp4 0 33 4113780
+/build/assets/talentmallpage-categ-Food-QVBnmV0D.mp4 0 33 3450348
+/build/assets/talentmallpage-categ-Music-D0hm__sK.mp4 0 33 2320461
+/build/assets/talentmallpage-categ-Math-CsTHXJ9Q.mp4 0 34 8508772
+/build/assets/talentmallpage-categ-Science-C45fDqOO.mp4 0 33 5844762
+/build/assets/talentmallpage-categ-Photography-XCnAz7wC.mp4 0 33 3797079
+END_DOWNLOADS
+
+# OS ID - Hits
+BEGIN_OS ID - Hits - Pages 5
+Unknown 32 24
+linuxandroid 179 25
+macosx10 13 13
+macosx 25 12
+win10 2621 457
+END_OS
+
+# Browser ID - Hits - Pages
+BEGIN_BROWSER 8
+opera117.0.0.0 150 32
+chrome136.0.0.0 1080 208
+safari8.0.3 13 13
+chrome118.0.0.0 5 5
+chrome120.0.0.0 1 1
+chrome103.0.0.0 1 1
+Unknown 32 24
+chrome135.0.0.0 1588 247
+END_BROWSER
+
+# Screen size - Hits
+BEGIN_SCREENSIZE 0
+END_SCREENSIZE
+
+# Unknown referer OS - Last visit date
+BEGIN_UNKNOWNREFERER 4
+ias-ie/3.3_(former_https://www.admantx.com___https://integralads.com/about-ias/) 20250506100110
+ias-sync/3.3_(former_https://www.admantx.com___https://integralads.com/about-ias/) 20250506073530
+ias-or/3.3_(former_https://www.admantx.com___https://integralads.com/about-ias/) 20250506131446
+ias-va/3.3_(former_https://www.admantx.com___https://integralads.com/about-ias/) 20250506184012
+END_UNKNOWNREFERER
+
+# Unknown referer Browser - Last visit date
+BEGIN_UNKNOWNREFERERBROWSER 4
+ias-va/3.3_(former_https://www.admantx.com___https://integralads.com/about-ias/) 20250506184012
+ias-or/3.3_(former_https://www.admantx.com___https://integralads.com/about-ias/) 20250506131446
+ias-sync/3.3_(former_https://www.admantx.com___https://integralads.com/about-ias/) 20250506073530
+ias-ie/3.3_(former_https://www.admantx.com___https://integralads.com/about-ias/) 20250506100110
+END_UNKNOWNREFERERBROWSER
+
+# Origin - Pages - Hits 
+BEGIN_ORIGIN 6
+From0 99 148
+From1 0 0
+From2 0 0
+From3 3 3
+From4 429 2719
+From5 0 0
+END_ORIGIN
+
+# Search engine referers ID - Pages - Hits
+BEGIN_SEREFERRALS 0
+END_SEREFERRALS
+
+# External page referers - Pages - Hits
+# The 10 first Pages must be first (order not required for others)
+BEGIN_PAGEREFS 1
+https://www.upwork.com 3 3
+END_PAGEREFS
+
+# Search keyphrases - Number of search
+# The 10 first number of search must be first (order not required for others)
+BEGIN_SEARCHWORDS 0
+END_SEARCHWORDS
+
+# Search keywords - Number of search
+# The 10 first number of search must be first (order not required for others)
+BEGIN_KEYWORDS 0
+END_KEYWORDS
+
+# Errors - Hits - Bandwidth
+BEGIN_ERRORS 4
+401 15 8610
+404 119581 156932799
+301 484 120097
+500 155 14198143
+END_ERRORS
+
+# URL with 404 errors - Hits - Last URL referrer
+BEGIN_SIDER_404 40
+/talent-mall-category-gifs/talentmallpage-categ-Comedy.gif 1 https://staging2.futurestarr.com/talent-mall
+/node_modules/axios/dist/axios.min.js 154 https://staging2.futurestarr.com/blog/news/amazon-alexa-fund-backs-36m-eyewear-startup-ai-prescribed-lenses-spark-hipaa-concerns-2025-tech-funding-insight
+/robots.txt 41 -
+/php 2 -
+/blog-media/9235500da0c32c8a62f6e153d6ee4954.jpg 3 https://staging2.futurestarr.com/blog/news/disneys-new-ant-man-movie-brings-in-over-100-million-on-opening-weekend
+/talent-mall-category-gifs/talentmallpage-categ-Author.gif 1 https://staging2.futurestarr.com/talent-mall
+/talent-mall-category-gifs/talentmallpage-categ-Model.gif 1 https://staging2.futurestarr.com/talent-mall
+/blog-media/1746092275.png 2 https://staging2.futurestarr.com/blog
+/talent-mall-category-gifs/talentmallpage-categ-Photography.gif 1 https://staging2.futurestarr.com/talent-mall
+/Skype_ring.mp3 139 https://staging2.futurestarr.com/blog/news/amazon-alexa-fund-backs-36m-eyewear-startup-ai-prescribed-lenses-spark-hipaa-concerns-2025-tech-funding-insight
+/blog-media/3536e3ba14883f4af9ba2d9e8d808290.jpg 4 -
+/blog-media/8fafd8b15fa8860e195a4e337376f76d.jpg 10 https://staging2.futurestarr.com/
+/talent-mall-category-gifs/talentmallpage-categ-Nutrition.gif 1 https://staging2.futurestarr.com/talent-mall
+/uploads/social-buzz/5a573d9cb6a75c27e0f2527f202d885d.mp4 3 https://staging2.futurestarr.com/social-buzz
+/talent-mall-category-gifs/talentmallpage-categ-Entertainment.gif 1 https://staging2.futurestarr.com/talent-mall
+/blog-media/1746000390.png 4 https://staging2.futurestarr.com/blog
+/public/assets/js/popper.min.js 155 https://staging2.futurestarr.com/blog/news/amazon-alexa-fund-backs-36m-eyewear-startup-ai-prescribed-lenses-spark-hipaa-concerns-2025-tech-funding-insight
+/talent-mall-category-gifs/talentmallpage-categ-Music.gif 1 https://staging2.futurestarr.com/talent-mall
+/uploads/social-buzz/25aa13d4823095539387c8de9bb4b775.mp4 3 https://staging2.futurestarr.com/social-buzz
+/uploads/social-buzz/eeb9702f7e5ca83b0623ccc598a17628.mp4 3 https://staging2.futurestarr.com/social-buzz
+/blog-media/74375080377499ab76dad37484ee7f15.jpg 4 https://staging2.futurestarr.com/blog/author/pdf-to-png-how-the-ultra-wealthy-digitally-archive-multi-billion-dollar-art-jewelry-portfolios
+/talent-mall-category-gifs/talentmallpage-categ-Fitness.gif 1 https://staging2.futurestarr.com/talent-mall
+/blog-media/36b670e0c64475c2bad68fd69904e541.jpg 47 https://staging2.futurestarr.com/
+/talent-mall-category-gifs/talentmallpage-categ-Food.gif 1 https://staging2.futurestarr.com/talent-mall
+/blog-media/1746518379.png 10 https://staging2.futurestarr.com/blog
+/blog-media/6c9f6ea97578ad558968392630e41fa5.jpg 105 https://staging2.futurestarr.com/blog
+/blog-media/1746167310.png 30 https://staging2.futurestarr.com/blog
+/blog-media/8ca7771b8453f042b71b695e640bc1ea.jpg 5 -
+/public/css/style.css 59270 https://staging2.futurestarr.com/public/index.php
+/public/index.php 59317 https://staging2.futurestarr.com/public/index.php
+/blog-media/3523f0b45d056a33e85c18eb6d74db8f.jpg 20 https://staging2.futurestarr.com/blog
+/uploads/social-buzz/e0499dd7a79bf1ff0a42b5502ce8e2c9.mp4 3 https://staging2.futurestarr.com/social-buzz
+/uploads/social-buzz/a91fe442a6d84816c1601e0ea158441d.mp4 3 https://staging2.futurestarr.com/social-buzz
+/public/assets/js/toastr.min.js 159 https://staging2.futurestarr.com/blog/news/amazon-alexa-fund-backs-36m-eyewear-startup-ai-prescribed-lenses-spark-hipaa-concerns-2025-tech-funding-insight
+/blog-media/e58c66787ed346445ef1ddec99def986.jpg 58 https://staging2.futurestarr.com/blog/news/amazon-alexa-fund-backs-36m-eyewear-startup-ai-prescribed-lenses-spark-hipaa-concerns-2025-tech-funding-insight
+/blog-media/b90ab5ed73ef23edf4bdcc9cb67f2600.jpg 4 https://staging2.futurestarr.com/blog/author/what-are-alt-texters-tillgngliga-bilder-att-scriva-alt
+/blog-media/88c8f512930fabe136d6691d9bd73955.jpg 8 https://staging2.futurestarr.com/
+/talent-mall-category-gifs/talentmallpage-categ-National-Geographic.gif 1 https://staging2.futurestarr.com/talent-mall
+/blog-media/efc1a80c391be252d7d777a437f86870.jpg 4 -
+/talent-mall-category-gifs/talentmallpage-categ-Science.gif 1 https://staging2.futurestarr.com/talent-mall
+END_SIDER_404
+
+# Host - Pages - Hits - Bandwidth - Last visit date - [Start date of last visit] - [Last page of last visit]
+# [Start date of last visit] and [Last page of last visit] are saved only if session is not finished
+# The 10 first Hits must be first (order not required for others)
+BEGIN_VISITOR 25
+77.247.126.189 258 1201 104752348 20250507035750 20250507035750 /
+178.251.109.238 146 1328 99458727 20250506132706
+72.207.173.154 51 207 16324237 20250506183833
+162.211.125.5 13 13 909330 20250506184012
+84.22.36.0 8 23 2359814 20250503165308
+125.164.19.89 8 21 2235432 20250503120653
+45.130.253.77 8 23 2336445 20250503113608
+103.179.241.57 8 21 2235632 20250503154204
+52.89.103.56 5 5 0 20250506183803
+34.217.253.81 4 4 0 20250506183729
+47.190.129.126 1 1 25352 20250505042819
+23.21.212.31 1 1 72943 20250506073530
+209.190.13.79 1 1 193578 20250505075653
+44.226.39.139 3 3 392434 20250506131446
+125.164.16.69 0 2 124357 
+209.190.13.49 1 1 0 20250503132853
+34.195.212.30 2 2 103792 20250506121355
+44.231.121.60 2 2 384267 20250506120545
+54.203.242.6 4 4 0 20250506162713
+71.36.188.16 1 1 27683 20250505105038
+209.190.13.122 1 1 0 20250503132853
+52.13.138.225 1 1 343698 20250506095753
+107.20.39.179 1 1 354228 20250506120421
+92.204.170.15 2 2 365034 20250506100110
+209.190.63.160 1 1 16093 20250505105440
+END_VISITOR
+
+# Date - Pages - Hits - Bandwidth - Visits
+BEGIN_DAY 6
+20250501 84 237 32612178 5
+20250503 139 378 56111464 14
+20250504 14 31 5612782 5
+20250505 101 249 35434578 17
+20250506 192 1707 143619731 34
+20250507 1 3 246522 1
+END_DAY
+
+# Session range - Number of visits
+BEGIN_SESSION 7
+30mn-1h 4
+0s-30s 49
+30s-2mn 3
+5mn-15mn 5
+1h+ 8
+15mn-30mn 2
+2mn-5mn 4
+END_SESSION
+
+# URL - Pages - Bandwidth - Entry - Exit
+# The 10 first Pages must be first (order not required for others)
+BEGIN_SIDER 36
+/ 87 3894860 30 18
+/blog 62 1004661 11 8
+/blog/news/top-tech-execs-exit-and-rise-at-ebay-what-the-c-suite-shuffle-means-for-investors-and-engineers-2025-leadership-update 38 1025098 11 10
+/build/assets/get-started-front-DmSYQopY.webp 34 2432904 0 2
+/build/assets/featured-artists-1-Dl-kaugU.webp 34 4725524 0 2
+/build/assets/featured-artists-3-DAJVgKkR.webp 34 6824276 0 0
+/build/assets/google-play-cWqoqnng.webp 34 96968 0 4
+/build/assets/playstore-image-BIJWVpGZ.webp 34 1950172 0 0
+/build/assets/featured-artists-2-CNN5RxwU.webp 34 5577020 0 0
+/build/assets/hero-bg-new-NRVTwZtX.webp 32 5586816 0 0
+/star-search 3 45743 2 1
+/blog/news/the-best-costa-sunglasses-for-small-faces 1 23141 0 0
+/assets/fonts/themify9f24.woff 24 1346592 0 2
+/blog/news/victorias-secret-co-is-launching-its-first-digital-product-passport-dpp-in-february-2025 3 942042 1 0
+/blog/author/amber-tamblyns-journey-from-child-star-to-feminist-advocate-and-author 14 4709579 6 7
+/assets/fonts/et-line.woff 1 55220 0 0
+/blog/news/nader-kabbani-named-coo-of-hims-hers-could-amazons-influence-reshape-digital-health-2025-update 7 194846 0 1
+/blog/news/job-cuts-sweep-illinois-rivian-quaker-oats-downsize-amid-economic-turmoil 1 23588 0 0
+/blog/author/best-car-accident-lawyers-in-las-vegas-top-3-revealed-2025-fee-breakdown 2 60932 1 2
+/blog/ 1 16081 0 0
+/blog/author/pdf-to-png-how-the-ultra-wealthy-digitally-archive-multi-billion-dollar-art-jewelry-portfolios 5 967990 2 2
+/blog/news/life-time-fitness-appoints-erik-weaver-as-interim-cfo-after-bob-houghtons-departure 2 53274 1 1
+/blog/news/amazon-alexa-fund-backs-36m-eyewear-startup-ai-prescribed-lenses-spark-hipaa-concerns-2025-tech-funding-insight 7 184654 1 2
+/blog/author/what-are-alt-texters-tillgngliga-bilder-att-scriva-alt 4 109688 3 3
+/blog/news/zachary-levis-mental-health-advocacy-insights-from-professor-alex-bryant-at-ucla 5 139966 0 1
+/social-buzz 3 48548 0 1
+/assets/images/social-buzz/camera-clip.webp 2 7308 0 0
+/blog/news/mesothelioma-military-cancer-payouts-truth-exposed-by-shawn-kelly-vimeo-video-youtube-shorts-2025-norfolk-va 1 29439 0 0
+/blog/news/10-tips-for-maximizing-your-linkedin-profile-for-job-opportunities 3 77398 1 1
+/blog/author/unlock-the-secrets-of-applying-to-shanghai-jiao-tong-university 4 1335109 2 2
+/talent-mall 1 19444 0 0
+/build/assets/hero-bg-new-mobile-B1YX7gV2.webp 2 129524 0 0
+/contact-us 2 27420 0 0
+/blog/author/pdf-to-word-how-to-modify-private-banking-agreements-without-raising-suspicion 2 408013 1 0
+/blog/author/legal-lessons-from-dr-cornel-west-attorney-lisa-robinsons-social-justice-approach-in-atlanta 5 143568 2 3
+/blog/news/disneys-new-ant-man-movie-brings-in-over-100-million-on-opening-weekend 3 74718 1 2
+END_SIDER
