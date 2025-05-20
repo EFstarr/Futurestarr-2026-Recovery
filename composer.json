@@ -63,17 +63,17 @@
         "laravel": {
             "dont-discover": []
         }
+   "autoload": {
+    "psr-4": {
+        "App\\": "app/",
+        "Database\\Factories\\": "database/factories/",
+        "Database\\Seeders\\": "database/seeders/"
     },
-    "autoload": {
-        "psr-4": {
-            "App\\": "app/",
-            "Database\\Factories\\": "database/factories/"
-        },
-        "files": [
-            "app/Helpers/myhelpers.php",
-            "app/Helpers/Polyfills.php"
-        ]
-    },
+    "files": [
+        "app/Helpers/Customhelper.php"
+    ]
+},
+
     "autoload-dev": {
         "psr-4": {
             "Tests\\": "tests/"
