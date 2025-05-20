@@ -11,6 +11,8 @@ class Kernel extends HttpKernel
      * These middleware are run during every request to your application.
      * @var array
      */
+=======
+    /*** The application's global HTTP middleware stack.** These middleware are run during every request to your application.** @var array */
     protected $middleware = [
         \App\Http\Middleware\TrustProxies::class,
         \Fruitcake\Cors\HandleCors::class,
@@ -34,6 +36,19 @@ class Kernel extends HttpKernel
      * The application's route middleware groups.
      * @var array
      */
+=======
+        \App\Http\Middleware\AddCspHeader::class,
+
+        \RenatoMarinho\LaravelPageSpeed\Middleware\InlineCss::class,
+        \RenatoMarinho\LaravelPageSpeed\Middleware\ElideAttributes::class,
+        \RenatoMarinho\LaravelPageSpeed\Middleware\InsertDNSPrefetch::class,
+        \RenatoMarinho\LaravelPageSpeed\Middleware\RemoveComments::class,
+        \RenatoMarinho\LaravelPageSpeed\Middleware\CollapseWhitespace::class,
+
+    ];
+
+    /*** The application's route middleware groups.** @var array */
+>>>>>>> f0705508e8c0060532772ac15564c55684f770e3
     protected $middlewareGroups = [
         'web' => [
             \App\Http\Middleware\EncryptCookies::class,
@@ -58,6 +73,9 @@ class Kernel extends HttpKernel
      * These middleware may be assigned to groups or used individually.
      * @var array
      */
+=======
+    /*** The application's route middleware.** These middleware may be assigned to groups or used individually.** @var array*/
+
     protected $routeMiddleware = [
         'auth' => \App\Http\Middleware\Authenticate::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,

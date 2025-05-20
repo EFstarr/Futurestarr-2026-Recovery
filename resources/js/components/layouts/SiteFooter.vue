@@ -59,6 +59,7 @@
 
         </div>
 
+<<<<<<< HEAD
         <footer class="bg-[#151829] text-white py-10">
     <div class="mt-10 border-t border-gray-700 pt-6 text-center text-xs text-gray-400">
         &copy; {{ new Date().getFullYear() }} Future Starr Media LLC. All rights reserved.
@@ -77,6 +78,19 @@
     <BackToTop />
 </footer>
 
+=======
+        <!-- Footer Bottom -->
+        <div class="mt-10 border-t border-gray-700 pt-6 text-center text-xs text-gray-400">
+            &copy; {{ new Date().getFullYear() }} Future Starr Media LLC. All rights reserved.
+        </div>
+
+        <div class="sticky-footer-ad">
+            <AdSenseAd /> <!-- Sticky footer -->
+        </div>
+
+        <BackToTop />
+    </footer>
+>>>>>>> f0705508e8c0060532772ac15564c55684f770e3
 </template>
 
 <script setup>
@@ -84,6 +98,20 @@ import googlePlayImage from '@images/webp/google-play.webp'
 import { computed, onMounted } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 
+<<<<<<< HEAD
+=======
+import { useHelpCrunch } from '@/composables/useHelpCrunch'
+import BackToTop from '@/components/layouts/BackToTop.vue';
+import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
+import AdSenseAd from '@/components/AdSenseAd.vue';
+
+const { loadHelpCrunch } = useHelpCrunch()
+
+
+onMounted(() => {
+	loadHelpCrunch()
+})
+>>>>>>> f0705508e8c0060532772ac15564c55684f770e3
 
 const page = usePage()
 const siteConfig = computed(() => page.props.siteConfig)

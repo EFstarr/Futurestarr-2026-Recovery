@@ -5,6 +5,8 @@
 	@if(Request::is('social-buzz/*') || Request::is('talent-mall/*') || Request::is('contact-us'))
 	<meta name="robots" content="index, follow">
 
+	<meta name="robots" content="noindex" >
+
 	@endif
 	@if(Request::is('social-buzz/*'))
 		@php
