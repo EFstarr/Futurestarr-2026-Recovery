@@ -65,14 +65,14 @@
         }
     },
     "autoload": {
-    "psr-4": {
-        "App\\": "app/",
-        "Database\\Factories\\": "database/factories/",  
-    "files": [
-        "app/Helpers/myhelpers.php",
-        "app/Helpers/Polyfills.php"
-    ]
-    }
+        "psr-4": {
+            "App\\": "app/",
+            "Database\\Factories\\": "database/factories/"
+        },
+        "files": [
+            "app/Helpers/myhelpers.php",
+            "app/Helpers/Polyfills.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
