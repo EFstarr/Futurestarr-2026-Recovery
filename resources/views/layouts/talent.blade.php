@@ -540,6 +540,7 @@ if(!empty($segment)) { $bodyClass = Request::segment(1); } else { $bodyClass ='h
 				});				
 			});
 		</script>
+
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5874817565023470"
      crossorigin="anonymous"></script>
 <!-- Future Starr sticky footer -->

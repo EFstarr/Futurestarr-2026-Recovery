@@ -15,6 +15,8 @@
             $manifest = json_decode(file_get_contents($manifestPath), true) ?? [];
         }
         $js = $manifest['resources/js/app-v2.js']['file'] ?? null;
+        $manifest = json_decode(file_get_contents(public_path('build/.vite/manifest.json')), true);
+        $js = $manifest['resources/js/app-v2.js']['file'];
         $css = $manifest['resources/js/app-v2.js']['css'][0] ?? null;
     @endphp
 
@@ -24,5 +26,8 @@
     @if ($js)
         <script type="module" src="{{ asset('build/' . $js) }}"></script>
     @endif
+@endif
+
+    <script type="module" src="{{ asset('build/' . $js) }}"></script>
 @endif
 

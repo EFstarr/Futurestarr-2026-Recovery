@@ -737,6 +737,40 @@ $(document).ready(function() {
         e.preventDefault(), jQuery(this).addClass("hide"), jQuery("#navbar-searchbar").removeClass("hide")
     }),
     
+=======
+    function(e, r) {
+        function t() {
+            var e = document.createElement("script");
+            e.async = 1, e.type = "text/javascript", e.src = "https://widget.helpcrunch.com/", (r.body || r.head).appendChild(e)
+        }
+        e.HelpCrunch = function() {
+            e.HelpCrunch.q.push(arguments)
+        }, e.HelpCrunch.q = [], e.attachEvent ? e.attachEvent("onload", t) : e.addEventListener("load", t, !1)
+    }(window, document), HelpCrunch("init", "futurestarr", {
+        applicationId: 1,
+        applicationSecret: "Ns0ynOloC5Af/kb8xI3/UkQQ3XHJACiejXZ8LorjMvcLvuPvyxErFgv2kTtzR3KunGaM+IB6exYVq3CK4r/K2w=="
+    }), HelpCrunch("showChatWidget"), (new WOW).init(), jQuery(document).on("click", ".deleteusermodel", function() {
+        jQuery("#deleteusermodel .modal-title").text(jQuery(".chat_box.chat-opened .main_chat .chat-user").text()), jQuery("#deleteusermodel .modal-body .bydc").attr("data-userid", jQuery(this).data("userid")), jQuery("#action_menu-" + jQuery(this).data("userid")).css("display", "none")
+    }), jQuery(document).on("click", "#deleteusermodel .bydc", function() {
+        token = $("meta[name='csrf-token']").attr("content");
+        jQuery("#contacts .active a").each(function() {
+            jQuery(this).data("id") == jQuery("#deleteusermodel .bydc").attr("data-userid") && (jQuery(this).parents(".active").remove(), jQuery("#chat_box_" + jQuery("#deleteusermodel .bydc").attr("data-userid")).remove())
+        }), jQuery.ajax({
+            type: "POST",
+            url: site_url + "/send/del",
+            data: {
+                _token: token,
+                id: jQuery(this).data("userid")
+            },
+            success: function(e) {
+                1 == e.state && jQuery(".chat_box.chat-opened .panel-body.chat-area").html("")
+            },
+            error: function(e) {
+                toastr.error("Bad Request.")
+            }
+        })
+    });
+>>>>>>> f0705508e8c0060532772ac15564c55684f770e3
 var lmi = 0,
     imvar = 0;
 

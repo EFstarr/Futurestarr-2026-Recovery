@@ -182,6 +182,8 @@ return [
         App\Providers\VideoCallServiceProvider::class,
         Laravel\Socialite\SocialiteServiceProvider::class,
         
+=======
+
     ],
 
     /*

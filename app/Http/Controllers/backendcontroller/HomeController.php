@@ -144,6 +144,8 @@ class HomeController extends Controller
         //dd($blogs);
         $metaTags =  Metatags::where('page_title','=','Home')->first();
         $catagories = TalentCatagory::inRandomOrder()->limit(8)->get();
+=======
+        $catagories = TalentCatagory::all()->random(8);
   
         $users = [];
         if(!empty(Auth::check())) {

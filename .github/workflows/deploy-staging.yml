@@ -1,0 +1,77 @@
+name: Deploy Release to Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Release tag (e.g., release-20250407-230341)'
+        required: true
+  release:
+    types: [published]
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 🧰 Install GitHub CLI
+        run: |
+          sudo apt update
+          sudo apt install -y gh
+
+      - name: 📥 Download release zip from GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          TAG_NAME=${{ github.event.release.tag_name || github.event.inputs.release }}
+          gh release download "$TAG_NAME" \
+            --repo FutureStarr-Media-Dev/futurestarr \
+            --pattern '*.zip'
+
+      - name: 🔐 Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: 🚀 Deploy to VPS
+        run: |
+          TAG_NAME=${{ github.event.release.tag_name || github.event.inputs.release }}
+          RELEASE_NAME="$TAG_NAME"
+          ZIP_FILE="$RELEASE_NAME.zip"
+          DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
+          ENV_SOURCE="/home/u2-juwunp0pgyog/envs/staging2.env"
+          APP_PATH="/home/u2-juwunp0pgyog/www/staging2.futurestarr.com"
+          TMP_PATH="\$APP_PATH/tmp-\$RELEASE_NAME"
+
+          # Upload zip to server
+          scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"$DEPLOY_DIR"
+
+          # Remote deployment logic
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
+            set -e
+            RELEASE_NAME=\"$RELEASE_NAME\"
+            ZIP_FILE=\"$ZIP_FILE\"
+            DEPLOY_DIR=\"$DEPLOY_DIR\"
+            ENV_SOURCE=\"$ENV_SOURCE\"
+            APP_PATH=\"$APP_PATH\"
+            TMP_PATH=\"$APP_PATH/tmp-$RELEASE_NAME\"
+
+            cd \"\$DEPLOY_DIR\"
+            unzip -o -q \"\$ZIP_FILE\" -d \"\$TMP_PATH\"
+
+            INNER_DIR=\"\$(find \"\$TMP_PATH\" -mindepth 1 -maxdepth 1 -type d)\"
+
+            cp -R \"\$INNER_DIR/\"* \"\$APP_PATH/\"
+            cp -f \"\$ENV_SOURCE\" \"\$APP_PATH/.env\"
+
+            if [ -d \"\$APP_PATH/public_html\" ]; then
+              rm -rf \"\$APP_PATH/public_html\"
+            fi
+            mv \"\$APP_PATH/public\" \"\$APP_PATH/public_html\"
+            rm -rf \"\$TMP_PATH\"
+
+            echo \"✅ Deployed \$RELEASE_NAME with public → public_html in \$APP_PATH\"
+          "

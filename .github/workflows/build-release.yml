@@ -1,0 +1,99 @@
+name: Build Laravel Release
+
+on:
+  push:
+    branches:
+      - staging
+
+  workflow_dispatch:
+    inputs:
+      env:
+        description: 'Environment (staging, production)'
+        required: true
+        default: 'staging'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Laravel App
+    runs-on: ubuntu-latest
+
+    env:
+      APP_ENV: ${{ github.event.inputs.env || 'staging' }}
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v3
+
+      - name: 🧰 Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, bcmath, pdo, mysql, curl
+          tools: composer:v2
+
+      - name: 🟢 Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20
+
+      - name: 🔐 Set up .env for CI
+        run: cp .env.ci .env
+
+      - name: 🧱 Install Composer dependencies
+        run: composer install --no-dev --optimize-autoloader
+
+      - name: 📦 Install NPM dependencies
+        run: npm ci
+
+      - name: 🏗 Build Legacy + Vite assets
+        run: |
+          npm run production
+          npm run build:vite
+
+      - name: 🧼 Prepare Laravel build (cache configs etc.)
+        run: |
+          php artisan config:clear
+          php artisan config:cache
+          php artisan view:cache
+
+      - name: 🗂 Structure build artifact
+        run: |
+          BUILD_DIR="/tmp/release"
+          mkdir -p "$BUILD_DIR"
+          rsync -av \
+            --exclude=node_modules \
+            --exclude=.git \
+            --exclude=.github \
+            --exclude=tests \
+            ./ "$BUILD_DIR"
+
+      - name: 🗜️ Zip the release
+        id: set_output
+        run: |
+          BUILD_TIME=$(date +'%Y%m%d-%H%M%S')
+          RELEASE_NAME="release-${BUILD_TIME}"
+          RELEASE_DIR="/tmp/${RELEASE_NAME}"
+          mv /tmp/release "$RELEASE_DIR"
+          cd /tmp
+          zip -r "${RELEASE_NAME}.zip" "$RELEASE_NAME"
+          mv "${RELEASE_NAME}.zip" "$GITHUB_WORKSPACE"
+          echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
+
+      # - name: 📤 Upload Build Artifact
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: ${{ steps.set_output.outputs.release_name }}
+      #     path: ${{ steps.set_output.outputs.release_name }}.zip
+
+      - name: 📢 Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.set_output.outputs.release_name }}
+          name: "Release ${{ steps.set_output.outputs.release_name }}"
+          body: "Automated release from CI"
+          files: ${{ steps.set_output.outputs.release_name }}.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

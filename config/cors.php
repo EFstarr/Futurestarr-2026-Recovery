@@ -19,7 +19,10 @@ return [
 
     'allowed_methods' => ['*'],
 
+
     'allowed_origins' => ['https://staging2.futurestarr.com', 'https://staging.futurestarr.com', 'https://futurestarr.com', 'http://localhost:3000', 'http://localhost:8000'],
+=======
+    'allowed_origins' => ['*'],
 
     'allowed_origins_patterns' => [],
 
