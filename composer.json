@@ -63,7 +63,8 @@
         "laravel": {
             "dont-discover": []
         }
-   "autoload": {
+     },   
+    "autoload": {
     "psr-4": {
         "App\\": "app/",
         "Database\\Factories\\": "database/factories/",
@@ -72,7 +73,7 @@
     "files": [
         "app/Helpers/Customhelper.php"
     ]
-},
+    },
 
     "autoload-dev": {
         "psr-4": {
