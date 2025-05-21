@@ -80,7 +80,8 @@ class RouteServiceProvider extends ServiceProvider
 
     protected function mapAmpRoutes()
     {
-        Route::prefix('amp')
+       Route::name('amp.')
+            ->prefix('amp')
             ->middleware('web')
             ->namespace($this->namespace)
             ->group(base_path('routes/web.php'));
