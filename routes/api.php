@@ -96,7 +96,7 @@ Route::group(['middleware' => ['api-access'], 'prefix' => '/v1'], function ()
 
     Route::post('/send-call','Api\AudioVideoController@send_call');
     Route::post('/video-calling-getreceiverdata2', 'Api\AudioVideoController@videoCallinggetdata');
-    Route::post('/video-calling-storedata2', 'Api\AudioVideoController@videoCallingStoredata');
+    Route::post('/api.video-calling-storedata2', 'Api\AudioVideoController@videoCallingStoredata');
 
 });
 
@@ -114,7 +114,7 @@ Route::group(['middleware' => ['jwt', 'XSS', 'activity'], 'prefix' => '/v1'], fu
 
 
           // Video Calling Api
-    Route::post('/video-calling-storedata','Api\BuyerController@postCallingApi');
+    Route::post('/api.video-calling-storedata','Api\BuyerController@postCallingApi');
     Route::get('/video-calling-getdata','Api\BuyerController@getCallingApi');
     Route::post('/video-calling-rejectdata','Api\BuyerController@postRejectCallingApi');
     Route::post('/video-receiving-accept','Api\BuyerController@postReceivingApi');
