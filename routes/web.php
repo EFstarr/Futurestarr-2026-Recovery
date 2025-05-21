@@ -1,4 +1,4 @@
-<?php
+ <?php 
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{
@@ -150,15 +150,6 @@ Route::get('/talent-mall/{slug}', [TalentMallController::class, 'show'])->name('
 Route::view('/star-search', 'search.index')->name('search.index');
 Route::view('/social-buzz', 'social-buzz.index')->name('social-buzz.index');
 
-
-use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\RSSFeedController;
-use App\Http\Controllers\blogsitemapController;
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Mail;
-use App\Http\Controllers\SearchController;
 
 /*
 |--------------------------------------------------------------------------
@@ -421,5 +412,4 @@ Route::get('/testing', 'TestsitemapController@index');
 Route::get('feed', [RSSFeedController::class, 'index']);
 Route::get('comments-feed', [RSSFeedController::class, 'comments']);
 
-});
-
+});                
