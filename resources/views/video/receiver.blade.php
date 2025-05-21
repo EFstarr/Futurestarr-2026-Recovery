@@ -159,7 +159,7 @@ function joinCall()
     })
 
      // $.ajax({
-     //        url: '{!! route('video.videostoredata') !!}',
+     //        url: '{!! route('api.video.videostoredata') !!}',
      //        type: 'GET',
      //        data: {
      //                "_token": "{{ csrf_token() }}",
