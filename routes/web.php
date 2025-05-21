@@ -68,7 +68,7 @@ Route::prefix('buyer')->middleware(['auth', 'buyer'])->group(function () {
     // Route::view('/dashboard', 'buyer.dashboard')->name('buyer.dashboard');
     Route::view('/edit', 'buyer.edit')->name('buyer.static-edit-view');
     Route::view('/billing-account', 'buyer.billing-account')->name('buyer.billing.account');
-    Route::view('/chat-messages', 'buyer.chatMessagees')->name('buyer.chatMessagees');
+    Route::view('/chat-messages', 'buyer.chatMessages')->name('buyer.chatMessages');
     Route::view('/public-profile', 'buyer.public-profile-view')->name('buyer.public.profile.view');
     Route::view('/change-password', 'buyer.change-password')->name('buyer.changePassword');
 });
