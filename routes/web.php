@@ -150,7 +150,6 @@ Route::get('/talent-mall/{slug}', [TalentMallController::class, 'show'])->name('
 Route::view('/star-search', 'search.index')->name('search.index');
 Route::view('/social-buzz', 'social-buzz.index')->name('social-buzz.index');
 
-<?php
 
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
