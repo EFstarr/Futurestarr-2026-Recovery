@@ -84,6 +84,6 @@ class RouteServiceProvider extends ServiceProvider
             ->prefix('amp')
             ->middleware('web')
             ->namespace($this->namespace)
-            ->group(base_path('routes/web.php'));
+            ->group(base_path('routes/amp.php'));
     }
 }
