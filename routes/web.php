@@ -350,7 +350,8 @@ Route::group(['middleware' => 'auth'], function ()
 Route::group(['prefix' => 'video','middleware' => 'auth'], function () 
 {
        // Start Video Calling Code
-    Route::get('/video-calling-storedata', 'BuyerController@videoCallingStoredata')->name('video.videostoredata');
+    Route::get('/video-calling-storedata', 'BuyerController@videoCallingStoredata')
+    ->name('web.video-calling-storedata');
     Route::get('/video-calling-cancle', 'BuyerController@videoCallingCancle')->name('video.callingCancle');
     Route::get('/video-calling-getreceiverdata', 'BuyerController@videoCallinggetdata')->name('video.videogetreceiverdata');
     Route::get('/video-calling-popupcancel', 'BuyerController@videoPopupcancelsr')->name('video.videopopupcancel');

@@ -114,7 +114,8 @@ Route::group(['middleware' => ['jwt', 'XSS', 'activity'], 'prefix' => '/v1'], fu
 
 
           // Video Calling Api
-    Route::post('/api.video-calling-storedata','Api\BuyerController@postCallingApi');
+    Route::post('/video-calling-storedata', 'Api\BuyerController@postCallingApi')
+    ->name('api.video-calling-storedata');
     Route::get('/video-calling-getdata','Api\BuyerController@getCallingApi');
     Route::post('/video-calling-rejectdata','Api\BuyerController@postRejectCallingApi');
     Route::post('/video-receiving-accept','Api\BuyerController@postReceivingApi');
