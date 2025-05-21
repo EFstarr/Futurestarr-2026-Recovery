@@ -26,7 +26,6 @@ Route::group(['prefix' => 'buyer','middleware' => ['auth', 'buyer']], function (
     Route::post('/delete-buyer-product', 'BuyerController@deleteBuyerProduct')->name('buyer.deleteBuyerProduct');
     Route::get('/change-password', 'BuyerController@changePassword')->name('buyer.changePassword');
     Route::post('/set-buyer-password', 'BuyerController@setPassword')->name('buyer.setPassword');
-    Route::get('/message', 'BuyerController@chatMessagees')->name('buyer.chatMessagees');
 
     Route::get('/checkUserlogin', 'BuyerController@show')->name('buyer.checkUserlogin');
     Route::post('/updateUserAccount', 'BuyerController@updateUserAccount')->name('buyer.update-user-account');
