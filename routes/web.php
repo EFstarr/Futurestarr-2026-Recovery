@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -150,7 +149,7 @@ Route::get('/talent-mall', function() {
 Route::get('/talent-mall/{slug}', [TalentMallController::class, 'show'])->name('talent-mall.show');
 Route::view('/star-search', 'search.index')->name('search.index');
 Route::view('/social-buzz', 'social-buzz.index')->name('social-buzz.index');
-=======
+
 <?php
 
 use App\Http\Controllers\Auth\RegisterController;
@@ -425,4 +424,3 @@ Route::get('comments-feed', [RSSFeedController::class, 'comments']);
 
 });
 
->>>>>>> f0705508e8c0060532772ac15564c55684f770e3
