@@ -154,7 +154,7 @@
                         <span>{{ $socialbuzzList->getUserData['username'] ?: '' }}</span>
                         @if(Auth::check()  && Auth::user()->id == $socialbuzzList->posted_by)
                         <div class="pull-right">
-                           <a class="text-danger" href="javascript::void(0);" data-toggle="modal" data-target="#edit_social_buzz<?php echo $i; ?>">
+                           <a class="text-danger" href="javascript:void(0);" data-toggle="modal" data-target="#edit_social_buzz<?php echo $i; ?>">
                            <i class="fa fa-pencil" title="Edit Social Buzz"></i>
                            </a>
                         </div>
@@ -331,12 +331,12 @@
                                        @if(empty($comment->commentBy))
                                           @continue
                                        @else
-                                       @if(Auth::check() && $comment->commentBy['role_id'] = '3')
+                                       @if(Auth::check() && $comment->commentBy['role_id'] == '3')
                                        @php $c_p_link=  route('buyer-public-profile', $comment->commentBy['public_profile']) @endphp
-                                       @elseif(Auth::check() && $comment->commentBy['role_id'] = '4')
+                                       @elseif(Auth::check() && $comment->commentBy['role_id'] == '4')
                                        @php $c_p_link=  route('seller-public-profile', $comment->commentBy['public_profile']) @endphp
                                        @else
-                                       @php $c_p_link = 'javascript::void(0)' @endphp
+                                       @php $c_p_link = 'javascript:void(0)' @endphp
                                        @endif
                                        <div class="pop-content">
                                           <a target="_blank" href="{{ $c_p_link }}" alt="profile link">
@@ -413,12 +413,12 @@
                                     @if(empty($fanbase->awardBy))
                                      @continue
                                     @else
-                                    @if(Auth::check() && $fanbase->awardBy['role_id'] = '3')
+                                    @if(Auth::check() && $fanbase->awardBy['role_id'] == '3')
                                     @php $a_p_link=  route('buyer-public-profile', $fanbase->awardBy['public_profile']) @endphp
-                                    @elseif(Auth::check() && $fanbase->awardBy['role_id'] = '4')
+                                    @elseif(Auth::check() && $fanbase->awardBy['role_id'] == '4')
                                     @php $a_p_link=  route('seller-public-profile', $fanbase->awardBy['public_profile']) @endphp
                                     @else
-                                    @php $a_p_link = 'javascript::void(0)' @endphp
+                                    @php $a_p_link = 'javascript:void(0)' @endphp
                                     @endif
                                     <div class="pop-content">
                                        <a target="_blank" href="{{ $a_p_link }}" alt="profile link">
@@ -489,12 +489,12 @@
                                     @if(empty($fanbase->rideBy))
                                     @continue
                                     @else
-                                    @if(Auth::check() && $fanbase->rideBy['role_id'] = '3')
+                                    @if(Auth::check() && $fanbase->rideBy['role_id'] == '3')
                                     @php $r_p_link=  route('buyer-public-profile', $fanbase->rideBy['public_profile']) @endphp
-                                    @elseif(Auth::check() && $fanbase->rideBy['role_id'] = '4')
+                                    @elseif(Auth::check() && $fanbase->rideBy['role_id'] == '4')
                                     @php $r_p_link=  route('seller-public-profile', $fanbase->rideBy['public_profile']) @endphp
                                     @else
-                                    @php $r_p_link = 'javascript::void(0)' @endphp
+                                    @php $r_p_link = 'javascript:void(0)' @endphp
                                     @endif
                                     <div class="pop-content">
                                        <a target="_blank" href="{{ $r_p_link }}" alt="profile link">
@@ -550,12 +550,12 @@
                                     @if(empty($fanbase->viewBy))
                                     @continue
                                     @else
-                                    @if(Auth::check() && $fanbase->viewBy['role_id'] = '3')
+                                    @if(Auth::check() && $fanbase->viewBy['role_id'] == '3')
                                     @php $r_p_link=  route('buyer-public-profile', $fanbase->viewBy['public_profile']) @endphp
-                                    @elseif(Auth::check() && $fanbase->viewBy['role_id'] = '4')
+                                    @elseif(Auth::check() && $fanbase->viewBy['role_id'] == '4')
                                     @php $r_p_link=  route('seller-public-profile', $fanbase->viewBy['public_profile']) @endphp
                                     @else
-                                    @php $r_p_link = 'javascript::void(0)' @endphp
+                                    @php $r_p_link = 'javascript:void(0)' @endphp
                                     @endif
                                     <div class="pop-content">
                                        <a target="_blank" href="{{ $r_p_link }}" alt="profile link">
