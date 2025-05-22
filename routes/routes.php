@@ -12,7 +12,7 @@
 */
 Route::group(['prefix' => 'blog'], function () 
 {
-	 Route::get('/{blogId?}', 'BlogController@index')->name('blog.index');
+	 Route::get('/post/{blogId}', 'BlogController@index')->name('blog.post');
     // Route::get('/{slug?}', 'BlogController@index')->name('blog.index');
     //Route::get('/{slug}', 'BlogController@singleDetailedRq')->name('blog.detailed');
     Route::any('/{category}/{blogId}', 'BlogController@singleDetailedRq')->name('blog.detailed');
