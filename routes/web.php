@@ -144,7 +144,7 @@ Route::post('/contact-us/store', [ContactController::class, 'store'])->name('con
 Route::view('/blog', 'blog.index')->name('blog.index');
 Route::get('/talent-mall', function() {
     return view('talent.index');
-})->name('talent.index');
+    })->name('talent.mall.index');
 
 Route::get('/talent-mall/{slug}', [TalentMallController::class, 'show'])->name('talent-mall.show');
 Route::view('/star-search', 'search.index')->name('search.index');
