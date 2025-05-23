@@ -143,7 +143,7 @@ class HomeController extends Controller
         $blogs = BlogContent::with('getBlogCatagories')->where('blog_status', 1)->orderBy('id', 'desc')->limit(3)->get();
         $metaTags =  Metatags::where('page_title','=','Home')->first();
         $catagories = TalentCatagory::inRandomOrder()->limit(8)->get();
-=======
+
         $catagories = TalentCatagory::all()->random(8);
 
         $users = [];
