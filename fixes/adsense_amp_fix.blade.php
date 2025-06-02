@@ -1,46 +1,35 @@
-When dealing with Google AdSense on AMP (Accelerated Mobile Pages), you must ensure the implementation adheres to AMP's strict guidelines. Here are general steps to fix AdSense block rendering issues on AMP pages:
+Fixing AdSense block rendering for AMP (Accelerated Mobile Pages) requires a few steps to ensure that ads are served properly within the AMP framework. Here's a guide on how to troubleshoot and fix common issues:
 
-1. **Validate Your AMP Page:**
-   Make sure that your AMP page is valid. Use the [AMP Validator](https://validator.ampproject.org/) to check for errors in your AMP HTML. Fix any errors found, as these can prevent AdSense or other scripts from functioning correctly.
+1. **Check the AdSense Code**: Make sure you are using the correct AMP-specific AdSense code. Here's a basic example:
+    ```html
+    <amp-ad width=300 height=200
+      type="adsense"
+      data-ad-client="ca-pub-XXXX"
+      data-ad-slot="XXXX">
+    </amp-ad>
+    ```
 
-2. **Use the Correct AdSense AMP Tags:**
-   Ensure you are using the correct AMP-specific tags for AdSense. Instead of using the standard `adsbygoogle` script, use the `<amp-ad>` component. Here’s a basic example:
+2. **Validate AMP Page**: Ensure that your AMP page is valid. You can use the [AMP Validator](https://validator.ampproject.org/) to check your page for errors. Remove or fix any issues detected by the validator.
 
-   ```html
-   <amp-ad
-     width="300"
-     height="200"
-     type="adsense"
-     data-ad-client="ca-pub-XXXXXX"
-     data-ad-slot="YYYYYY"
-     data-auto-format="rspv"
-     data-full-width="true">
-     <div overflow></div>
-   </amp-ad>
-   ```
+3. **AMP Extension**: Include the necessary AMP extension script in the `<head>` section of your document:
+    ```html
+    <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
+    ```
 
-   Replace `ca-pub-XXXXXX` with your AdSense publisher ID and `YYYYYY` with the ad slot ID.
+4. **AdSense Account**: Double-check that your AdSense account is active and properly configured to serve ads on AMP pages.
 
-3. **Ensure AdSense is Approved:**
-   Ensure your AdSense account is approved and active. Check your AdSense account for any issues, as disallowed sites or accounts can stop ads from rendering.
+5. **Ad Size and Type**: Ensure that the dimensions specified in the `amp-ad` tag match those allowed by AdSense for AMP. AdSense has specific guidelines on accepted ad sizes—consult [AdSense documentation](https://support.google.com/adsense/answer/9261306) for more details.
 
-4. **Check Policies Compliance:**
-   Confirm that your site complies with [Google’s AdSense/Ads policies](https://support.google.com/adsense/answer/48182). Ads not adhering to these policies could lead to non-rendering.
+6. **Responsive Ads**: If you're using responsive ads, make sure to configure ads for the AMP framework to handle responsiveness properly.
 
-5. **Script Inclusion:**
-   Ensure the AMP script for ads is correctly included in the `<head>` section of the document. The following script must be present:
+7. **Debugging Tools**: Use browser developer tools to check for console errors related to network requests or permission issues that might be preventing the ads from loading.
 
-   ```html
-   <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
-   ```
+8. **Cross-Origin Resource Sharing (CORS)**: Verify that there are no issues with CORS policies preventing ads from loading.
 
-6. **Caching Issues:**
-   Sometimes caching can cause ads not to update or render correctly. Clear server-side or CDN caches if changes have been recently made to the code.
+9. **JavaScript Restrictions**: Remember that AMP pages restrict JavaScript. Ensure that any additional scripts you're including are AMP-compatible.
 
-7. **Network Problems:**
-   Check for network problems that may block AdSense requests. Use tools like Google Developer Tools to inspect and ensure network calls to AdSense are not blocked.
+10. **Ad Blocking**: Check for any ad-blocking or privacy extensions enabled in the browser that might hinder ad display. Test the page in an incognito window or with extensions disabled.
 
-8. **Use AMP Experiments Panel:**
-   From your HTML source, access the [AMP Experiments Viewer](https://amp.dev/documentation/guides-and-tutorials/learn/experimental/) to help debug and test how changes affect your AMP page.
+11. **Testing and Validation**: Test the AMP page on multiple devices to ensure ads are rendered correctly across different screen sizes and browsers.
 
-If you've addressed the above methods and the ads still aren't rendering, contact Google Support or the AdSense Help Community for further assistance.
+By following these steps, you should be able to identify and fix any issues with AdSense block rendering on your AMP pages. If ads are still not displaying correctly after checking all the above, consider reaching out to Google AdSense support for further assistance.
