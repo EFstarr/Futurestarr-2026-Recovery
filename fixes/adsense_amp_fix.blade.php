@@ -1,62 +1,102 @@
-To patch missing AMP ad rendering in your Laravel Blade templates, you'll need to include the appropriate `<amp-ad>` tags along with the required AMP scripts in the `<head>` section. Here's a step-by-step guide on how to do this:
+To patch missing AMP ad rendering in your Laravel project using valid `<amp-ad>` and necessary `<head>` scripts, follow these steps:
 
-### Step 1: Update the `<head>` Section
+### Step 1: Update `<head>` Section
 
-In your Blade template, you need to add the AMP library for ads. Make sure that the AMP script for ads is included in the `<head>` section:
+1. **Locate the AMP Template File**: Identify the Blade template that corresponds to your AMP page. This is usually located in `resources/views/amp`.
 
-```blade
-<head>
-    <!-- Other existing AMP-specific head scripts and meta tags -->
+2. **Add the Required AMP Scripts**: Open the file and ensure that you have included the necessary AMP scripts in the `<head>` section. Specifically, for `<amp-ad>`, you'll need:
 
-    <!-- AMP ad script -->
-    <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
-</head>
-```
+   ```html
+   <head>
+       <meta charset="utf-8">
+       <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
+       <title>Your AMP Page</title>
+       <link rel="canonical" href="{{ url('/') }}">
+       <style amp-custom>
+           /* Your custom styles here */
+       </style>
+       <style amp-boilerplate>
+           body {
+               -webkit-animation:-amp-start 8s steps(1,end) 0s 1 normal both;
+               -moz-animation:-amp-start 8s steps(1,end) 0s 1 normal both;
+               -ms-animation:-amp-start 8s steps(1,end) 0s 1 normal both;
+               animation:-amp-start 8s steps(1,end) 0s 1 normal both
+           }
+           @-webkit-keyframes -amp-start {
+               from {
+                   visibility: hidden
+               }
+               to {
+                   visibility: visible
+               }
+           }
+           @-moz-keyframes -amp-start {
+               from {
+                   visibility: hidden
+               }
+               to {
+                   visibility: visible
+               }
+           }
+           @-ms-keyframes -amp-start {
+               from {
+                   visibility: hidden
+               }
+               to {
+                   visibility: visible
+               }
+           }
+           @keyframes -amp-start {
+               from {
+                   visibility: hidden
+               }
+               to {
+                   visibility: visible
+               }
+           }
+       </style>
+       <noscript>
+           <style amp-boilerplate>
+               body {
+                   -webkit-animation: none;
+                   -moz-animation: none;
+                   -ms-animation: none;
+                   animation: none
+               }
+           </style>
+       </noscript>
+       <script async src="https://cdn.ampproject.org/v0.js"></script>
+       <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
+       <!-- Additional AMP extensions can be added here -->
+   </head>
+   ```
 
-This script is essential for ensuring that `<amp-ad>` components are rendered correctly.
+### Step 2: Insert `<amp-ad>` into the Body
 
-### Step 2: Insert the `<amp-ad>` Component
+1. **Insert `<amp-ad>` Component**: Find an appropriate place within the `<body>` of your Blade template to insert the `<amp-ad>` tag. 
 
-Next, place the `<amp-ad>` tag where you want the ad to be displayed within your Blade template. Customize the attributes according to your ad requirements (e.g., type, data attributes for your ad network):
+2. **Configure the `<amp-ad>` Tag**: Customize the ad to fit your configuration. Here’s a basic example:
 
-```blade
-<amp-ad 
-    width="300"
-    height="250"
-    type="adsense"
-    data-ad-client="{{ config('services.adsense.client_id') }}"
-    data-ad-slot="{{ config('services.adsense.slot_id') }}"
-    >
-</amp-ad>
-```
+   ```html
+   <body>
+       <!-- Your other content -->
 
-### Step 3: Use Blade Logic to Configure Ad Settings
+       <amp-ad width="300" height="250"
+               type="adsense"
+               data-ad-client="ca-pub-XXXXXXXXXX"
+               data-ad-slot="XXXXXXX">
+       </amp-ad>
 
-You might need to set these client ID and slot ID values from your configuration files or database for flexibility and security:
+       <!-- Your other content -->
+   </body>
+   ```
 
-```php
-// In config/services.php
-return [
-    'adsense' => [
-        'client_id' => env('ADSENSE_CLIENT_ID'),
-        'slot_id'   => env('ADSENSE_SLOT_ID'),
-    ],
-];
-```
+   Replace `"ca-pub-XXXXXXXXXX"` and `"XXXXXXX"` with your actual AdSense client ID and ad slot ID.
 
-Make sure you add these environment variables to your `.env` file:
+### Step 3: Validate Your AMP Page
 
-```env
-ADSENSE_CLIENT_ID=your-client-id
-ADSENSE_SLOT_ID=your-slot-id
-```
+1. **Run AMP Validator**: After implementing the above changes, validate your AMP page by using the [AMP Validator](https://validator.ampproject.org/). Correct any validation errors that may appear.
 
-### Step 4: Validate Your AMP Page
+2. **Test in Different Browsers**: Ensure that your AMP page loads correctly and the ads are served as expected across different devices and browsers.
 
-Before deploying, ensure that your AMP page is valid by using the AMP Validator. You can do this by connecting your AMP page URL with `#development=1` to your browser's URL or using the AMP validation tools available online.
-
-### Step 5: Test and Deploy
-
-After validation, test the ad rendering locally or in a staging environment. Once confirmed working, you can deploy the changes to production.
-
-By following these steps, your Blade template should properly render AMP ads. Don't forget to validate and test thoroughly to ensure compliance and functionality.
+Deploy these changes to your production environment only once the application passes all your local and staging tests.
