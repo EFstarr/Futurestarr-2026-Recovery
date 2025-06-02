@@ -1,79 +1,70 @@
-To patch the missing AMP ad rendering in your Blade templates, you need to ensure that you have the correct `<amp-ad>` components and necessary scripts in the `<head>` section. Here's a step-by-step guide to achieve this:
+To patch the missing AMP ad rendering, we'll ensure that the `<amp-ad>` component is correctly set up in the Blade templates where AMP ads are supposed to appear. We also need to verify that the necessary AMP scripts are correctly included in the `<head>` section of the HTML.
 
-### 1. Update the `<head>` section in your AMP Blade template:
+Here’s how you can perform this patch:
 
-First, ensure your AMP page includes the required AMP library for ads. You need to add the `<script>` tag for `amp-ad` in the `<head>` section of your Blade template.
+### Step 1: Verify the `<head>` Section
+
+Ensure that the AMP runtime script and the necessary `<amp-ad>` component script are included in the `<head>` of your Blade template. It should look like this:
 
 ```blade
 <!doctype html>
 <html ⚡>
 <head>
     <meta charset="utf-8">
+    <title>Your Page Title</title>
+    <link rel="canonical" href="YOUR_CANONICAL_URL">
     <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
-    <link rel="canonical" href="your-canonical-url">
+
+    <!-- AMP runtime and necessary components -->
+    <script async src="https://cdn.ampproject.org/v0.js"></script>
+    <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
+    
+    <!-- Additional styles and meta tags -->
     <style amp-custom>
         /* Your custom styles here */
     </style>
-    <style amp-boilerplate>
-        body { -webkit-animation: -amp-start 8s steps(1,end) 0s 1 normal both; -moz-animation: -amp-start 8s steps(1,end) 0s 1 normal both; -ms-animation: -amp-start 8s steps(1,end) 0s 1 normal both; animation: -amp-start 8s steps(1,end) 0s 1 normal both; }
-        @-webkit-keyframes -amp-start { from { visibility: hidden } to { visibility: visible } }
-        @-moz-keyframes -amp-start { from { visibility: hidden } to { visibility: visible } }
-        @-ms-keyframes -amp-start { from { visibility: hidden } to { visibility: visible } }
-        @-o-keyframes -amp-start { from { visibility: hidden } to { visibility: visible } }
-        @keyframes -amp-start { from { visibility: hidden } to { visibility: visible } }
-    </style>
-    <noscript>
-        <style amp-boilerplate>
-            body { -webkit-animation: none; -moz-animation: none; -ms-animation: none; animation: none; }
-        </style>
-    </noscript>
-    <script async src="https://cdn.ampproject.org/v0.js"></script>
-    <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
 </head>
+```
+
+### Step 2: Insert the `<amp-ad>` Component in Blade Templates
+
+Insert the `<amp-ad>` component where you want the ads to be displayed in your AMP Blade template. Here's an example of how to correctly set up an `<amp-ad>` unit:
+
+```blade
 <body>
-    <!-- Your content goes here -->
+    <!-- Other content -->
+
+    <!-- Example of an AMP ad component -->
+    <amp-ad width="300"
+            height="200"
+            type="adsense"
+            data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+            data-ad-slot="XXXXXXXXXX">
+        <div placeholder>
+            <p>Loading ad...</p>
+        </div>
+        <div fallback>
+            <p>An ad will be displayed here...</p>
+        </div>
+    </amp-ad>
+
+    <!-- Other content -->
 </body>
-</html>
 ```
 
-### 2. Insert the `<amp-ad>` component in the appropriate location:
+### Step 3: Ensure Data is Correct
 
-Determine where in your Blade template the ad should appear and insert the `<amp-ad>` component. Here's a basic example:
+- Replace `ca-pub-XXXXXXXXXXXXXXXX` with your actual AdSense publisher ID.
+- Replace `XXXXXXXXXX` with your actual ad slot ID.
 
-```blade
-<amp-ad width="300" height="250"
-  type="adsense"
-  data-ad-client="ca-pub-1234567890"
-  data-ad-slot="1234567890"
-  layout="responsive">
-</amp-ad>
-```
+### Step 4: Validate AMP with AMP Validator
 
-### 3. Dynamic data insertion:
+Once you’ve made these changes, it's crucial to validate the page using AMP Validator to ensure it complies with AMP standards. You can do this by appending `#development=1` to your URL and checking the console for validation errors, or by using the official [AMP Validator tool](https://validator.ampproject.org/).
 
-If you need to insert dynamic client or ad slot IDs, you can use Blade's templating features:
+### Final Notes
 
-```blade
-@php
-    $adClient = 'ca-pub-1234567890'; // Retrieve dynamically if needed
-    $adSlot = '1234567890'; // Retrieve dynamically if needed
-@endphp
+- Make sure you're following your organization's version control practices to commit the changes.
+- Keep an eye on performance metrics after deployment to ensure the changes meet expectations and do not degrade page performance.
+- Collaborate with the team for code reviews and testing.
 
-<amp-ad width="300" height="250"
-  type="adsense"
-  data-ad-client="{{ $adClient }}"
-  data-ad-slot="{{ $adSlot }}"
-  layout="responsive">
-</amp-ad>
-```
-
-### 4. Validate and Test:
-
-- **Validate your AMP page**: Use the AMP validation tools to ensure your page is valid.
-- **Test the ads**: Navigate to your AMP page in a browser to confirm the ads render properly.
-
-### 5. Deploy:
-
-Once everything is in place and tested, commit the changes and deploy your updated Blade templates following your team's deployment process.
-
-By following these steps, you can ensure that your AMP pages render ads correctly, improving your site's functionality and user experience.
+By following these steps, your AMP ads should render correctly in the Blade templates with the appropriate setup.
