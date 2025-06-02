@@ -1,55 +1,74 @@
-Fixing AdSense block rendering for AMP (Accelerated Mobile Pages) involves ensuring that your AMP pages are correctly set up to display ads. Here are some steps to follow to troubleshoot and resolve any issues:
+To patch the missing AMP ad rendering in your Laravel Blade templates, you need to ensure that you've correctly set up the `<amp-ad>` component and included the necessary scripts within the AMP `<head>`. Here’s how you can incorporate AMP ads into your Blade templates systematically:
 
-1. **Validate AMP Code**: First, confirm that your AMP page is valid by using the [AMP Validator](https://validator.ampproject.org/). Enter the URL of your AMP page to see if there are any errors or warnings that could affect rendering.
+### Step 1: Include the `<amp-ad>` script in the `<head>` section
 
-2. **Use the Correct AdSense Code for AMP**:
-   - Ensure you're using the AMP-compatible AdSense code. Replace your existing AdSense code with the following AMP-specific code:
+First, ensure that your Blade template for AMP pages includes the required `<amp-ad>` component script in the `<head>` section. This script should be loaded conditionally only if it hasn't been added already to prevent multiple inclusions.
 
-     ```html
-     <amp-ad
-       width="300"
-       height="250"
-       type="adsense"
-       data-ad-client="ca-pub-XXXXXXXXXXX" <!-- Replace with your AdSense Publisher ID -->
-       data-ad-slot="XXXXXXXXXXX"> <!-- Replace with your AdSense Ad Slot ID -->
-     </amp-ad>
-     ```
+```blade
+{{-- resources/views/layouts/amp.blade.php --}}
+<!doctype html>
+<html ⚡>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <style amp-custom>
+        /* Your custom styles */
+    </style>
+    <style amp-boilerplate>
+        body{visibility:hidden}
+    </style>
+    <noscript>
+        <style amp-boilerplate>
+            body{visibility:visible}
+        </style>
+    </noscript>
 
-3. **Ensure Proper AMP Script Inclusion**:
-   - Ensure that you have included the AMP script for `amp-ad` in the `<head>` section of your AMP HTML document:
+    {{-- Add amp-ad script --}}
+    <script async src="https://cdn.ampproject.org/v0.js"></script>
+    <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
+</head>
+<body>
+    @yield('content')
+</body>
+</html>
+```
 
-     ```html
-     <script async src="https://cdn.ampproject.org/v0.js"></script>
-     <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
-     ```
+### Step 2: Use `<amp-ad>` in your Blade templates
 
-4. **Check AdSense Account and Policies**:
-   - Make sure your AdSense account is active and in good standing.
-   - Verify that you are not violating any of Google AdSense's policies, which could prevent ad serving.
+Next, within your Blade AMP templates, you can include the `<amp-ad>` component where you want the ad to render. Ensure you replace the placeholders with actual values.
 
-5. **Inspect Console Errors**:
-   - Use the browser's developer tools to check for console errors or warnings that could give you more insight into the problem.
+```blade
+{{-- resources/views/articles/amp-show.blade.php --}}
+@extends('layouts.amp')
 
-6. **Ad Placement and Sizing**:
-   - Ensure that the size of `amp-ad` specified in the `width` and `height` attributes matches the ad unit you have created in AdSense. Common sizes for responsive ads on AMP are 300x250, 336x280, etc.
-   - Check placement on your page, ensuring that ads are not placed too close to interactive elements like menus and buttons, which could result in low ad click rates or policy violations.
+@section('content')
+    <article>
+        <h1>{{ $article->title }}</h1>
+        <p>{{ $article->content }}</p>
+        
+        {{-- Place AMP Ad here --}}
+        <amp-ad width=300 height=250
+            type="adsense"
+            data-ad-client="ca-pub-1234567890123456"
+            data-ad-slot="1234567890">
+        </amp-ad>
+    </article>
+@endsection
+```
 
-7. **Enable Auto Ads for AMP (Optional)**:
-   - If you’re using Auto Ads, ensure the configuration is set up correctly in your AdSense account. You can also include the configuration script for Auto Ads if it fits your strategy:
+### Step 3: Validate your AMP pages
 
-     ```html
-     <script async custom-element="amp-auto-ads"
-       src="https://cdn.ampproject.org/v0/amp-auto-ads-0.1.js"></script>
-     <amp-auto-ads
-       type="adsense"
-       data-ad-client="ca-pub-XXXXXXXXXXX"> <!-- Replace with your AdSense Publisher ID -->
-     </amp-auto-ads>
-     ```
+After you've made these changes, ensure your AMP pages validate as AMP-compliant. Use the [AMP Validator](https://validator.ampproject.org/) or the browser console (open DevTools and check the "AMP Validator") to test it. Look for any errors and fix them to make sure your page complies with AMP standards.
 
-8. **Test Changes**:
-   - After making adjustments, validate the AMP page again, clear caches (browser and server-side), and review the ad serving in an actual mobile environment to ensure everything displays as expected.
+### Step 4: Testing
 
-9. **Consult the AMP and AdSense Forums**:
-   - If you're still having issues after addressing these points, reaching out to the community might help identify special cases or user-specific issues. Both the [AMP Project GitHub](https://github.com/ampproject/amphtml/issues) and Google AdSense Help Forums can be valuable resources.
+Verify the ads are rendering correctly on your AMP pages. If you're using a local development server, some ads type like Adsense might not render properly without being served on an actual domain due to policies by the ad network.
 
-By following these steps, you should be able to troubleshoot and rectify issues related to AdSense block rendering on your AMP pages.
+Alternatively, you can use Google's AdSense sandbox tools provided for testing if renders are necessary before moving to production.
+
+### Step 5: Deployment
+
+Once everything is validated and tested, you can deploy these changes. Ensure your CI/CD pipeline checks for any HTML validation errors and logs them appropriately.
+
+By following these structured steps, your Blade templates should correctly render AMP ads respecting all necessary guidelines and best practices for performance and validation.
