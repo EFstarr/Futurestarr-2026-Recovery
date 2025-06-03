@@ -144,10 +144,10 @@ Route::post('/contact-us/store', [ContactController::class, 'store'])->name('con
 Route::view('/blog', 'blog.index')->name('blog.index');
 Route::get('/talent-mall', function() {
     return view('talent.index');
-    })->name('talent.mall.index');
+    })->name('talent.mall.index,legacy');
 
 Route::get('/talent-mall/{slug}', [TalentMallController::class, 'show'])->name('talent-mall.show');
-Route::view('/star-search', 'search.index')->name('search.index');
+Route::view('/star-search', 'search.index')->name('search.static');
 Route::view('/social-buzz', 'social-buzz.index')->name('social-buzz.index');
 
 
@@ -234,18 +234,18 @@ Route::get('public/index.php/blog/{cat}/{slug}', function ()
     return redirect('/blog/{cat}/{slug}');
 });
 // Route::middleware(['htmlMinifier'])->group(static function(){
-// Route::get('/', 'HomeController@index')->name('home');
-Route::get('home_more', 'HomeController@home_more')->name('home.more');    
+// Route::get('/', 'HomeController@index')->name('home.legacy');
+Route::get('home_more', 'HomeController@home_more')->name('home.more.legacy');    
 
 // Route::get('newhome', 'HomeController@newhome')->name('newhome');
 // Route::get('homenew', 'HomeController@homenew')->name('homenew');
 
-    Route::get('/', 'HomeController@newhome2')->name('home');
+    Route::get('/', 'HomeController@newhome2')->name('home.legacy.legacy');
 
 // });
 //  Route::get('starr/{slug?}', [SearchController::class, 'indexnew'])->name('search.newstarr');
 
-Route::get('/old', 'HomeController@oldhomepage')->name('old');
+Route::get('/old', 'HomeController@oldhomepage')->name('old.legacy');
 Route::post('/search-chat-users', 'HomeController@searchChatUsers')->name('search-chat-users');
 Route::get('/user-block', 'HomeController@userBlockbyAdmin')->name('user.block');
 
@@ -254,13 +254,13 @@ Route::get('/admin-talent-preview/{id}', 'HomeController@viewTalentForAdmin')->n
 
 Route::group(['prefix' => 'buyer','middleware' => ['auth', 'buyer']], function () 
 {
-    Route::get('/shopping-cart', 'CartController@index')->name('cart.index');
-    Route::get('/update-card', 'CartController@updateCard')->name('update.card');
-    Route::post('/update-card', 'CartController@updateCard')->name('update.card.post');
-    Route::post('/shopping-cart-hot', 'CartController@stripeHotpay')->name('cart.index.hot');
-    Route::post('/shopping-cart-ps', 'CartController@stripePaymentSelectpay')->name('cart.index.ps');
-    Route::post('/shopping-cart', 'CartController@storeStripe')->name('cart.index.post');
-   Route::post('/deleteCartItem', 'CartController@deleteCartItem')->name('cart.delete-item');
+    Route::get('/shopping-cart', 'CartController@index')->name('cart.index.legacy');
+    Route::get('/update-card', 'CartController@updateCard')->name('update.card.legacy');
+    Route::post('/update-card', 'CartController@updateCard')->name('update.card.post.legacy');
+    Route::post('/shopping-cart-hot', 'CartController@stripeHotpay')->name('cart.index.hot.legacy');
+    Route::post('/shopping-cart-ps', 'CartController@stripePaymentSelectpay')->name('cart.index.ps.legacy');
+    Route::post('/shopping-cart', 'CartController@storeStripe')->name('cart.index.post.legacy');
+   Route::post('/deleteCartItem', 'CartController@deleteCartItem')->name('cart.delete-item.legacy');
 });
   
 Route::get('paywithpaypal', array('as' => 'paywithpaypal','uses' => 'PaypalController@payWithPaypal',));
@@ -271,10 +271,10 @@ Route::post('pay-with-stripe', array('as' => 'pay-with-stripe','uses' => 'Paymen
 Route::get('paypal-payment-cancel', array('as' => 'payment.cancel','uses' => 'PaymentController@paymentCancel'));
 Route::get('paypal-payment-success', array('as' => 'payment.success','uses' => 'PaymentController@paymentSuccess'));
 
-Route::post('/image-upload', 'SellerController@imageUpload')->name('image-upload');
+Route::post('/image-upload', 'SellerController@imageUpload')->name('image-upload.legacy');
 
-Route::get('/delete-account/', 'CommonuserController@index')->middleware('verified')->name('user.delete-account');
-Route::post('/post-delete-account/', 'CommonuserController@deleteAccount')->name('delete-account');
+Route::get('/delete-account/', 'CommonuserController@index')->middleware('verified')->name('user.delete-account.legacy');
+Route::post('/post-delete-account/', 'CommonuserController@deleteAccount')->name('delete-account.legacy');
 Route::get('/talent-mail-to-buyers', 'CommonuserController@newAddedTalentMailToBuyers')->name('talent-mail-to-buyers');
 
 Route::post('api/init-guest-chat', 'Admin\SupportChatGuestController@initGuestFront')->name('front.guest.chat.init');
@@ -288,10 +288,10 @@ Auth::routes();
 // we will update the Register page next to begin the 2nd phase of the overhaul to bring this application into 2025
 //Route::get('/register', [RegisterController::class, 'showRegistrationFormInertia'])->middleware('guest')->name('register');
 
-Route::get('/load-latest-messages', 'MessagesController@getLoadLatestMessages')->name('load-latest-message');
-Route::post('/send', 'MessagesController@postSendMessage')->name('send-message');
+Route::get('/load-latest-messages', 'MessagesController@getLoadLatestMessages')->name('load-latest-message.legacy');
+Route::post('/send', 'MessagesController@postSendMessage')->name('send-message.legacy');
 Route::post('/send/del', 'MessagesController@deleteMessage');
-Route::get('/fetch-old-messages', 'MessagesController@getOldMessages')->name('old-message');
+Route::get('/fetch-old-messages', 'MessagesController@getOldMessages')->name('old-message.legacy');
 
 Route::get('/get-user-card/{card_id}', 'BillingAccountController@getCardDetails');
 
@@ -302,8 +302,8 @@ Route::get('/get-user-card/{card_id}', 'BillingAccountController@getCardDetails'
 */
 
 Route::get('/buyer/{id}', 'PublicProfileController@index')->name('buyer-public-profile');
-Route::get('/seller/{id}', 'PublicProfileController@create')->name('seller-public-profile');
-Route::post('/profile-visitor', 'PublicProfileController@visitorProfile')->name('profile-visitor');
+Route::get('/seller/{id}', 'PublicProfileController@create')->name('seller-public-profile.legacy');
+Route::post('/profile-visitor', 'PublicProfileController@visitorProfile')->name('profile-visitor.legacy');
 Route::post('/stream-visitor', 'PublicProfileController@visitorStream')->name('stream-visitor');
 Route::post('/stream-visitor_comment', 'PublicProfileController@visitorStreamComment')->name('liveviewer-Comment');
 
@@ -338,9 +338,9 @@ Route::group(['prefix' => 'chat-users', 'middleware' => 'auth' ], function () {
 
 Route::group(['middleware' => 'auth'], function () 
 {
-    Route::get('/email/verify', 'Auth\VerificationController@show')->name('verification.notice');
-    Route::get('/email/verify/{id}/{hash}', 'Auth\VerificationController@verify')->name('verification.verify')->middleware(['signed']);
-    Route::post('/email/resend', 'Auth\VerificationController@resend')->name('verification.resend');
+    Route::get('/email/verify', 'Auth\VerificationController@show')->name('verification.notice.legacy');
+    Route::get('/email/verify/{id}/{hash}', 'Auth\VerificationController@verify')->name('verification.verify.legacy')->middleware(['signed']);
+    Route::post('/email/resend', 'Auth\VerificationController@resend')->name('verification.resend.legacy');
 });
     
      /*** Verification Routes */
@@ -352,15 +352,15 @@ Route::group(['prefix' => 'video','middleware' => 'auth'], function ()
        // Start Video Calling Code
     Route::get('/video-calling-storedata', 'BuyerController@videoCallingStoredata')
     ->name('web.video-calling-storedata');
-    Route::get('/video-calling-cancle', 'BuyerController@videoCallingCancle')->name('video.callingCancle');
-    Route::get('/video-calling-getreceiverdata', 'BuyerController@videoCallinggetdata')->name('video.videogetreceiverdata');
-    Route::get('/video-calling-popupcancel', 'BuyerController@videoPopupcancelsr')->name('video.videopopupcancel');
+    Route::get('/video-calling-cancle', 'BuyerController@videoCallingCancle')->name('video.callingCancle.legacy');
+    Route::get('/video-calling-getreceiverdata', 'BuyerController@videoCallinggetdata')->name('video.videogetreceiverdata.legacy');
+    Route::get('/video-calling-popupcancel', 'BuyerController@videoPopupcancelsr')->name('video.videopopupcancel.legacy');
         // End video Calling code
 
         // Start Live Stream video route
-    Route::get('/live-page', 'BuyerController@liveStreamPage')->name('livestream.live-page');
-    Route::get('/live-page-view', 'BuyerController@liveStreamPageview')->name('livestream.live-page-view');
-    Route::get('/live-page-videoget/{id}', 'BuyerController@liveStreamPageVideoget')->name('livestream.live-pageget');
+    Route::get('/live-page', 'BuyerController@liveStreamPage')->name('livestream.live-page.legacy');
+    Route::get('/live-page-view', 'BuyerController@liveStreamPageview')->name('livestream.live-page-view.legacy');
+    Route::get('/live-page-videoget/{id}', 'BuyerController@liveStreamPageVideoget')->name('livestream.live-pageget.legacy');
     Route::post('/live-page-store-data', 'BuyerController@liveStreamPageStoreData')->name('livestream.live-page-store-data');
     Route::post('/live-page-data-get', 'BuyerController@liveStreamStoreDataget')->name('livestream.userstatus');
     Route::post('/live-stream-viewcount', 'BuyerController@liveStreamViewCount')->name('livestream.liveviewCount');

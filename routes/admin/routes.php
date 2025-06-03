@@ -16,7 +16,7 @@
 
 Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin', 'XSS']], function () {
 
-       Route::get('/dashboard', 'Admin\AdminController@index')->name('admin.dashboard');
+       Route::get('/dashboard', 'Admin\AdminController@index')->name('admin.dashboard.legacy');
        Route::get('/dashboard-social-share', 'Admin\AdminController@create')->name('dashboard-social-share');
 
       Route::get('/admin/change-password', 'Admin\AdminController@change_password')->name('admin.change-password');
@@ -138,5 +138,5 @@ Route::group(['prefix' => 'admin/product', 'middleware' => ['auth', 'admin', 'XS
 
     // *****************tinyMCE Blog Create Route****************\\
   Route::post('/tinytest', 'Admin\BlogController@testmce')->middleware('admin')->name('admin.blog.test');
-   Route::post('/update/{id}', 'Admin\BlogController@tinyblogUpdate')->middleware('admin')->name('admin.blog.update');
-   Route::post('/store', 'Admin\BlogController@store')->middleware('admin')->name('admin.blog.store');
+   Route::post('/update/{id}', 'Admin\BlogController@tinyblogUpdate')->middleware('admin')->name('admin.blog.update.legacy');
+   Route::post('/store', 'Admin\BlogController@store')->middleware('admin')->name('admin.blog.store.legacy');

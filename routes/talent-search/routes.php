@@ -1,7 +1,5 @@
 <?php
 
-
-
 /*
 
 |--------------------------------------------------------------------------
@@ -23,17 +21,6 @@
 */
 
 Route::group(['prefix' => 'star-search'], function () 
-
-{
-
-    // Route::get('/{slug?}', 'SearchController@index')->name('search.index');
-
-   Route::get('/{slug?}', 'SearchController@indexnew')->name('search.index');
-
-  
-
-});
-
 
 
 //  Route::get('starr/{slug?}', 'SearchController@indexnew')->name('search.newstarr');

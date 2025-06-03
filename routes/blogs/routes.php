@@ -19,7 +19,7 @@ Route::get('/{blogId?}', 'BlogController@index')->name('blog.detail');
 Route::get('/{blogId?}', 'BlogController@index')->name('blog.show');
     // Route::get('/{slug?}', 'BlogController@index')->name('blog.index');
     //Route::get('/{slug}', 'BlogController@singleDetailedRq')->name('blog.detailed');
-    Route::any('/{category}/{blogId}', 'BlogController@singleDetailedRq')->name('blog.detailed');
+    Route::any('/{category}/{blogId}', 'BlogController@singleDetailedRq')->name('blog.detailed.legacy');
     Route::any('/subscribe', 'BlogController@store')->name('blog.subscribe.store');
 });
 Route::get('public/index.php/blog/{category}/{blogId}', function () 

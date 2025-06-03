@@ -15,5 +15,5 @@ Route::get('/term-conditions', 'PagesController@termsAndConditions')->name('term
 Route::get('/refund-policy', 'PagesController@refundPolicy')->name('refund-policy');
 
 //Route::get('/about-us', 'AboutusController@index')->name('about-us');
-Route::get('/about-us', 'AboutusController@indexInertia')->name('about-us');
+Route::get('/about-us', 'AboutusController@indexInertia')->name('about-us.legacy');
 Route::get('/thank-you', 'ThankyouController@index')->name('thank-you');

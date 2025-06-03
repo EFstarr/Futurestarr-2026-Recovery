@@ -1,0 +1,5 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://futurestarr.com/sitemap.xml
+Sitemap: https://staging2.futurestarr.com/sitemap.xml
