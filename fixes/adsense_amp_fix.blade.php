@@ -1,58 +1,88 @@
-To patch the missing AMP ad rendering in your Laravel Blade templates, you'll need to ensure that the `<amp-ad>` component and the necessary AMP scripts in the `<head>` are correctly included. Follow these steps to achieve this:
+To patch the missing AMP ad rendering in your Laravel application, you need to ensure that you have the proper `<amp-ad>` tag and include the necessary AMP scripts within the `<head>` of your Blade templates. Here’s how you can do this effectively:
 
-### Step 1: Modify the Head Section in the Blade Template
+### Step 1: Update the `<head>` Section
 
-Ensure the AMP scripts are included in the `<head>` of your Blade template. The key script for AMP ads is the `<amp-ad>` extension. Add the following scripts:
+Ensure that your AMP-specific Blade template has the required AMP scripts for `<amp-ad>`. Typically, the `<head>` tag in your Blade template should contain the script for AMP ads to function correctly. Here's an example of how your `<head>` section should look:
 
 ```blade
+<!doctype html>
+<html amp lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    <!-- Other existing head tags -->
-
-    <!-- Required AMP script -->
+    <meta charset="utf-8">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
+    <style amp-custom>
+        /* Your custom styles here */
+    </style>
+    <style amp-boilerplate>
+        body { -webkit-animation:-amp-start 8s steps(1,end) 0s 1 normal both; 
+            -moz-animation:-amp-start 8s steps(1,end) 0s 1 normal both; 
+            -ms-animation:-amp-start 8s steps(1,end) 0s 1 normal both; 
+            animation:-amp-start 8s steps(1,end) 0s 1 normal both }
+        @-webkit-keyframes -amp-start { from { visibility:hidden } to { visibility:visible } }
+        @-moz-keyframes -amp-start { from { visibility:hidden } to { visibility:visible } }
+        @-ms-keyframes -amp-start { from { visibility:hidden } to { visibility:visible } }
+        @-o-keyframes -amp-start { from { visibility:hidden } to { visibility:visible } }
+        @keyframes -amp-start { from { visibility:hidden } to { visibility:visible } }
+    </style>
+    <noscript>
+        <style amp-boilerplate>
+            body { -webkit-animation:none; -moz-animation:none; -ms-animation:none; animation:none }
+        </style>
+    </noscript>
     <script async src="https://cdn.ampproject.org/v0.js"></script>
-
-    <!-- AMP ad extension -->
     <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
-
-    <!-- Any other additional AMP extensions required by your project -->
+    @yield('head-scripts')
 </head>
 ```
 
-### Step 2: Insert the `<amp-ad>` Component in the Correct Blade Template
+### Step 2: Insert the `<amp-ad>` Tag
 
-Locate the Blade template where the ad should be rendered. If you're adding an ad in the content area, ensure you have the correct data to load advertisements. Here's an example of how to structure an `<amp-ad>` component:
+You will need to insert a valid `<amp-ad>` tag where you want the ad to render. Make sure to include all required attributes like `width`, `height`, `type`, and the necessary `data-*` attributes depending on your ad network.
 
 ```blade
-<div class="ad-container">
-    <amp-ad width="300" height="250"
+<body>
+    @yield('content')
+
+    {{-- Example placement for an AMP ad --}}
+    <amp-ad 
+        width="300" 
+        height="250"
         type="adsense"
-        data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"  <!-- Replace with your AdSense client ID -->
-        data-ad-slot="XXXXXXXXXX">                <!-- Replace with your AdSense ad slot ID -->
-        <div placeholder>
-            <p>Loading...</p>
-        </div>
-        <div fallback>
-            <p>Ad failed to load.</p>
-        </div>
+        data-ad-client="ca-pub-1234567890123456"
+        data-ad-slot="1234567890">
     </amp-ad>
-</div>
+ 
+    {{-- Or for other networks --}}
+    <amp-ad
+        width="300"
+        height="250"
+        type="network-name"
+        data-some-prop="value"
+        data-another-prop="value">
+    </amp-ad>
+</body>
 ```
 
-### Step 3: Ensure Blade Template Uses AMP Layout
+### Step 3: Ensure Correct Blade File Inclusion
 
-Make sure your Blade template is using AMP compatible layout. This typically means ensuring any dynamic content or JavaScript is AMP-compatible, which might involve using AMP components such as `<amp-img>`, `<amp-video>`, etc.
+Make sure that the Blade file where you are placing this code is correctly being used in your application. Typically, you might have an `amp` layout section, eg. `layouts.amp`, that includes common AMP-related code.
 
-### Step 4: Validate the AMP Page
+```blade
+@extends('layouts.amp')
 
-After making the changes, always validate your AMP page to ensure it adheres to AMP specifications. You can use:
+@section('content')
+    {{-- Your AMP-specific content and ads go here --}}
+@endsection
+```
 
-- **AMP Validator Chrome Extension**: It will show AMP errors directly on the page.
-- **Web URL Validator Tool**: Use the URL `https://search.google.com/test/amp` to input your page URL and validate.
-  
-### Step 5: Testing and Deployment
+### Step 4: Validate and Test
 
-1. **Testing in Local Environment:** Verify the ads render correctly in a local development environment by running your Laravel application (using `php artisan serve` or any other method).
+- **Validate** that the page is AMP compliant by running the URL through the [AMP Validator](https://validator.ampproject.org/).
+- **Test** the rendering of ads on different devices and screen sizes. Ensure it behaves as expected across various environments.
 
-2. **Deploy Changes:** Once everything is verified and working, commit your changes to the version control system (Git, for instance) used by your organization and follow the CI/CD pipeline to deploy these changes to production.
+### Step 5: Deploy
 
-Remember to replace placeholders for AdSense client ID and ad slot ID with your actual identifiers. Collaboration within your team for code review can also assist with ensuring quality before deploying to production.
+Once you have validated and tested the changes, you can deploy your Blade template updates to the production environment using your normal build and deployment pipeline processes.
+
+Ensure logs and monitoring are in place to catch any rendering or performance issues post-deployment.
