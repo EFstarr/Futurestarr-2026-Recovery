@@ -1,60 +1,48 @@
-To patch the missing AMP ad rendering in your Blade templates, you'll need to ensure that you include the correct `<amp-ad>` component in the body of your template, as well as the necessary AMP script in the `<head>` section. Here's how you can do it:
+To patch missing AMP ad rendering in your Laravel Blade templates, you'll need to ensure that the correct AMP scripts are included in the `<head>` section, and that the `<amp-ad>` component is implemented correctly within your Blade views.
 
-### Step 1: Add AMP Script in the `<head>`
+### 1. Update or Add AMP Scripts in `<head>`
 
-Ensure that the AMP script for ads is included in the `<head>` section of your Blade template. Locate your AMP HTML Blade template and update the `<head>` portion like this:
+Ensure the required AMP script for ads is present in your `<head>`:
 
-```blade
-<!doctype html>
-<html ⚡>
+```html
 <head>
-    <meta charset="utf-8">
-    <title>Your Page Title</title>
-    <link rel="canonical" href="{{ url()->current() }}">
-    <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
-    <link rel="stylesheet" href="{{ asset('css/amp-custom.css') }}">
-    
-    <!-- Required for AMP Ads -->
+    <!-- Other head elements -->
     <script async src="https://cdn.ampproject.org/v0.js"></script>
     <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
-
-    <!-- Your other meta or script tags -->
+    <!-- Any other AMP custom elements or components should be included here as well -->
 </head>
-<body>
 ```
 
-The script tag for `amp-ad` must be present to enable AMP ad functionality.
+### 2. Insert `<amp-ad>` Component in Blade Templates
 
-### Step 2: Add `<amp-ad>` in the Body
-
-Identify where you want to place the ad in your template, then add the `<amp-ad>` element. Here is a basic example:
+The actual implementation of the `<amp-ad>` component will depend on the ad network you're using. Here's a generic example of how you might include an AMP ad within your Blade template:
 
 ```blade
-<article>
-    <h1>{{ $pageTitle }}</h1>
-    <p>{{ $pageContent }}</p>
-    
-    <!-- Place an AMP ad -->
-    <amp-ad width="300" height="250"
-            type="adsense"
-            data-ad-client="ca-pub-XXXXXX"
-            data-ad-slot="YYYYYY">
+<div class="amp-ad-container">
+    <amp-ad
+        width="300"
+        height="250"
+        type="your-ad-network"
+        data-ad-slot="your-ad-slot-id"
+        layout="responsive">
+        <div placeholder></div>
+        <div fallback></div>
     </amp-ad>
-    
-    <p>More content here...</p>
-</article>
+</div>
 ```
 
-### Replace the Placeholder Values
+### 3. Ensure Template is Valid AMP
 
-1. Replace `"ca-pub-XXXXXX"` with your actual AdSense publisher ID.
-2. Replace `"YYYYYY"` with your actual AdSense ad slot ID.
-3. Adjust the `width` and `height` values as per your ad requirements.
+- **AMP Boilerplate**: Make sure your blade file adheres to AMP's boilerplate requirements. For example, style tags should be placed within the `<head>` and inline CSS should be minimized.
+  
+- **AMP Validator**: After making these changes, it's a good idea to validate your AMP page using AMP validation tools to ensure compliance. You can do this by appending `#development=1` to the URL in your browser's address bar and checking the console for validation errors.
 
-### Additional Considerations
+### 4. Deployment
 
-- Verify your AMP template using the [AMP Validator](https://validator.ampproject.org/) to ensure it is AMP-compliant.
-- Ensure you have set up the necessary Google AdSense account and created the ad units.
-- Test your ads in a development environment before deploying to production.
+Finally, test your changes in a staging environment to ensure everything renders correctly and there are no console errors. Once proofed, you can merge your changes to the main branch and deploy to production using your preferred CI/CD pipeline.
 
-By following these steps, your AMP ads should render correctly in your Blade templates. Remember to keep your code clean, well-commented, and consistent with your team's coding standards.
+### 5. Collaborate with the Team
+
+Inform your team about the changes, especially if other developers are working on related components or pages. It’s good practice to document changes or notify through your team's collaboration tools.
+
+By following these steps, your AMP ads should render correctly and the templates will remain compliant with AMP standards.
