@@ -1,58 +1,58 @@
-To patch the missing AMP ad rendering in a Laravel Blade template, you need to ensure that the `<amp-ad>` component and the necessary AMP scripts are correctly included. Here's how you can proceed:
+To patch the missing AMP ad rendering in your Laravel Blade templates, you'll need to ensure that the `<amp-ad>` component and the necessary AMP scripts in the `<head>` are correctly included. Follow these steps to achieve this:
 
-1. **Include AMP Scripts in the `<head>` Section**: Ensure that the AMP library and the `<amp-ad>` component script are included in the `<head>` section of your Blade template.
+### Step 1: Modify the Head Section in the Blade Template
 
-   ```blade
-   <!DOCTYPE html>
-   <html ⚡>
-   <head>
-       <meta charset="utf-8">
-       <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
-       <link rel="canonical" href="{{ url()->current() }}">
-       <style amp-custom>
-           /* Your custom styles */
-       </style>
-       <style amp-boilerplate>
-           body { -webkit-animation:-amp-start 8s steps(1,end) 0s 1 normal both; -moz-animation:-amp-start 8s steps(1,end) 0s 1 normal both; -ms-animation:-amp-start 8s steps(1,end) 0s 1 normal both; animation:-amp-start 8s steps(1,end) 0s 1 normal both; }
-           @-webkit-keyframes -amp-start { from { visibility: hidden; } to { visibility: visible; } }
-           @-moz-keyframes -amp-start { from { visibility: hidden; } to { visibility: visible; } }
-           @-ms-keyframes -amp-start { from { visibility: hidden; } to { visibility: visible; } }
-           @keyframes -amp-start { from { visibility: hidden; } to { visibility: visible; } }
-       </style>
-       <noscript>
-           <style amp-boilerplate>
-               body { -webkit-animation: none; -moz-animation: none; -ms-animation: none; animation: none; }
-           </style>
-       </noscript>
-       <script async src="https://cdn.ampproject.org/v0.js"></script>
-       <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
-   </head>
-   <body>
-   ```
+Ensure the AMP scripts are included in the `<head>` of your Blade template. The key script for AMP ads is the `<amp-ad>` extension. Add the following scripts:
 
-2. **Insert `<amp-ad>` in the Body of Blade Templates**: Add the `<amp-ad>` component where you want the ad to appear within your AMP page.
+```blade
+<head>
+    <!-- Other existing head tags -->
 
-   ```blade
-   <amp-ad
-       width="300"
-       height="250"
-       type="adsense"
-       data-ad-client="ca-pub-xxxxxx"
-       data-ad-slot="xxxxxx">
-   </amp-ad>
-   ```
+    <!-- Required AMP script -->
+    <script async src="https://cdn.ampproject.org/v0.js"></script>
 
-   - **Width and Height**: Set the width and height according to the ad specifications.
-   - **Type**: Specify the ad network type. Here, "adsense" is used as an example.
-   - **Data Attributes**: Include your specific ad client and ad slot identifiers.
+    <!-- AMP ad extension -->
+    <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
 
-3. **Ensure Proper Template Usage**: Confirm that the template file where you're adding these components is indeed the one rendering your AMP pages. Double-check that your routes and controllers are set up properly to serve these Blade views.
+    <!-- Any other additional AMP extensions required by your project -->
+</head>
+```
 
-4. **Validation and Testing**: 
-   - Use the [AMP Validator](https://validator.ampproject.org/) to ensure your page is AMP-compliant.
-   - Test the ad rendering on different devices and browsers to ensure cross-platform consistency.
+### Step 2: Insert the `<amp-ad>` Component in the Correct Blade Template
 
-5. **Deploy the Changes**:
-   - Make sure to deploy your changes using your team's preferred CI/CD pipeline, ensuring that everything is properly tested and integrated before going live.
+Locate the Blade template where the ad should be rendered. If you're adding an ad in the content area, ensure you have the correct data to load advertisements. Here's an example of how to structure an `<amp-ad>` component:
 
-By following these steps, you should be able to successfully render AMP ads on your page, ensuring compliance with AMP standards and proper ad functionality.
+```blade
+<div class="ad-container">
+    <amp-ad width="300" height="250"
+        type="adsense"
+        data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"  <!-- Replace with your AdSense client ID -->
+        data-ad-slot="XXXXXXXXXX">                <!-- Replace with your AdSense ad slot ID -->
+        <div placeholder>
+            <p>Loading...</p>
+        </div>
+        <div fallback>
+            <p>Ad failed to load.</p>
+        </div>
+    </amp-ad>
+</div>
+```
+
+### Step 3: Ensure Blade Template Uses AMP Layout
+
+Make sure your Blade template is using AMP compatible layout. This typically means ensuring any dynamic content or JavaScript is AMP-compatible, which might involve using AMP components such as `<amp-img>`, `<amp-video>`, etc.
+
+### Step 4: Validate the AMP Page
+
+After making the changes, always validate your AMP page to ensure it adheres to AMP specifications. You can use:
+
+- **AMP Validator Chrome Extension**: It will show AMP errors directly on the page.
+- **Web URL Validator Tool**: Use the URL `https://search.google.com/test/amp` to input your page URL and validate.
+  
+### Step 5: Testing and Deployment
+
+1. **Testing in Local Environment:** Verify the ads render correctly in a local development environment by running your Laravel application (using `php artisan serve` or any other method).
+
+2. **Deploy Changes:** Once everything is verified and working, commit your changes to the version control system (Git, for instance) used by your organization and follow the CI/CD pipeline to deploy these changes to production.
+
+Remember to replace placeholders for AdSense client ID and ad slot ID with your actual identifiers. Collaboration within your team for code review can also assist with ensuring quality before deploying to production.
