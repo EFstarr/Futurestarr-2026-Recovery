@@ -1,50 +1,76 @@
-To patch the missing AMP ad rendering in your Blade templates, follow these steps:
+To patch the missing AMP ad rendering in your Blade templates, you'll need to ensure that both the `<amp-ad>` tags and the necessary AMP scripts are correctly inserted. Here's how you can achieve this:
 
-1. **Add the required AMP scripts in the `<head>` section:**
+### Step 1: Insert `<amp-ad>` Tags into Blade Templates
 
-   Ensure your Blade templates that support AMP have the necessary scripts in the `<head>` to support AMP ads. You'll need to include the `amp-ad` component script. Open your Blade template, typically located in `resources/views`, and ensure you have something like this within the `<head>` section:
+1. **Locate the Blade template** where the ads should appear. This will typically be within your views directory.
 
-   ```html
-   <head>
-       <!-- Other AMP scripts -->
-       <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
-       <!-- Your other head elements -->
-   </head>
-   ```
+2. **Insert the `<amp-ad>` tag** at the desired location. Here's a basic example of how the `<amp-ad>` tag can be structured:
 
-2. **Insert `<amp-ad>` in the appropriate location:**
+    ```blade
+    <amp-ad width="300"
+            height="250"
+            type="adsense"
+            data-ad-client="ca-pub-XXXXXX"
+            data-ad-slot="XXXXXX">
+    </amp-ad>
+    ```
 
-   Identify where in your template you want to render the AMP ads. Insert the `<amp-ad>` tag with the necessary attributes. An example setup might look like this:
+    Make sure to replace `ca-pub-XXXXXX` and `data-ad-slot="XXXXXX"` with your actual Google AdSense client and slot ID.
 
-   ```html
-   <body>
-       <!-- Your page content -->
+### Step 2: Add Required AMP Scripts
 
-       <amp-ad
-           width="300"
-           height="250"
-           type="adsense"
-           data-ad-client="ca-pub-1234567890123456"
-           data-ad-slot="1234567890"
-           layout="responsive">
-       </amp-ad>
+1. **Edit the `<head>` section** of your AMP-specific Blade template. AMP pages have specific requirements for scripts, and `<amp-ad>` requires its own script to be included.
 
-       <!-- More page content -->
-   </body>
-   ```
+2. **Insert the required script tags** for AMP components. Here’s the script tag required for `<amp-ad>`:
 
-   Replace the `data-ad-client` and `data-ad-slot` values with those provided by your ad network.
+    ```blade
+    <!-- AMP extension for amp-ad -->
+    <script async custom-element="amp-ad"
+            src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
+    ```
 
-3. **Ensure AMP compliance:**
+    Ensure this script tag is included within your `<head>` tag.
 
-   Use [AMP's Validator](https://validator.ampproject.org/) to ensure your template is AMP-compliant. This will catch any errors in your AMP setup, such as missing scripts or invalid configurations.
+### Step 3: Validate Your AMP Pages
 
-4. **Test your changes:**
+1. **Use the AMP Validator** to ensure that your page is AMP compliant. You can do this by appending `#development=1` to your URL in a desktop browser and checking the console for validation errors.
 
-   After making these changes, test your application locally to ensure the ad renders correctly. It may be helpful to use browser tools to ensure there are no JavaScript errors or network issues.
+2. **Fix any validation errors** that might arise. The validator will indicate if there are issues that need addressing before the page is considered a valid AMP page.
 
-5. **Deploy your changes:**
+### Example Blade Template Snippet
 
-   Once everything looks correct locally, commit and push your changes to your version control system. Follow your team's procedures for deploying updates to your production environment.
+Here's how you might see these changes in a Blade template:
 
-Remember to maintain the structure and style conventions used by your team to ensure consistency across the codebase. Also, if applicable, involve your DevOps team to ensure any necessary environment configurations (like environment variables for ad scripts) are correctly set in all stages of your deployment process.
+```blade
+<!DOCTYPE html>
+<html amp lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>My AMP Page</title>
+    <link rel="canonical" href="{{ url()->current() }}">
+    <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
+    <style amp-boilerplate>body{visibility:hidden}<script async xml-doc></script></style>
+    <noscript><style amp-boilerplate>body{visibility:visible}</style></noscript>
+    <script async src="https://cdn.ampproject.org/v0.js"></script>
+    <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
+    <!-- Add other AMP-specific tags and styles here -->
+</head>
+<body>
+    <h1>My AMP Page Content</h1>
+
+    <!-- Your other content -->
+
+    <!-- Inserted amp-ad component -->
+    <amp-ad width="300"
+            height="250"
+            type="adsense"
+            data-ad-client="ca-pub-XXXXXX"
+            data-ad-slot="XXXXXX">
+    </amp-ad>
+
+    <!-- More content -->
+</body>
+</html>
+```
+
+Make sure to replace placeholders with your actual content and AdSense IDs. After making these changes, redeploy the application and verify that the ads are correctly rendering in the AMP version of your pages.
