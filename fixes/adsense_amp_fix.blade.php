@@ -1,82 +1,84 @@
-To patch the missing AMP ad rendering in your Laravel Blade templates, you'll need to ensure two main components are correctly integrated:
+To patch the missing AMP ad rendering in your Laravel application, you need to ensure that the `<amp-ad>` component is used properly and that the necessary scripts are included in the `<head>` section of your AMP templates. Below is a step-by-step guide to fix this issue:
 
-1. **Insert a valid `<amp-ad>` component in the Blade template where the ad is supposed to render.**
-2. **Ensure the necessary AMP scripts are included in the `<head>` section of your AMP Blade templates.**
+### Step 1: Include AMP Scripts in the `<head>`
 
-Here's a step-by-step guide to help you achieve this:
+First, make sure you have included the required AMP scripts for the `<amp-ad>` component. These should be added to your Blade template files, typically in a layout file that is shared across all your AMP pages.
 
-### Step 1: Insert `<amp-ad>` in the Blade Template
+Add the following lines to the `<head>` section of your AMP layout Blade template, usually something like `layouts/amp.blade.php`:
 
-Find the Blade template where you want the ad to be displayed. Ensure you have the correct attributes set up for your ad provider, like `width`, `height`, and the type of ad you are loading (e.g., `adsense`, `doubleclick`, etc.).
-
-Example for an AdSense ad:
 ```blade
-{{-- resources/views/amp/ad.blade.php --}}
-
-@if($showAd)
-    <amp-ad width="300" height="200"
-            type="adsense"
-            data-ad-client="ca-pub-XXXX"
-            data-ad-slot="XXXX">
-        <div fallback>
-            <p>Ad loading...</p>
-        </div>
-    </amp-ad>
-@endif
-```
-
-Ensure to conditionally render the ad component if necessary.
-
-### Step 2: Add Required AMP Scripts in the `<head>`
-
-Open your master AMP layout Blade template (often something like `resources/views/layouts/amp.blade.php`).
-
-Ensure the required AMP scripts are in the `<head>` section:
-```blade
-{{-- resources/views/layouts/amp.blade.php --}}
-
-<!doctype html>
-<html ⚡>
 <head>
-    <meta charset="utf-8">
-    <title>Your Page Title</title>
-    <link rel="canonical" href="your-page-url.html">
-    <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
-    <!-- Ensure you include the AMP runtime -->
+    ...
     <script async src="https://cdn.ampproject.org/v0.js"></script>
-    
-    <!-- Include amp-ad script -->
     <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
-    
-    <!-- Other necessary AMP components can be added here -->
+    <style amp-custom>
+        /* Your custom styles */
+    </style>
+    <style amp-boilerplate>
+        body {
+            -webkit-animation: -amp-start 8s steps(1, end) 0s 1 normal both;
+            -moz-animation: -amp-start 8s steps(1, end) 0s 1 normal both;
+            -ms-animation: -amp-start 8s steps(1, end) 0s 1 normal both;
+            animation: -amp-start 8s steps(1, end) 0s 1 normal both;
+        }
+        @-webkit-keyframes -amp-start {
+            from {visibility: hidden;}
+            to {visibility: visible;}
+        }
+        @-moz-keyframes -amp-start {
+            from {visibility: hidden;}
+            to {visibility: visible;}
+        }
+        @-ms-keyframes -amp-start {
+            from {visibility: hidden;}
+            to {visibility: visible;}
+        }
+        @keyframes -amp-start {
+            from {visibility: hidden;}
+            to {visibility: visible;}
+        }
+    </style>
+    <noscript>
+        <style amp-boilerplate>
+            body {
+                -webkit-animation: none;
+                -moz-animation: none;
+                -ms-animation: none;
+                animation: none;
+            }
+        </style>
+    </noscript>
     ...
 </head>
-<body>
-    @yield('content')
-</body>
-</html>
 ```
 
-### Step 3: Use the Template in Your Application
+### Step 2: Add `<amp-ad>` Component to Blade Templates
 
-Finally, ensure that the pages where you want the AMP ads to appear extend your AMP layout and include the ad Blade:
+Now that the necessary scripts have been incorporated, you need to add the `<amp-ad>` component to your pages where ads should appear. You can include this within your view files, such as `resources/views/amp/page.blade.php` or similar.
+
+Here's an example of how to use the `<amp-ad>` component:
 
 ```blade
-{{-- resources/views/amp/sample-page.blade.php --}}
-
-@extends('layouts.amp')
-
-@section('content')
-    <h1>Welcome to Our AMP Page</h1>
-    @include('amp.ad', ['showAd' => true])
-    <!-- Your other content -->
-@endsection
+<amp-ad width="300" 
+        height="250"
+        type="adsense"
+        data-ad-client="ca-pub-XXXXXX"
+        data-ad-slot="XXXXXX">
+</amp-ad>
 ```
 
-### Additional Considerations
+Replace `ca-pub-XXXXXX` with your actual `ad-client` ID and `data-ad-slot="XXXXXX"` with your actual ad slot ID.
 
-- **Validation:** Ensure your AMP pages validate with the [AMP Validator](https://validator.ampproject.org/). Invalid AMP pages will not render correctly in AMP caches.
-- **Performance Optimization:** The `<amp-ad>` component should be used wisely and tested for performance impacts, as ads can inherently affect load times.
-- **Ad Provider Requirements:** Check your ad provider's specific requirements related to AMP. For instance, AdSense requires a valid ad client and slot ID.
+### Step 3: Validate Your AMP Pages
 
-By integrating AMP ads with the above steps, you ensure compatibility with AMP specifications and better performance in AMP environments.
+Once you have made these changes, you should validate your AMP pages to ensure they are compliant with AMP specifications. You can do this by appending `#development=1` to the URL of your AMP page in a browser and using the console to check for AMP validation errors.
+
+### Step 4: Test in Staging Environment
+
+Before deploying to production, ensure that everything is working correctly in your staging environment. This will help catch any unexpected issues before affecting your live site.
+
+### Step 5: Deploy to Production
+
+Once you've confirmed that your changes work as expected in staging, you can proceed to deploy these updates to your production environment.
+
+By following these steps, you should have a fully functional AMP ad implementation in your Laravel project, ensuring that ads are correctly rendered in accordance with AMP standards.
