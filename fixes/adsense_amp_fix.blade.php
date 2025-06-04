@@ -1,77 +1,56 @@
-To patch the missing AMP ad rendering in your Blade templates, you need to ensure that you have the correct `<amp-ad>` component and the necessary scripts in the `<head>` section. Here's how you can do it step by step:
+To patch the missing AMP ad rendering, you'll need to ensure that the `<amp-ad>` component and the required AMP scripts are correctly integrated into your Blade templates. Ensure that you follow Google's specifications for AMP ads to maintain compliance.
 
-### 1. Ensure `<head>` includes necessary AMP script
+Here's a step-by-step guide on how you might implement this:
 
-First, verify that your AMP Blade template includes the required AMP scripts in the `<head>` section. For ads, you'll need to include the script for the AMP ad component.
+1. **Update the `<head>` Section**
 
-```blade
-<!doctype html>
-<html ⚡>
-<head>
-    <meta charset="utf-8">
-    <title>Your AMP Page</title>
-    <link rel="canonical" href="{{ url()->current() }}">
-    <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
-    <style amp-custom>
-        /* Your custom styles here */
-    </style>
-    <style amp-boilerplate>
-        body{-webkit-animation:-amp-start 8s steps(1,end) 0s 1 normal both;
-             -moz-animation:-amp-start 8s steps(1,end) 0s 1 normal both;
-             -ms-animation:-amp-start 8s steps(1,end) 0s 1 normal both;
-             animation:-amp-start 8s steps(1,end) 0s 1 normal both}
-        @-webkit-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}
-        @-moz-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}
-        @-ms-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}
-        @keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}
-    </style>
-    <noscript>
-        <style amp-boilerplate>
-            body{-webkit-animation:none;-moz-animation:none;-ms-animation:none;animation:none}
-        </style>
-    </noscript>
-    <script async src="https://cdn.ampproject.org/v0.js"></script>
-    <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
-</head>
-```
+   First, you'll want to include the necessary AMP scripts in the `<head>` section of your Blade template. The `<amp-ad>` component needs the AMP ad script to function properly.
 
-### 2. Add `<amp-ad>` wherever you want ads to appear
+   Open your AMP Blade template file and locate the `<head>` section. Add the following line to include the AMP ad script:
 
-Next, you need to add the `<amp-ad>` component within the body of your Blade template where you want the ad to be rendered. You would typically use vendor-specific data for `type`, `data-slot`, and other configuration details.
+   ```html
+   <head>
+       <!-- Other meta tags and AMP-specific scripts -->
 
-```blade
-<body>
-    <header>
-        <!-- Header content -->
-    </header>
+       <!-- AMP Ads script -->
+       <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
+   </head>
+   ```
 
-    <main>
-        <!-- Main content -->
+2. **Insert the `<amp-ad>` Component**
 
-        <!-- AMP ad component -->
-        <amp-ad
-            width="300"
-            height="250"
-            type="adsense"
-            data-ad-client="ca-pub-XXXXXXXXXX"
-            data-ad-slot="XXXXXX"
-            layout="responsive">
-        </amp-ad>
+   Within your AMP Blade template, determine the appropriate location where you want the ad to be displayed. Make sure this is within the `<body>` section as AMP components should be.
 
-        <!-- More content -->
-    </main>
+   Here's a basic example of how you might include an `<amp-ad>` component:
 
-    <footer>
-        <!-- Footer content -->
-    </footer>
-</body>
-```
+   ```html
+   <body>
+       <!-- Other body content -->
 
-### Notes on AMP Ad Implementation:
+       <amp-ad
+           width="300"
+           height="250"
+           type="adsense"
+           data-ad-client="ca-pub-XXXXXX"
+           data-ad-slot="YYYYYY">
+           <amp-img layout="fill" src="/path/to/your/placeholder-image.jpg" placeholder></amp-img>
+       </amp-ad>
 
-- **Ensure AMP Validity**: Always validate your AMP pages using the AMP validator to ensure that all changes adhere to AMP standards. 
-- **Replace Vendor-Specific Details**: Modify the `data-ad-client` and `data-ad-slot` attributes with your actual Google AdSense account details, or adjust them for any other ad provider you are using.
-- **Ad Size**: The `width` and `height` attributes define the size of the ad. Ensure the sizes comply with the sizes supported by your ad network.
-- **Placement**: Ensure that the ads are correctly placed within your content to comply with both UX guidelines and AdSense policies.
+       <!-- More body content or components -->
+   </body>
+   ```
 
-By adding these components and scripts, your Blade template should correctly render AMP ads as specified. Always conduct a thorough test after implementing to confirm everything is working as expected.
+   Be sure to replace `XXXXXX` with your actual AdSense publisher ID and `YYYYYY` with the appropriate ad slot ID. The `width` and `height` fields should be specified according to the ad size you intend to serve.
+
+3. **Test Your Implementation**
+
+   After integrating the AMP ad component, thoroughly test the implementation. Ensure that:
+
+   - The ad is being served correctly with valid credentials.
+   - The AMP validation passes. You can test your page using the [AMP Validator](https://validator.ampproject.org/) to ensure compliance.
+
+4. **Deploy Your Changes**
+
+   Once you've verified that everything is working correctly, commit your changes and push them to your version control system. Then, ensure your changes are deployed through your CI/CD pipeline.
+
+By following these steps, you'll ensure that AMP ads are properly rendered in your Blade templates, adhering to AMP standards. Remember to keep your templates optimized for performance, as AMP's primary goal is to enhance speed and mobile user experience.
