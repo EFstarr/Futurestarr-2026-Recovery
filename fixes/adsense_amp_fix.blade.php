@@ -1,63 +1,69 @@
-To patch missing AMP ad rendering in your Blade templates, you'll need to ensure two main components are in place: a valid `<amp-ad>` tag within your HTML structure and the appropriate AMP scripts within the `<head>` section. Here’s a step-by-step guide on how to achieve this:
+To patch missing AMP ad rendering in your Laravel Blade templates, you’ll need to ensure that your AMP HTML document includes the necessary `<amp-ad>` components as well as relevant AMP scripts in the `<head>`. Below is a step-by-step approach to correctly insert these elements into your Blade templates.
 
-### 1. Update Your Blade Template with `<amp-ad>`
+### Step 1: Add `<amp-ad>` to the Blade Templates
 
-First, you'll want to locate the section of your Blade template where the advertisement should appear. Insert the `<amp-ad>` tag there. Here's an example Blade template with an AMP ad placement:
+Locate the Blade templates where you want to render AMP ads. Insert the `<amp-ad>` component within these templates using valid AMP specifications. Here’s an example of what it should look like:
+
+```blade
+@extends('layouts.amp')
+
+@section('content')
+    <!-- Your other AMP content -->
+    
+    <amp-ad
+        width="300"
+        height="250"
+        type="doubleclick"
+        data-slot="your-data-slot-id"
+        layout="responsive">
+    </amp-ad>
+
+    <!-- More content -->
+@endsection
+```
+
+### Step 2: Include AMP Scripts in the `<head>`
+
+Make sure that the AMP-specific scripts are included in the `<head>` section of your base AMP Blade template. These scripts are crucial for the functionality of AMP components.
+
+Open your `layouts.amp` Blade file (or equivalent base layout) and add the following within the `<head>` section:
 
 ```blade
 <!doctype html>
-<html amp lang="en">
+<html ⚡>
 <head>
     <meta charset="utf-8">
-    <title>Your AMP Page Title</title>
-    <link rel="canonical" href="{{ url()->current() }}">
+    <title>Your Page Title</title>
+    <link rel="canonical" href="https://www.example.com/page.html">
     <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
     <style amp-custom>
-        /* Your custom styles here */
+        /* Your custom styles */
     </style>
-    <style amp-boilerplate>body{visibility:hidden}</style>
-    <noscript><style amp-boilerplate>body{visibility:visible}</style></noscript>
-    
-    <!-- Include the AMP runtime script -->
     <script async src="https://cdn.ampproject.org/v0.js"></script>
-
-    <!-- Include the AMP ad script -->
     <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
 </head>
 <body>
-    <!-- Your page content here -->
-    <div class="amp-ad-container">
-        <amp-ad
-            width="300"
-            height="250"
-            type="adsense"
-            data-ad-client="ca-pub-XXXXXXXXXX"
-            data-ad-slot="XXXXXXXXXX">
-        </amp-ad>
-    </div>
+    @yield('content')
+
+    <!-- Optional: Analytics script or other custom scripts -->
 </body>
 </html>
 ```
 
-### 2. Validate AMP Scripts in the `<head>` Section
+### Step 3: Validate Your AMP Page
 
-Make sure the `<head>` includes the necessary AMP scripts, particularly the AMP runtime and the custom element script for AMP Ads (`<amp-ad>`).
+Once you’ve added the `<amp-ad>` component and the necessary scripts, validate your AMP page to ensure it meets AMP specifications. You can do this using the AMP validator:
 
-- The AMP runtime script: This is mandatory for all AMP pages.
-- The `<amp-ad>` custom-element script: This is necessary to render AMP ads.
+- Visit the public URL of your AMP page in Chrome.
+- Append `#development=1` to the URL.
+- Open Chrome DevTools and navigate to the Console tab to see validation errors or confirmation that your page is valid AMP.
 
-Ensure these scripts are present to avoid validation issues.
+### Step 4: Test Across Devices
 
-### 3. Validation and Testing
+After validation, test your changes across different devices and browsers to ensure ads display as expected without affecting the overall user experience.
 
-After making the changes:
+### Step 5: Deploy Your Changes
 
-- **Run AMP Validation:** Use tools such as the AMP validator (https://validator.ampproject.org/) to ensure your page is AMP-compliant.
-- **Test on AMP Cache:** Use Google's AMP Test (https://search.google.com/test/amp) to see how your page will appear in search results.
-- **Functionality Test:** Deploy the updated Blade template to a staging environment and test the ad rendering functionality across all devices and browsers.
+Once everything is validated and tested, commit your changes to the repository and go through your deployment pipeline to push these changes to production.
 
-### 4. Deployment
-
-Once the above steps are completed and the page has been successfully validated, you can proceed to deploy the changes to your production environment using your existing CI/CD pipeline.
-
-Finally, ensure thorough logging and monitoring post-deployment to quickly address any potential issues that might arise with ad rendering in the production environment.
+By following these steps, you ensure that your AMP pages are correctly rendering ads while adhering to AMP standards.
