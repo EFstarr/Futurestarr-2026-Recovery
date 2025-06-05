@@ -68,7 +68,7 @@ Route::prefix('buyer')->middleware(['auth', 'buyer'])->group(function () {
     // Route::view('/dashboard', 'buyer.dashboard')->name('buyer.dashboard');
     Route::view('/edit', 'buyer.edit')->name('buyer.static-edit-view');
     Route::view('/billing-account', 'buyer.billing-account')->name('buyer.billing.account');
-    Route::view('/chat-messages', 'buyer.chatMessagees')->name('buyer.chatMessagees');
+    Route::view('/chat-messages', 'buyer.chatMessages')->name('buyer.chatMessagees.send');
     Route::view('/public-profile', 'buyer.public-profile-view')->name('buyer.public.profile.view');
     Route::view('/change-password', 'buyer.change-password')->name('buyer.changePassword');
 });
@@ -107,18 +107,18 @@ Route::prefix('video')->middleware(['auth'])->group(function () {
 
     // Video Calling cancel routes
     Route::get('/calling-cancel', [\App\Http\Controllers\BuyerController::class, 'videoCallingCancel'])
-        ->name('video.callingCancle');
+        ->name('video.callingHost');
 
     Route::post('/calling-cancel', [\App\Http\Controllers\AudioVideoController::class, 'callingCancel'])
         ->name('video.callingCancel.post');
 
     // Video Popup cancel
     Route::post('/video-popup-cancel', [\App\Http\Controllers\AudioVideoController::class, 'videoPopupCancel'])
-        ->name('video.videopopupcancel');
+        ->name('video.videopopupcancel.main');
 
     // Video Get Receiver Data
     Route::post('/video-get-receiver-data', [\App\Http\Controllers\AudioVideoController::class, 'videoGetReceiverData'])
-        ->name('video.videogetreceiverdata');
+        ->name('video.getreceiverdata.main');
 
     // Video Store Data (newly added)
     Route::post('/video-store-data', [\App\Http\Controllers\AudioVideoController::class, 'videoStoreData'])
@@ -141,14 +141,15 @@ Route::view('/refund-policy', 'refund')->name('refund-policy');
 Route::view('/contact-us', 'contact-us')->name('contact-us.index');
 Route::post('/contact-us/store', [ContactController::class, 'store'])->name('contact.store');
 
-Route::view('/blog', 'blog.index')->name('blog.index');
+Route::view('/blog', 'blog.index')->name('blog.index.alt');
 Route::get('/talent-mall', function() {
     return view('talent.index');
-})->name('talent.index');
+    })->name('talent.mall.index');
 
 Route::get('/talent-mall/{slug}', [TalentMallController::class, 'show'])->name('talent-mall.show');
-Route::view('/star-search', 'search.index')->name('search.index');
-Route::view('/social-buzz', 'social-buzz.index')->name('social-buzz.index');
+Route::view('/star-search', 'search.index')->name('star.search');
+Route::view('/social-buzz', 'social-buzz.index')->name('social.buzz');
+
 
 
 /*
@@ -352,9 +353,9 @@ Route::group(['prefix' => 'video','middleware' => 'auth'], function ()
        // Start Video Calling Code
     Route::get('/video-calling-storedata', 'BuyerController@videoCallingStoredata')
     ->name('web.video-calling-storedata');
-    Route::get('/video-calling-cancle', 'BuyerController@videoCallingCancle')->name('video.callingCancle');
+    Route::get('/video-calling-cancel', 'BuyerController@videoCallingCancel')->name('video.callingCancel');
     Route::get('/video-calling-getreceiverdata', 'BuyerController@videoCallinggetdata')->name('video.videogetreceiverdata');
-    Route::get('/video-calling-popupcancel', 'BuyerController@videoPopupcancelsr')->name('video.videopopupcancel');
+    Route::get('/video-calling-popupcancel', 'BuyerController@videoPopupcancelsr')->name('video.popupcancel.action');
         // End video Calling code
 
         // Start Live Stream video route
@@ -413,4 +414,6 @@ Route::get('/testing', 'TestsitemapController@index');
 Route::get('feed', [RSSFeedController::class, 'index']);
 Route::get('comments-feed', [RSSFeedController::class, 'comments']);
 
-});                
+
+});
+           

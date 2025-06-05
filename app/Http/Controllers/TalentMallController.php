@@ -62,14 +62,7 @@ class TalentMallController extends Controller
         }
     }
 
-    public function showMoreTalent(Request $request)
-    {
-        return $this->show($request);
-    }
-public function show(Request $request, $slug = '')
-{
-    return $this->productInfo($request, $slug);
-}
+
 
 public function productInfo(Request $request, $slug)
 {
@@ -89,101 +82,230 @@ public function productInfo(Request $request, $slug)
 
     // Continue with rest of your logic...
 }
+// 🎯 Get similar talents from same category, excluding the current one
 
-        $similarTalent = Talents::with('commercialMedia', 'sampleMedia')
-            ->approvedActive()
-            ->where('talent_category_id', $talent->talent_category_id)
-            ->where('slug', '!=', $slug)
-            ->inRandomOrder()
-            ->limit(6)
-            ->get();
+}
+    // Fetch talent
+{
+    // Safely fetch the talent by slug or fail immediately
+    $talent = Talents::with(['commercialMedia', 'sampleMedia'])
+        ->where('slug', $slug)
+        ->firstOrFail();
 
-        $checkItemInCart = Auth::check() ? PurchasedProduct::where([
-            'talent_id' => $talent->id,
-            'user_id' => Auth::id(),
-            'delete_flag' => 0
-        ])->count() : 0;
+    // Record view if it doesn't already exist for this IP address
+    TalentView::firstOrCreate([
+        'ip_address' => $request->ip(),
+        'talent_id'  => $talent->id,
+    ]);
 
-        $metaTags = [
-            'title' => $talent->title,
-            'description' => $talent->product_info,
-            'keywords' => $talent->title,
-            'og_image' => optional($talent->commercialMedia->first())->image_path ?? '',
-            'og_video' => optional($talent->sampleMedia->first())->path_name ?? ''
-        ];
+    // Increment view count directly on the talent
+    $talent->increment('view');
 
-        $livestream_data_get = LivestreamVideo::where('user_id', $talent->getUserData->id)->first();
+    // Retrieve related, active talents excluding the current one
+    $similarTalents = Talents::with(['commercialMedia', 'sampleMedia'])
+        ->where('talent_category_id', $talent->talent_category_id)
+        ->where('id', '!=', $talent->id)
+        ->where('active', 'Active')
+        ->where('approved', 1)
+        ->inRandomOrder()
+        ->limit(6)
+        ->get();
 
-        return view('frontend.talentmall.product-info', compact(
-            'talent', 'similarTalent', 'checkItemInCart', 'metaTags', 'livestream_data_get'
-        ));
+    return view('frontend.talentmall.product-info', compact('talent', 'similarTalents'));
+}
+
+    // ✅ FIXED: Safe cart check only if user is logged in
+    $checkItemInCart = 0;
+    if (Auth::check()) {
+        $checkItemInCart = PurchasedProduct::where([
+            'talent_id'   => $talent->id,
+            'user_id'     => Auth::id(),
+            'delete_flag' => 0,
+        ])->count();
     }
 
-    // Methods below remain the same (copied directly from your previous full controller)
-    public function giveTalentAward(Request $request) { /*... your existing code ...*/ }
+    // Prepare meta tags
+    $metaTags = [
+        'title'       => $talent->title,
+        'description' => $talent->product_info,
+        'keywords'    => $talent->title,
+        'og_image'    => optional($talent->commercialMedia->first())->image_path ?? '',
+        'og_video'    => optional($talent->sampleMedia->first())->path_name ?? ''
+    ];
 
-    public function addRiderToTalent(Request $request) { /*... your existing code ...*/ }
+    // Livestream data
+    $livestream_data_get = LivestreamVideo::where('user_id', $talent->getUserData->id ?? null)->first();
 
-    public function addBuyerContactMessage(Request $request) { /*... your existing code ...*/ }
+    // Return view
+    return view('frontend.talentmall.product-info', compact(
+        'talent', 'similarTalent', 'checkItemInCart', 'metaTags', 'livestream_data_get'
+    ));
 
-    public function addTalentToCart(Request $request) { /*... your existing code ...*/ }
+    {
+        if (!Auth::check()) {
+            Session::flash('info', 'You must be logged in.');
+            return redirect('/');
+        }
 
-    public function productUrl(Request $request) { /*... your existing code ...*/ }
-}
-=======
-use App\Models\TalentCatagory;
-use App\Models\Talents;
-use App\Models\TalentAwards;
-use App\Models\TalentRiders;
-use App\Models\BuyerProducts;
-use App\Models\BuyerContacts;
-use App\Models\TalentComments;
-use App\Models\PurchasedProduct;
-use App\Models\TalentView;
-use App\Models\UserCarts;
-use App\Models\ChatMessage;
-use App\User;
-use App\Models\Metatags;
-use Auth;
-use Response;
-use Session;
-use Illuminate\Support\Facades\Validator;
-use App\Models\LivestreamVideo;
-use Carbon\Carbon;
-use App\Models\Fanbase;
-use DB;
+        try {
+            $talentId = Crypt::decryptString($request->talent_id);
+            $userId = Auth::id();
+
+            if (!TalentAwards::where(['talent_id' => $talentId, 'user_id' => $userId])->exists()) {
+                TalentAwards::create([
+                    'talent_id' => $talentId,
+                    'user_id' => $userId,
+                    'awards' => 1
+                ]);
+            }
+
+            $awardCount = TalentAwards::where('talent_id', $talentId)->count();
+            Talents::where('id', $talentId)->update(['award' => min($awardCount, 5)]);
+
+            return Response::json(['success' => 'Award added successfully.']);
+        } catch (\Exception $e) {
+            return Response::json(['error' => 'Unable to process award.']);
+        }
+    }
+
+    {
+        if (!Auth::check()) {
+            Session::flash('info', 'You must be logged in.');
+            return redirect(url()->full());
+        }
+
+        try {
+            $talentId = Crypt::decryptString($request->talent_id);
+            $userId = Auth::id();
+            $talentBy = Talents::where('id', $talentId)->value('user_id');
+
+            if (!TalentRiders::where(['user_id' => $userId, 'talent_id' => $talentId])->exists()) {
+                TalentRiders::create([
+                    'talent_id' => $talentId,
+                    'talent_by' => $talentBy,
+                    'user_id' => $userId,
+                    'rider' => 1
+                ]);
+
+                Fanbase::firstOrCreate(['follower' => $userId, 'following' => $talentBy]);
+
+                $message = [
+                    'sender' => Auth::user()->name,
+                    'name' => Talents::find($talentId)->getUserData->name ?? '',
+                    'email' => Talents::find($talentId)->getUserData->email ?? '',
+                    'content' => ''
+                ];
+                $this->triggerRiderEmail($message);
+
+                return Response::json(['success' => 'Rider added successfully.']);
+            }
+
+            return Response::json(['info' => 'You are already a rider for this talent.']);
+        } catch (\Exception $e) {
+            return Response::json(['error' => 'An error occurred.']);
+        }
+    }
+
+    {
+        if (!Auth::check()) {
+            Session::flash('info', 'You must be logged in.');
+            return redirect('/');
+        }
+
+        if ($request->ajax()) {
+            $request->validate([
+                'message_title' => 'required|string|max:255',
+                'message' => 'required|string|max:1000',
+                'talent_id' => 'required|exists:talents,id'
+            ]);
+
+            $messageData = [
+                'user_id' => Auth::id(),
+                'talent_id' => $request->talent_id,
+                'msg_title' => $request->message_title,
+                'message' => $request->message,
+                'created_by' => Auth::id(),
+                'updated_by' => Auth::id()
+            ];
+
+            BuyerContacts::create($messageData);
+
+            ChatMessage::create([
+                'sent_by' => Auth::id(),
+                'received_by' => Talents::find($request->talent_id)->user_id,
+                'message' => $request->message
+            ]);
+
+            return Response::json(['success' => 'Message sent successfully.']);
+        }
+
+        return Response::json(['error' => 'Bad request.']);
+    }
+
+    {
+        if (!Auth::check()) {
+            Session::flash('info', 'You must be logged in.');
+            return redirect('/');
+        }
+
+        $talent = Talents::findOrFail($request->talent_id);
+        $userId = Auth::id();
+
+        if (PurchasedProduct::where(['talent_id' => $talent->id, 'user_id' => $userId])->exists()) {
+            return Response::json(['info' => 'Already purchased.']);
+        }
+
+        $cart = UserCarts::firstOrCreate(
+            ['user_id' => $userId, 'active' => 0, 'status_id' => 1],
+            ['title' => 'cart_' . $userId, 'quantity' => 0, 'total_amount' => 0]
+        );
+
+        PurchasedProduct::firstOrCreate([
+            'user_id' => $userId,
+            'cart_id' => $cart->id,
+            'talent_id' => $talent->id,
+            'title' => $talent->title,
+            'unit_price' => $talent->price,
+            'quantity' => 1,
+            'total_amount' => $talent->price
+        ]);
+
+        return Response::json(['success' => 'Product added to cart.']);
+    }
+
+    {
+        if ($request->filled('id')) {
+            return Response::json([
+                'url' => route('talent.productInfo', Crypt::encryptString($request->id))
+            ]);
+        }
+
+        return Response::json(['error' => 'Missing product ID.']);
+    }
+use App\Http\Controllers\Controller;
+
 use App\Traits\MailsendTrait;
+use App\User;
 
-use Illuminate\Support\Facades\Crypt;
-
-class TalentMallController extends Controller
 {
 
-    use MailsendTrait;
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function index()
-    {
-        // $catagories = TalentCatagory::all();
-        // other category remove
-        $catagories = TalentCatagory::whereNotIn('id', [17,18])->get();
-        $metaTags =  Metatags::where('page_title','=','Talent Mall')->first();
+/**
+ * Display the talent mall homepage.
+ *
+ * @return \Illuminate\View\View
+ */
 
-        return view('frontend.talentmall.index',compact('catagories','metaTags'));
-    }
+{
+    $categories = TalentCategory::whereNotIn('id', [17, 18])->get();
+    $metaTags   = Metatags::where('page_title', 'Talent Mall')->first();
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
+    return view('frontend.talentmall.index', [
+        'categories' => $categories,
+        'metaTags'   => $metaTags,
+    ]);
+}
+}
+
 
     /**
      * Store a newly created resource in storage.
@@ -191,7 +313,6 @@ class TalentMallController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
-    public function store(Request $request)
     {
         //
     }
@@ -203,7 +324,6 @@ class TalentMallController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function show(Request $request, $slug ='')
     {
         if(!empty($request->all()) && $request->has('page') == '') {
             
@@ -298,8 +418,6 @@ class TalentMallController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-
-    public function showMoreTalent(Request $request) {
       
         if($request->ajax()) {
             
@@ -359,7 +477,6 @@ class TalentMallController extends Controller
             return Response::json($response);
 
         }
-    }
     
 
     /**
@@ -368,7 +485,6 @@ class TalentMallController extends Controller
      * @return \Illuminate\Http\Response
     */
 
-    public function getTalentByCat(Request $request)
     {
         if($request->ajax()){
             $talents = Talents::with('user','commercialMedia')->whereIn('catagory_id',$request->selectedCat)->paginate(10);
@@ -383,7 +499,6 @@ class TalentMallController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function edit($id)
     {
         //
     }
@@ -396,7 +511,6 @@ class TalentMallController extends Controller
      * @return \Illuminate\Http\Response
     */
     
-    public function update(Request $request, $id)
     {
         //
     }
@@ -408,12 +522,10 @@ class TalentMallController extends Controller
      * @return \Illuminate\Http\Response
      */
 
-    public function destroy($id)
     {
         //->where('talents.approved', '=', '1')
     }
     
-    public function productInfo(Request $request, $id)
     {
         printf("assdsadasdsad");
         printf("assdsadasdsad");
@@ -501,7 +613,6 @@ class TalentMallController extends Controller
      * @param  post data
      * @return \Illuminate\Http\Response
      */
-    public function giveTalentAward(Request $request) {
        
         if(!empty(Auth::check())) {
             try{
@@ -557,7 +668,6 @@ class TalentMallController extends Controller
              Session::flash('info', 'You must be login firstly.');
              return redirect('/');
         }
-    }
 
     /**
      * Add rider to specified talent.
@@ -565,7 +675,6 @@ class TalentMallController extends Controller
      * @param  post data
      * @return \Illuminate\Http\Response
      */
-    public function addRiderToTalent(Request $request) {
 
         if(!empty(Auth::check())) {
             
@@ -628,14 +737,13 @@ class TalentMallController extends Controller
               return redirect(url()->full());
         }
  
-    }
     /**
      * Add the Buyer messages to talent..
      *
      * @param  request all
      * @return \Illuminate\Http\Response
      */
-    public function addBuyerContactMessage(Request $request) {
+
         if (!empty(Auth::check())) {
             if ($request->ajax()) {
                 //dd($request->all());
@@ -681,9 +789,6 @@ class TalentMallController extends Controller
             Session::flash('info', 'You must be login firstly.');
             return redirect('/');
         }
-    }
-
-    public function addTalentToCart(Request $request) {
 
         if(!empty(Auth::check())) {
 
@@ -760,9 +865,6 @@ class TalentMallController extends Controller
             Session::flash('info', 'You must be login firstly.');
             return redirect('/');
         }
-    }
-
-    public function productUrl(Request $request) {
 
         if(!empty($request->all())) {
              
@@ -771,6 +873,5 @@ class TalentMallController extends Controller
              return Response::json($response);
 
         }
-    }
-}
+
 

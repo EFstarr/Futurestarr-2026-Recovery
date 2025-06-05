@@ -1,48 +1,33 @@
-
 <?php
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Http\Requests;
-use App\Repository\Apis\UserApi;
-use Illuminate\Support\Str;
-use Mail;
-use Illuminate\Http\Request;
-use JWTAuth;
-use Response;
-use \Illuminate\Http\Response as Res;
-use Validator;
-use Tymon\JWTAuth\Exceptions\JWTException;
-use PhpParser\Node\Stmt\TryCatch;
-use PHPUnit\Framework\Exception;
-use URL;
-use File;
-use DB;
-use App\Traits\MailsendTrait;
-use App\Models\BlogContent;
 use App\Models\BlogComment;
-use App\Models\TalentCatagory;
+use App\Models\BlogContent;
 use App\Models\BlogSubscription;
-use Auth;
-
+use App\Models\TalentCatagory;
+use App\Traits\MailsendTrait;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Validator;
+use Exception;
 
 class BlogController extends ApiController
 {
-
-
-class BlogController extends ApiController
-{
-
     use MailsendTrait;
 
-    public function blogCategory(){
-        try{
+    public function blogCategory()
+    {
+        try {
             $categories = TalentCatagory::all();
             return $this->respond([
                 'status' => 'success',
                 'status_code' => $this->getStatusCode(),
                 'message' => 'Blog Categories!',
-                'file_url' => env('APP_FILE_URL','http://www.futurestarr.com/'),
+                'file_url' => env('APP_FILE_URL', 'http://www.futurestarr.com/'),
                 'data' => $categories
             ]);
         } catch (Exception $e) {
@@ -50,27 +35,25 @@ class BlogController extends ApiController
         }
     }
 
-
-      public function blogs(Request $request, $slug = '')
+    public function blogs(Request $request, $slug = '')
     {
         try {
             $catid = TalentCatagory::where('slug', $slug)->first();
-            $per_page = $request->per_page ? $request->per_page : 10;
-            
-            if ($catid != null) {                
-                $where_condition = ['cat_id' => $catid['id'], 'blog_status' => 1];
-            } else {
-                $where_condition = ['blog_status' => 1];
+            $per_page = $request->per_page ?? 10;
+
+            $where = ['blog_status' => 1];
+            if ($catid) {
+                $where['cat_id'] = $catid->id;
             }
 
             $data['blogs'] = BlogContent::with('getBlogCatagories')
                 ->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')
-                ->where($where_condition)
+                ->where($where)
                 ->paginate($per_page);
 
             $data['latest_blog'] = BlogContent::with('getBlogCatagories')
                 ->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')
-                ->where($where_condition)
+                ->where($where)
                 ->latest()
                 ->first();
 
@@ -82,98 +65,56 @@ class BlogController extends ApiController
                 "socialbuzz" => "4"
             ];
 
-       public function blogs($slug = '', Request $request)
-    {
-        // return "test";
-        try {
-            $catid = TalentCatagory::where('slug', $slug)->first();
-            $per_page = $request->per_page ? $request->per_page : 10;
-            if ($catid != null) {                
-                $where_condtiton = ['cat_id' => $catid['id'], 'blog_status' => 1];
-                $data['blogs'] = BlogContent::with('getBlogCatagories')->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')->where($where_condtiton)->paginate($per_page);
-
-                $data['latest_blog'] = BlogContent::with('getBlogCatagories')->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')->where($where_condtiton)->latest()->first();
-            }else{
-                // $catid = TalentCatagory::first();
-                $where_condtiton = ['blog_status' => 1];
-                $data['blogs'] = BlogContent::with('getBlogCatagories')->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')->where($where_condtiton)->paginate($per_page);
-
-                $data['latest_blog'] = BlogContent::with('getBlogCatagories')->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')->where($where_condtiton)->latest()->first();
-            }
-            
-             
-            // $blogs = BlogContent::select("id", "title", "blog_img", "author_first_name", "author_last_name", "date", "blog_status","content")->where('blog_status', 1)->orderBy('id', 'DESC')
-            // ->limit(3)->get();
-
-            // foreach($blogs as $blog){
-            //     $latestBlog[] = [
-            //         "id" => $blog->id,
-            //         "title" => $blog->title,
-            //         "blog_img" => $blog->blog_img,
-            //         "author_first_name" => $blog->author_first_name,
-            //         "author_last_name" => $blog->author_last_name,
-            //         "date" => date('M d, Y', strtotime($blog->date)),
-            //         "blog_status" => $blog->blog_status,
-            //         "content" => \Illuminate\Support\Str::limit(strip_tags($blog->content), 100)
-            //     ];
-            // }
-            // $blogArray = ['latestBlog' => $latestBlog];
-            $notification = [];
-            $notification["home"] = "0";
-            $notification["dashboard"] = "1";
-            $notification["starrsearch"] = "2";
-            $notification["talentmall"] = "3";
-            $notification["socialbuzz"] = "4";
             return $this->respond([
-                    'status' => 'success',
-                    'status_code' => $this->getStatusCode(),
-                    'message' => 'Blog listing!',
-                    'file_url' => env('APP_FILE_URL','http://www.futurestarr.com/'),
-                    'data' => $data,
-                    'notification' => &$notification
-           ]);
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Blog listing!',
+                'file_url' => env('APP_FILE_URL', 'http://www.futurestarr.com/'),
+                'data' => $data,
+                'notification' => $notification
+            ]);
         } catch (Exception $e) {
             return $this->respondWithError($e->getMessage());
         }
     }
 
-    public function relatedBlogs($slug = '', Request $request)
+    public function relatedBlogs(Request $request, $slug = '')
     {
         try {
-            $per_page = $request->per_page ? $request->per_page : 10;
+            $per_page = $request->per_page ?? 10;
             $catid = TalentCatagory::where('slug', $slug)->first();
-            $where_condtiton = ['cat_id' => $catid['id'], 'blog_status' => 1];
-            $data['blogs'] = BlogContent::with('getBlogCatagories')->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')->where($where_condtiton)->where('id',  '!=',  $request->current_blog_id)->paginate($per_page);
+            $where = ['cat_id' => $catid->id ?? 0, 'blog_status' => 1];
+
+            $data['blogs'] = BlogContent::with('getBlogCatagories')
+                ->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')
+                ->where($where)
+                ->where('id', '!=', $request->current_blog_id)
+                ->paginate($per_page);
 
             return $this->respond([
                 'status' => 'success',
                 'status_code' => $this->getStatusCode(),
-
-                'message' => 'Blog listing!',
-                'file_url' => env('APP_FILE_URL','http://www.futurestarr.com/'),
-                'data' => $data,
-                'notification' => $notification
-
                 'message' => 'Related Blogs',
-                'file_url' => env('APP_FILE_URL','http://www.futurestarr.com/'),
+                'file_url' => env('APP_FILE_URL', 'http://www.futurestarr.com/'),
                 'data' => $data
-           ]);
+            ]);
         } catch (Exception $e) {
             return $this->respondWithError($e->getMessage());
         }
     }
 
-    public function blogById($cat_slug = '', $blog_slug = '', Request $request) {
-        try{  
-            $blogData = [];
-            $blogCondition = ['slug' => $blog_slug];
-            $blogData = BlogContent::with(['getBlogCatagories'])->where($blogCondition)->first();
+    public function blogById(Request $request, $cat_slug = '', $blog_slug = '')
+    {
+        try {
+            $blogData = BlogContent::with(['getBlogCatagories'])
+                ->where(['slug' => $blog_slug])
+                ->first();
 
             return $this->respond([
                 'status' => 'success',
                 'status_code' => $this->getStatusCode(),
                 'message' => 'Blog detailed data!',
-                'file_url' => env('APP_FILE_URL','http://www.futurestarr.com/'),
+                'file_url' => env('APP_FILE_URL', 'http://www.futurestarr.com/'),
                 'data' => $blogData
             ]);
         } catch (Exception $e) {
@@ -181,17 +122,22 @@ class BlogController extends ApiController
         }
     }
 
-    public function getComment($cat, $slug, Request $request){
-        try{
-            $per_page = $request->per_page ? $request->per_page : 10;
-            $blogCondition = ['slug' => $slug];
-            $blog = BlogContent::select('id')->where($blogCondition)->first();
-            $comments = BlogComment::with('getCommentUser')->where('blog_id', $blog->id)->where('status', 1)->paginate($per_page);
+    public function getComment(Request $request, $cat, $slug)
+    {
+        try {
+            $per_page = $request->per_page ?? 10;
+            $blog = BlogContent::where('slug', $slug)->first();
+
+            $comments = BlogComment::with('getCommentUser')
+                ->where('blog_id', $blog->id)
+                ->where('status', 1)
+                ->paginate($per_page);
+
             return $this->respond([
                 'status' => 'success',
                 'status_code' => $this->getStatusCode(),
                 'message' => 'Blog Comments',
-                'file_url' => env('APP_FILE_URL','http://www.futurestarr.com/'),
+                'file_url' => env('APP_FILE_URL', 'http://www.futurestarr.com/'),
                 'data' => $comments
             ]);
         } catch (Exception $e) {
@@ -199,31 +145,31 @@ class BlogController extends ApiController
         }
     }
 
-    public function addComment(Request $request){
-        try{
-            $rules = array(
-                'blog_id' => 'required|numeric|min:0|not_in:0',
-                'message' => 'required',
-            );
+    public function addComment(BlogRequest $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'blog_id' => 'required|numeric|min:1',
+                'message' => 'required|string'
+            ]);
 
-            $validator = Validator::make($request->all(), $rules);
             if ($validator->fails()) {
                 return $this->respondValidationError('Fields Validation Failed.', $validator);
             }
 
-            $comment = new BlogComment;
-            $comment->blog_id = $request->blog_id;
-            $comment->message = $request->message;
-            $comment->user_id = Auth::id();
-            $comment->created_by = Auth::id();
-            $comment->updated_by = Auth::id();
-            $comment->save();
+            $comment = BlogComment::create([
+                'blog_id' => $request->blog_id,
+                'message' => $request->message,
+                'user_id' => Auth::id(),
+                'created_by' => Auth::id(),
+                'updated_by' => Auth::id()
+            ]);
 
             return $this->respond([
                 'status' => 'success',
                 'status_code' => $this->getStatusCode(),
                 'message' => 'Add Blog Comment',
-                'file_url' => env('APP_FILE_URL','http://www.futurestarr.com/'),
+                'file_url' => env('APP_FILE_URL', 'http://www.futurestarr.com/'),
                 'data' => $comment
             ]);
         } catch (Exception $e) {
@@ -231,39 +177,34 @@ class BlogController extends ApiController
         }
     }
 
-    public function blogSubscribe(Request $request){
-        try{
-            $rules = array(
-                'first_name' => 'required',
-                'last_name' => 'required',
-                'email'     =>  'required',
-            );
+    public function blogSubscribe(BlogSubscribeRequest $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'first_name' => 'required|string',
+                'last_name' => 'required|string',
+                'email' => 'required|email'
+            ]);
 
-            $validator = Validator::make($request->all(), $rules);
             if ($validator->fails()) {
                 return $this->respondValidationError('Fields Validation Failed.', $validator);
             }
 
-            $sub = new BlogSubscription;
-            $sub->first_name = $request->first_name;
-            $sub->last_name = $request->last_name;
-            $sub->email = $request->email;
-            $sub->save();
+            $sub = BlogSubscription::create([
+                'first_name' => $request->first_name,
+                'last_name' => $request->last_name,
+                'email' => $request->email
+            ]);
 
             return $this->respond([
                 'status' => 'success',
                 'status_code' => $this->getStatusCode(),
                 'message' => 'Add blog subscribe',
-                'file_url' => env('APP_FILE_URL','http://www.futurestarr.com/'),
+                'file_url' => env('APP_FILE_URL', 'http://www.futurestarr.com/'),
                 'data' => $sub
-
             ]);
         } catch (Exception $e) {
             return $this->respondWithError($e->getMessage());
         }
     }
-
-
-    // Other methods remain unchanged...
-
 }

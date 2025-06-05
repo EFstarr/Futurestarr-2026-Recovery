@@ -57,6 +57,8 @@ Route::group(['middleware' => ['api-access'], 'prefix' => '/v1'], function ()
     /*********************************************/
     Route::get('/talents/{slug}/category', 'Api\TalentCategoryController@talentsByCategory');
     Route::get('/talents/{slug}/product-info', 'Api\TalentCategoryController@productByCategory');
+    Route::get('/talent/{slug}', [TalentMallController::class, 'productInfo']);
+
     
     /****************************************************/
     Route::get('/star-search', 'Api\SearchController@index');
