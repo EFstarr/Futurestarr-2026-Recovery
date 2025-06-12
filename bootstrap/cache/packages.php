@@ -69,13 +69,13 @@
   ),
   'intervention/image' => 
   array (
-    'providers' => 
-    array (
-      0 => 'Intervention\\Image\\ImageServiceProvider',
-    ),
     'aliases' => 
     array (
       'Image' => 'Intervention\\Image\\Facades\\Image',
+    ),
+    'providers' => 
+    array (
+      0 => 'Intervention\\Image\\ImageServiceProvider',
     ),
   ),
   'laravel/sail' => 
@@ -124,13 +124,13 @@
   ),
   'madnest/madzipper' => 
   array (
-    'providers' => 
-    array (
-      0 => 'Madnest\\Madzipper\\MadzipperServiceProvider',
-    ),
     'aliases' => 
     array (
       'Madzipper' => 'Madnest\\Madzipper\\Madzipper',
+    ),
+    'providers' => 
+    array (
+      0 => 'Madnest\\Madzipper\\MadzipperServiceProvider',
     ),
   ),
   'nesbot/carbon' => 
@@ -181,13 +181,13 @@
   ),
   'spatie/laravel-responsecache' => 
   array (
-    'providers' => 
-    array (
-      0 => 'Spatie\\ResponseCache\\ResponseCacheServiceProvider',
-    ),
     'aliases' => 
     array (
       'ResponseCache' => 'Spatie\\ResponseCache\\Facades\\ResponseCache',
+    ),
+    'providers' => 
+    array (
+      0 => 'Spatie\\ResponseCache\\ResponseCacheServiceProvider',
     ),
   ),
   'spatie/laravel-sitemap' => 
@@ -218,12 +218,12 @@
   ),
   'unisharp/laravel-filemanager' => 
   array (
+    'aliases' => 
+    array (
+    ),
     'providers' => 
     array (
       0 => 'UniSharp\\LaravelFilemanager\\LaravelFilemanagerServiceProvider',
-    ),
-    'aliases' => 
-    array (
     ),
   ),
   'vedmant/laravel-feed-reader' => 

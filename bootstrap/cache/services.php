@@ -58,6 +58,7 @@
     54 => 'App\\Providers\\RouteServiceProvider',
     55 => 'App\\Providers\\VideoCallServiceProvider',
     56 => 'Laravel\\Socialite\\SocialiteServiceProvider',
+    57 => 'App\\Providers\\AdSenseOAuthServiceProvider',
   ),
   'eager' => 
   array (
@@ -100,6 +101,7 @@
     36 => 'App\\Providers\\EventServiceProvider',
     37 => 'App\\Providers\\RouteServiceProvider',
     38 => 'App\\Providers\\VideoCallServiceProvider',
+    39 => 'App\\Providers\\AdSenseOAuthServiceProvider',
   ),
   'deferred' => 
   array (

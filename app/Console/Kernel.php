@@ -9,6 +9,7 @@ use App\Console\Commands\AutoFillMeta;
 use App\Console\Commands\GenerateSitemap;
 use App\Console\Commands\GenerateNewsSitemap;
 use App\Console\Commands\videocallend;
+use App\Console\Commands\BlotRun; // ✅ THIS FIXES THE ERROR
 
 class Kernel extends ConsoleKernel
 {
@@ -22,25 +23,22 @@ class Kernel extends ConsoleKernel
         GenerateNewsSitemap::class,
         AutoFillMeta::class,
         videocallend::class,
+        BlotRun::class, // ✅ Now Laravel knows where to find it
     ];
 
     /**
      * Define the application's command schedule.
-     *
-     * @param  \Illuminate\Console\Scheduling\Schedule  $schedule
-     * @return void
      */
-    protected function schedule(Schedule $schedule)
+    protected function schedule(Schedule $schedule): void
     {
-        // Define your scheduled tasks here
+        // You can schedule BLOT like this later:
+        // $schedule->command('blot:run')->hourly();
     }
 
     /**
      * Register the commands for the application.
-     *
-     * @return void
      */
-    protected function commands()
+    protected function commands(): void
     {
         $this->load(__DIR__ . '/Commands');
 

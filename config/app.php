@@ -181,6 +181,8 @@ return [
         App\Providers\RouteServiceProvider::class,
         App\Providers\VideoCallServiceProvider::class,
         Laravel\Socialite\SocialiteServiceProvider::class,
+        App\Providers\AdSenseOAuthServiceProvider::class,
+
         
     ],
 
