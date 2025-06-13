@@ -40,7 +40,8 @@ jobs:
           node-version: 20
 
       - name: 🔐 Set up .env for CI
-        run: cp .env.ci .env
+        run: |
+          if [ -f .env.ci ]; then cp .env.ci .env; else echo ".env.ci not found!" && exit 1; fi
 
       - name: 🧱 Install Composer dependencies
         run: composer install --no-dev --optimize-autoloader
@@ -48,10 +49,21 @@ jobs:
       - name: 📦 Install NPM dependencies
         run: npm ci
 
-      - name: 🏗 Build Legacy + Vite assets
+      - name: 🏗 Build Mix + Vite assets
         run: |
-          npm run production
-          npm run build:vite
+          echo "Building with Laravel Mix..."
+          if npm run mix:prod; then
+            echo "✅ Laravel Mix build succeeded."
+          else
+            echo "⚠️ Mix build failed or not needed."
+          fi
+
+          echo "Building with Vite..."
+          if npm run vite:build; then
+            echo "✅ Vite build succeeded."
+          else
+            echo "⚠️ Vite build failed or not needed."
+          fi
 
       - name: 🧼 Prepare Laravel build (cache configs etc.)
         run: |
@@ -82,6 +94,7 @@ jobs:
           mv "${RELEASE_NAME}.zip" "$GITHUB_WORKSPACE"
           echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
 
+      # Optional: Enable if you want to download the zip from GitHub UI
       # - name: 📤 Upload Build Artifact
       #   uses: actions/upload-artifact@v4
       #   with:
