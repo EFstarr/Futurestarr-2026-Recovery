@@ -37,41 +37,39 @@ jobs:
       - name: 🟢 Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 20
+          node-version: '20'
 
-      - name: 🔐 Set up .env for CI
+      - name: 🟢 Verify Node & NPM Installed
         run: |
-          if [ -f .env.ci ]; then cp .env.ci .env; else echo ".env.ci not found!" && exit 1; fi
+          node -v
+          npm -v
 
-      - name: 🧱 Install Composer dependencies
+      - name: 🔐 Generate .env from GitHub Secret
+    run: |
+    echo "${{ secrets.ENV_CI_FILE }}" > .env
+
+
+      - name: 🧱 Install Composer Dependencies
         run: composer install --no-dev --optimize-autoloader
 
-      - name: 📦 Install NPM dependencies
+      - name: 📦 Install NPM Dependencies
         run: npm ci
 
-      - name: 🏗 Build Mix + Vite assets
+      - name: 🏗 Build Assets (Mix + Vite)
         run: |
-          echo "Building with Laravel Mix..."
-          if npm run mix:prod; then
-            echo "✅ Laravel Mix build succeeded."
-          else
-            echo "⚠️ Mix build failed or not needed."
-          fi
+          echo "▶️ Running Laravel Mix..."
+          npm run mix:prod || echo "⚠️ Mix build skipped or failed."
 
-          echo "Building with Vite..."
-          if npm run vite:build; then
-            echo "✅ Vite build succeeded."
-          else
-            echo "⚠️ Vite build failed or not needed."
-          fi
+          echo "▶️ Running Vite..."
+          npm run build || echo "⚠️ Vite build skipped or failed."
 
-      - name: 🧼 Prepare Laravel build (cache configs etc.)
+      - name: 🧼 Prepare Laravel Build
         run: |
           php artisan config:clear
           php artisan config:cache
           php artisan view:cache
 
-      - name: 🗂 Structure build artifact
+      - name: 🗂 Structure Build Artifact
         run: |
           BUILD_DIR="/tmp/release"
           mkdir -p "$BUILD_DIR"
@@ -82,7 +80,7 @@ jobs:
             --exclude=tests \
             ./ "$BUILD_DIR"
 
-      - name: 🗜️ Zip the release
+      - name: 🗜️ Zip the Release
         id: set_output
         run: |
           BUILD_TIME=$(date +'%Y%m%d-%H%M%S')
@@ -94,7 +92,7 @@ jobs:
           mv "${RELEASE_NAME}.zip" "$GITHUB_WORKSPACE"
           echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
 
-      # Optional: Enable if you want to download the zip from GitHub UI
+      # Optional: Enable to upload artifacts directly to GitHub (not needed if using release)
       # - name: 📤 Upload Build Artifact
       #   uses: actions/upload-artifact@v4
       #   with:
