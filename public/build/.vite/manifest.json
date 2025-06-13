@@ -44,7 +44,7 @@
     "src": "resources/images/webp/welcome.webp"
   },
   "resources/js/Pages/AboutUs.vue": {
-    "file": "assets/AboutUs-CXtocS9p.js",
+    "file": "assets/AboutUs-uZJGPa93.js",
     "name": "AboutUs",
     "src": "resources/js/Pages/AboutUs.vue",
     "isDynamicEntry": true,
@@ -60,7 +60,7 @@
     ]
   },
   "resources/js/Pages/Auth/Register.vue": {
-    "file": "assets/Register-DIxBpIfk.js",
+    "file": "assets/Register-CSKTVqxp.js",
     "name": "Register",
     "src": "resources/js/Pages/Auth/Register.vue",
     "isDynamicEntry": true,
@@ -69,7 +69,7 @@
     ]
   },
   "resources/js/Pages/Home.vue": {
-    "file": "assets/Home-DyRUUsn4.js",
+    "file": "assets/Home-Bqnoyct8.js",
     "name": "Home",
     "src": "resources/js/Pages/Home.vue",
     "isDynamicEntry": true,
@@ -77,7 +77,7 @@
       "resources/js/app-v2.js"
     ],
     "css": [
-      "assets/Home-DcXtoeHj.css"
+      "assets/Home-__nnZjb8.css"
     ],
     "assets": [
       "assets/hero-bg-new-NRVTwZtX.webp",
@@ -99,7 +99,7 @@
     ]
   },
   "resources/js/app-v2.js": {
-    "file": "assets/app-v2-Dhv10w8q.js",
+    "file": "assets/app-v2-4wV8zpDT.js",
     "name": "app-v2",
     "src": "resources/js/app-v2.js",
     "isEntry": true,
@@ -109,7 +109,7 @@
       "resources/js/Pages/Home.vue"
     ],
     "css": [
-      "assets/app-v2-BX4MkjVY.css"
+      "assets/app-v2-DyjBF6mv.css"
     ],
     "assets": [
       "assets/google-play-cWqoqnng.webp"
