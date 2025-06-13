@@ -8,7 +8,8 @@
     "mix:dev": "mix",
     "mix:watch": "mix watch",
     "mix:hot": "mix watch --hot",
-    "prod": "mix --production"
+    "mix:prod": "mix --production",
+    "production": "npm run mix:prod"  
   },
   "devDependencies": {
     "@fullhuman/postcss-purgecss": "^7.0.2",
