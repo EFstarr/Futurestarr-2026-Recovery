@@ -27,6 +27,16 @@ jobs:
       - name: 📥 Checkout code
         uses: actions/checkout@v3
 
+      - name: 💣 Free Up Disk Space (System Cleanup)
+        run: |
+          echo "🧹 Removing unnecessary system files..."
+          sudo rm -rf /usr/share/dotnet \
+                      /usr/local/lib/android \
+                      /opt/ghc \
+                      /opt/hostedtoolcache \
+                      ~/.cache
+          echo "✅ Disk space cleared."
+
       - name: 🧰 Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -51,11 +61,13 @@ jobs:
           echo "${{ secrets.ENV_CI_FILE }}" > .env
           echo ".env generated from ENV_CI_FILE secret."
 
-      - name: 🧱 Install Composer Dependencies
+      - name: 📦 Install Composer Dependencies
         run: composer install --no-dev --optimize-autoloader
 
-      - name: 📦 Install NPM Dependencies
-        run: npm ci
+      - name: 📦 Install NPM Dependencies & Clear Cache
+        run: |
+          npm cache clean --force
+          npm ci
 
       - name: 🏗️ Build Frontend Assets (Mix + Vite)
         run: |
@@ -63,7 +75,7 @@ jobs:
           npm run mix:prod || echo "⚠️ Mix build skipped or failed."
 
           echo "▶️ Running Vite build..."
-          npm run build || echo "⚠️ Vite build skipped or failed."
+          npm run vite:build || echo "⚠️ Vite build skipped or failed."
 
       - name: 🧼 Prepare Laravel Build (Cache Configs)
         run: |
@@ -93,13 +105,6 @@ jobs:
           zip -r "${RELEASE_NAME}.zip" "$RELEASE_NAME"
           mv "${RELEASE_NAME}.zip" "$GITHUB_WORKSPACE"
           echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
-
-      # Optional: Uncomment to upload as GitHub artifact
-      # - name: 📤 Upload Build Artifact
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: ${{ steps.set_output.outputs.release_name }}
-      #     path: ${{ steps.set_output.outputs.release_name }}.zip
 
       - name: 📢 Create GitHub Release
         uses: softprops/action-gh-release@v1
