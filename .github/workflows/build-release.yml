@@ -45,9 +45,8 @@ jobs:
           npm -v
 
       - name: 🔐 Generate .env from GitHub Secret
-    run: |
-    echo "${{ secrets.ENV_CI_FILE }}" > .env
-
+        run: |
+          echo "${{ secrets.ENV_CI_FILE }}" > .env
 
       - name: 🧱 Install Composer Dependencies
         run: composer install --no-dev --optimize-autoloader
@@ -92,7 +91,6 @@ jobs:
           mv "${RELEASE_NAME}.zip" "$GITHUB_WORKSPACE"
           echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
 
-      # Optional: Enable to upload artifacts directly to GitHub (not needed if using release)
       # - name: 📤 Upload Build Artifact
       #   uses: actions/upload-artifact@v4
       #   with:
