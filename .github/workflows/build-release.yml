@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       env:
-        description: 'Environment (staging, production)'
+        description: 'Environment (staging or production)'
         required: true
         default: 'staging'
 
@@ -39,14 +39,17 @@ jobs:
         with:
           node-version: '20'
 
-      - name: 🟢 Verify Node & NPM Installed
+      - name: 🧪 Verify Node.js & NPM
         run: |
+          echo "Node version:"
           node -v
+          echo "NPM version:"
           npm -v
 
       - name: 🔐 Generate .env from GitHub Secret
         run: |
           echo "${{ secrets.ENV_CI_FILE }}" > .env
+          echo ".env generated from ENV_CI_FILE secret."
 
       - name: 🧱 Install Composer Dependencies
         run: composer install --no-dev --optimize-autoloader
@@ -54,15 +57,15 @@ jobs:
       - name: 📦 Install NPM Dependencies
         run: npm ci
 
-      - name: 🏗 Build Assets (Mix + Vite)
+      - name: 🏗️ Build Frontend Assets (Mix + Vite)
         run: |
-          echo "▶️ Running Laravel Mix..."
+          echo "▶️ Running Laravel Mix build..."
           npm run mix:prod || echo "⚠️ Mix build skipped or failed."
 
-          echo "▶️ Running Vite..."
+          echo "▶️ Running Vite build..."
           npm run build || echo "⚠️ Vite build skipped or failed."
 
-      - name: 🧼 Prepare Laravel Build
+      - name: 🧼 Prepare Laravel Build (Cache Configs)
         run: |
           php artisan config:clear
           php artisan config:cache
@@ -91,6 +94,7 @@ jobs:
           mv "${RELEASE_NAME}.zip" "$GITHUB_WORKSPACE"
           echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
 
+      # Optional: Uncomment to upload as GitHub artifact
       # - name: 📤 Upload Build Artifact
       #   uses: actions/upload-artifact@v4
       #   with:
