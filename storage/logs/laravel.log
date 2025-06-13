@@ -20861,3 +20861,5 @@ Stack trace:
 [2025-06-13 03:30:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
 [2025-06-13 10:30:05] ci.ERROR: 📛 Email failed: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'staging_futurestarr.users' doesn't exist (SQL: select * from `users` where `users`.`id` is null and `users`.`deleted_at` is null limit 1)  
 [2025-06-13 10:45:02] ci.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 10:45:05] ci.ERROR: 📛 Email failed: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'staging_futurestarr.users' doesn't exist (SQL: select * from `users` where `users`.`id` is null and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 11:00:01] ci.ERROR: ❌ Revenue API failed or unreachable.  
