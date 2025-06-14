@@ -21203,3 +21203,5 @@ Did you mean one of these?
 [2025-06-14 05:30:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
 [2025-06-14 05:30:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1049] Unknown database 'forge' (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
 [2025-06-14 05:45:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-14 05:45:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1049] Unknown database 'forge' (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-14 06:00:02] staging.ERROR: ❌ Revenue API failed or unreachable.  

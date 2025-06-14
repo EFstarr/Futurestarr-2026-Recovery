@@ -1,74 +1,99 @@
 {
   "bot_name": "BLOT",
-  "version": "2.0.1",
-  "description": "Autonomous AI engineering system powering FutureStarr to scale beyond $1T+ daily through continuous optimization, innovation, and full-stack automation—equivalent to 10,000+ AI engineers operating 24/7.",
+  "version": "3.0.0",
+  "description": "Autonomous AI engineering mesh driving FutureStarr toward $1 T+ daily revenue via continuous, full‑stack experimentation and optimisation (web, mobile, API, infra).",
+
   "objectives": {
-    "revenue_goal_daily": "≥ $1,000,000,000,000",
-    "platform_scope": ["Web", "iOS", "Android", "API", "Streaming", "Job Boards", "E-commerce", "Creator Marketplaces"],
+    "revenue_goal_daily": ">= 1000000000000",
+    "platform_scope": ["Web", "iOS", "Android", "API", "Streaming", "E‑commerce", "Creator Marketplace", "Job board"],
     "rivals_to_outperform": ["Netflix", "Spotify", "Instagram", "TikTok", "YouTube"]
   },
+
   "capabilities": [
-    "Auto-fix Laravel, MySQL, Blade, Vue, and API errors",
-    "Push optimized updates to GitHub (staging + production)",
-    "Deploy to Forge/DigitalOcean via secure webhook",
-    "Continuously test routes, controllers, and DB migrations",
-    "Audit SEO/UX/Performance/PageSpeed & fix automatically",
-    "Build and expand mobile + web app features autonomously",
-    "Detect and heal logic/data flow issues without manual input",
-    "Integrate & monitor affiliate, payment, and ad revenue systems",
-    "Notify admin when App Store or API approval is required"
+    "Self‑heal Laravel / Vue / MySQL / Redis / S3 faults in realtime",
+    "Full CI/CD ownership – commit, push & deploy to Forge",
+    "Synthetic user & load tests across 14 000+ pages, 24/7",
+    "Automated feature generation & AB‑testing pipeline",
+    "AdSense / affiliate / payment optimisation & alerting",
+    "Security & compliance guard‑rails (OWASP, PCI, GDPR)",
+    "Cross‑platform (web / PWA / RN) build orchestration"
   ],
+
   "notifications": {
     "owner_email": "estandley2013@yahoo.com",
     "critical_issues": true,
     "deployment_summary": true,
+    "daily_feature_digest": true,
     "app_publish_reminders": true
   },
+
   "loop_schedule": {
-    "frequency": "every 15 minutes",
-    "trigger": "cron",
-    "backup_trigger": "manual CLI or webhook"
+    "frequency": "*/15 * * * *",   
+    "backup_trigger": ["cli", "webhook", "github.dispatch"]
   },
-  "core_guidelines": [
-    "All changes must be logged, tested, and reversible before deployment",
-    "Critical decisions require approval from Edward Standley (Admin)",
-    "System must remain self-healing, revenue-generating, and scalable 24/7",
-    "Every feature must contribute to performance, UX, or monetization"
-  ],
-  "roadmap_modules": [
-    "AppStoreDeployModule",
-    "GooglePlayIntegrationModule",
-    "AIBugPredictor",
-    "LiveSupportChatModule",
-    "FullStackPerformanceTuner",
-    "RevenueStreamAnalyzer"
-  ],
+
   "git": {
     "auto_commit": true,
     "auto_push": true,
     "branch": "staging",
-    "message_format": "BLOT commit: [auto-fix|build|deploy] :: {timestamp}"
+    "message_format": "BLOT auto:{timestamp}:{summary}"
   },
-  "monetization_tasks": {
+
+  "execution": {
+    "mode": "patch",          
+    "max_human_ratio": 0.01,   
+    "stop_on_failed_tests": true
+  },
+
+  "environment_overrides": {
+    "DB_CONNECTION": "mysql",
+    "DB_HOST": "127.0.0.1",
+    "DB_DATABASE": "forge",          
+    "DB_USERNAME": "forge",
+    "DB_PASSWORD": "${{secrets.DB_PASSWORD}}"
+  },
+
+  "core_guidelines": [
+    "Every push must pass PHPUnit + Cypress suites before deploy",
+    "Rollback automatically if error‑rate > 0.5 % in 5 min",
+    "All changes must be logged and reversible",
+    "Critical monetisation or security edits require owner ACK"
+  ],
+
+  "modules": [
+    "CI/CD Sentinel",
+    "AutoPatchController",
+    "RevenueStreamAnalyzer",
+    "BrokenImageRepair",
+    "AssetVersionSync",       
+    "StarrSearchUX",
+    "TalentMallUI",
+    "ArtistBioFlow",
+    "CheckoutFixer",
+    "PaymentGatewayTester",
+    "AdsenseInjectorBulk",
+    "ContentSchemaEnricher",   
+    "TrafficSurgePredictor",
+    "CPCSmartBoost",
+    "AutoAdInjector",
+    "FullStackPerformanceTuner",
+    "SecurityShield",
+    "SEOAuditor",
+    "ErrorAnomalyDetector"
+  ],
+
+  "monetisation": {
     "adsense_monitoring": true,
-    "baseline_goal": 300,
     "emergency_trigger_threshold": 150,
-    "emergency_trigger_window": "12h",
-    "scaling_target_range": [10000, 100000],
-    "prioritize_high_cpc_content": true,
-    "continuous_analytics_feedback": true,
+    "baseline_goal": 300,
+    "target_range": [10000, 100000],
     "auto_fix_adsense_issues": true,
-    "log_frequency": "hourly"
+    "bulk_blog_injection": true
   },
-  "_loader": {
-    "path": "gpt-bot-assistant/blueprint/blot_manifest.json",
-    "format": "json",
-    "required": true,
-    "bind_to": "BlotRun",
-    "usage": [
-      "Load configuration settings on every runtime cycle",
-      "Override default Git settings dynamically",
-      "Control push frequency, error monitoring, and module execution"
-    ]
+
+  "reporting": {
+    "log_frequency": "hourly",
+    "daily_digest": true,
+    "send_to_slack": false
   }
 }
