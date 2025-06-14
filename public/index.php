@@ -1,12 +1,34 @@
 <?php
 
-
 /**
  * Laravel - A PHP Framework For Web Artisans
  *
  * @package  Laravel
  * @author   Taylor Otwell <taylor@laravel.com>
  */
+
+// Some hosting environments disable PHP's highlight_file function, which
+// Symfony's error renderer relies upon. Provide a basic fallback if the
+// native function is unavailable to avoid fatal errors during exception
+// rendering.
+if (!function_exists('highlight_file')) {
+    function highlight_file($filename, $return = false)
+    {
+        if (!is_readable($filename)) {
+            return false;
+        }
+
+        $content = file_get_contents($filename);
+        $highlighted = '<pre>' . htmlspecialchars($content, ENT_QUOTES, 'UTF-8') . '</pre>';
+
+        if ($return) {
+            return $highlighted;
+        }
+
+        echo $highlighted;
+        return true;
+    }
+}
 
 define('LARAVEL_START', microtime(true));
 
