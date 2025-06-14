@@ -1,12 +1,11 @@
-name: Build & Deploy Laravel (BLOT-aware)
+name: Build & Deploy Laravel (BLOT-aware v3)
 
-################################################################################
-# ──────── EVENT TRIGGERS ────────────────────────────────────────────────────── #
-################################################################################
+###############################################################################
+# EVENT TRIGGERS
+###############################################################################
 on:
   push:
-    branches:
-      - staging
+    branches: [staging]
   workflow_dispatch:
     inputs:
       env:
@@ -14,51 +13,62 @@ on:
         required: true
         default: "staging"
 
-################################################################################
-# ──────── GLOBAL RULES & PERMISSIONS ───────────────────────────────────────── #
-################################################################################
+###############################################################################
+# GLOBAL RULES / PERMISSIONS
+###############################################################################
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: write          # allow commit / release upload
-  actions:  write          # allow this flow to trigger others if needed
-  packages: write          # future proof for ghcr / npm pkg push
+  contents: write          # needed for release uploads
+  actions:  write
+  packages: write          # future container / npm-pkg pushes
 
-################################################################################
-# ──────── BUILD JOB ────────────────────────────────────────────────────────── #
-################################################################################
+###############################################################################
+# MAIN JOB
+###############################################################################
 jobs:
   build:
-    name: Build Laravel App
     runs-on: ubuntu-latest
+    name: Build Laravel App
 
     env:
-      # ---------------  Runtime flags  --------------- #
-      APP_ENV:           ${{ github.event.inputs.env || 'staging' }}
-      BLOT_GH_PAT:       ${{ secrets.BLOT_GH_PAT }}
-
-      # ---------------  Cache dirs   ------------------#
+      APP_ENV:     ${{ github.event.inputs.env || 'staging' }}
+      # PAT only used for **pushing back** later – not for checkout
+      BLOT_GH_PAT: ${{ secrets.BLOT_GH_PAT }}
       COMPOSER_CACHE_DIR: ~/.composer/cache
       NODE_CACHE_DIR:     ~/.npm
 
-    ############################################################################
-    # ──────── STEPS ────────────────────────────────────────────────────────── #
-    ############################################################################
     steps:
-    # 1 ░░ Check-out source with PAT so later pushes are authorised
+    # ─────────────────────────────────────────────────────────────────────────
+    # 1 ░░ Checkout with GitHub-provided token  (avoids 403)
+    # ─────────────────────────────────────────────────────────────────────────
     - name: 📥 Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v4          # v4 = latest
       with:
-        token: ${{ secrets.BLOT_GH_PAT }}
-        fetch-depth: 0
+        fetch-depth: 0                   # full history
+        #  **no custom token here**  → uses $GITHUB_TOKEN which always works
 
-    # 2 ░░ Free runner space (leave ≤6 GB free)
+    # ─────────────────────────────────────────────────────────────────────────
+    # 1-b ░░ Re-write remote URL so later pushes use PAT (if set)
+    # ─────────────────────────────────────────────────────────────────────────
+    - name: 🔑 Configure PAT for future git pushes
+      if: env.BLOT_GH_PAT != ''
+      run: |
+        git config --global user.email "blot@futurestarr.com"
+        git config --global user.name  "BLOT AI"
+        git remote set-url origin \
+          https://x-access-token:${BLOT_GH_PAT}@github.com/${{ github.repository }}.git
+        echo "✅ Remote updated to use PAT"
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # 2 ░░ Free runner disk
+    # ─────────────────────────────────────────────────────────────────────────
     - name: 💣 Free runner disk space
       run: |
-        sudo rm -rf /usr/share/dotnet  /usr/local/lib/android  /opt/ghc \
-                    /opt/hostedtoolcache  ~/.cache
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                    /opt/hostedtoolcache ~/.cache
         echo "✅ Runner trimmed"
 
     # 3 ░░ PHP tool-chain
@@ -82,49 +92,47 @@ jobs:
     - name: 🟢 Setup Node 20
       uses: actions/setup-node@v3
       with:
-        node-version: "20"
-        cache: "npm"
+        node-version: 20
+        cache: npm
 
-    # 6 ░░ Confirm Node/NPM versions (sanity)
+    # 6 ░░ Sanity print versions
     - name: 🧪 Verify Node & NPM
       run: |
         node -v
         npm  -v
 
-    # 7 ░░ Inject compiled .env from secret
-    - name: 🔐 Generate .env from secret
+    # 7 ░░ Generate .env from secret
+    - name: 🔐 Generate .env
       shell: bash
       run: |
         echo "${{ secrets.ENV_CI_FILE }}" > .env
         echo "✅ .env generated"
 
-    # 8 ░░ Install PHP deps (prod only)
+    # 8 ░░ Composer install
     - name: 📦 Composer install (no-dev)
       run: composer install --no-dev --prefer-dist --optimize-autoloader
 
-    # 9 ░░ Install Node deps (clean cache first)
+    # 9 ░░ NPM install
     - name: 📦 Install NPM dependencies
       run: |
         npm cache clean --force
         npm ci --prefer-offline --no-audit
 
-    # 10 ░░ Build assets (Mix → Vite)
-    - name: 🏗️ Build front-end (Mix & Vite)
+    # 10 ░░ Build assets (Mix + Vite fallback)
+    - name: 🏗️ Build front-end assets
       run: |
-        echo "▶️ Running Laravel Mix..."
-        npm run mix:prod   || echo "⚠️  Mix failed (ignored)"
-        echo "▶️ Running Vite..."
-        npm run build      || npm run vite:build || echo "⚠️  Vite build failed (ignored)"
+        npm run mix:prod   || echo "⚠️ Mix failed (ignored)"
+        npm run build      || npm run vite:build || echo "⚠️ Vite failed (ignored)"
 
     # 11 ░░ Optimise Laravel caches
-    - name: 🧼 Optimise Laravel config / routes / views
+    - name: 🧼 Optimise Laravel
       run: |
         php artisan config:clear
         php artisan config:cache
         php artisan route:cache
         php artisan view:cache
 
-    # 12 ░░ Package release artefact (skip heavy media)
+    # 12 ░░ Create release directory
     - name: 🗂 Structure release directory
       run: |
         mkdir -p release
@@ -135,17 +143,17 @@ jobs:
           --exclude=tests \
           ./  release
 
-    # 13 ░░ Zip release (auto-split > 1900 MB)
-    - name: 🗜️ Zip release
+    # 13 ░░ Zip (auto-split >1.9 GB)
+    - name: 🗜️ Compress release
       id: zippy
       run: |
-        RELEASE_STAMP=$(date +'%Y%m%d-%H%M%S')
-        ZIP_NAME="release-${RELEASE_STAMP}.zip"
+        TS=$(date +'%Y%m%d-%H%M%S')
+        ZIP="release-${TS}.zip"
         cd release/..
-        zip -r -q "$ZIP_NAME" release || zip -r -s 1900m "$ZIP_NAME" release
-        echo "zip_name=$ZIP_NAME" >> $GITHUB_OUTPUT
+        zip -r -q "$ZIP" release || zip -r -s 1900m "$ZIP" release
+        echo "zip_name=$ZIP" >> $GITHUB_OUTPUT
 
-    # 14 ░░ Upload artefact for posterity / manual download
+    # 14 ░░ Upload artefact
     - name: 📤 Upload artefact
       uses: actions/upload-artifact@v4
       with:
@@ -153,8 +161,8 @@ jobs:
         path: ${{ steps.zippy.outputs.zip_name }}
         retention-days: 14
 
-    # 15 ░░ Optional GitHub Release (guard for file-size)
-    - name: 📢 Create GitHub Release
+    # 15 ░░ Optional GH Release
+    - name: 📢 GitHub Release
       if: always()
       uses: softprops/action-gh-release@v1
       with:
@@ -166,16 +174,16 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       continue-on-error: true
 
-    # 16 ░░ Deploy via Forge webhook (staging only)
-    - name: 🚀 Trigger Forge deploy (staging)
+    # 16 ░░ Trigger Forge deploy (staging only)
+    - name: 🚀 Forge deploy
       if: env.APP_ENV == 'staging'
       run: |
         curl -X POST -H "Content-Type: application/json" \
              -d '{"deploy":true}' \
              "${{ secrets.FORGE_DEPLOY_WEBHOOK_URL }}"
 
-    # 17 ░░ Post-job housekeeping
-    - name: ✅ Post-build cleanup
+    # 17 ░░ Cleanup
+    - name: ✅ Post-job cleanup
       if: always()
       run: |
         du -sh $GITHUB_WORKSPACE || true
