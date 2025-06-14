@@ -21052,3 +21052,76 @@ Stack trace:
 #58 /home/forge/staging2.futurestarr.com/public/index.php(55): Illuminate\\Foundation\\Http\\Kernel->handle()
 #59 {main}
 "} 
+[2025-06-13 20:00:02] ci.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 20:15:01] ci.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 20:16:46] ci.ERROR: Command "db:show" is not defined.
+
+Did you mean one of these?
+    db
+    db:seed
+    db:wipe {"exception":"[object] (Symfony\\Component\\Console\\Exception\\CommandNotFoundException(code: 0): Command \"db:show\" is not defined.
+
+Did you mean one of these?
+    db
+    db:seed
+    db:wipe at /home/forge/staging2.futurestarr.com/vendor/symfony/console/Application.php:720)
+[stacktrace]
+#0 /home/forge/staging2.futurestarr.com/vendor/symfony/console/Application.php(259): Symfony\\Component\\Console\\Application->find()
+#1 /home/forge/staging2.futurestarr.com/vendor/symfony/console/Application.php(171): Symfony\\Component\\Console\\Application->doRun()
+#2 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Console/Application.php(94): Symfony\\Component\\Console\\Application->run()
+#3 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(129): Illuminate\\Console\\Application->run()
+#4 /home/forge/staging2.futurestarr.com/artisan(35): Illuminate\\Foundation\\Console\\Kernel->handle()
+#5 {main}
+"} 
+[2025-06-13 13:30:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 13:31:13] production.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 13:31:17] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 13:45:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 13:45:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 14:00:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 14:00:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 14:15:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 14:30:02] production.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 14:30:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 14:45:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 14:45:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 15:00:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 15:00:06] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 15:15:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 15:15:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 15:30:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 15:30:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 15:45:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 15:45:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 16:00:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 16:00:06] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 16:15:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 16:15:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 16:30:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 16:30:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 16:45:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 16:45:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 17:00:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 17:00:06] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 17:15:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 17:15:06] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 17:30:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 17:30:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 17:45:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 17:45:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 18:00:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 18:00:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 18:15:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 18:15:06] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 18:30:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 18:30:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 18:45:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 18:45:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 19:00:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 19:00:06] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 19:15:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 19:15:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 19:30:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 19:30:06] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 19:45:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 19:45:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
