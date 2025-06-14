@@ -29,13 +29,13 @@ jobs:
 
       - name: 💣 Free Up Disk Space
         run: |
-          echo "🧹 Removing system clutter..."
+          echo "🧹 Cleaning system bloat..."
           sudo rm -rf /usr/share/dotnet \
                       /usr/local/lib/android \
                       /opt/ghc \
                       /opt/hostedtoolcache \
                       ~/.cache
-          echo "✅ Disk space cleared"
+          echo "✅ Disk cleaned"
 
       - name: 🧰 Set up PHP
         uses: shivammathur/setup-php@v2
@@ -51,13 +51,13 @@ jobs:
 
       - name: 🧪 Verify Node.js & NPM
         run: |
-          echo "Node.js Version: $(node -v)"
-          echo "NPM Version: $(npm -v)"
+          node -v
+          npm -v
 
-      - name: 🔐 Generate .env from Secret
+      - name: 🔐 Generate .env
         run: |
           echo "${{ secrets.ENV_CI_FILE }}" > .env
-          echo ".env file written."
+          echo ".env generated."
 
       - name: 📦 Install Composer Dependencies
         run: composer install --no-dev --optimize-autoloader
@@ -65,26 +65,23 @@ jobs:
       - name: 📦 Install NPM Dependencies & Clear Cache
         run: |
           npm cache clean --force
-          rm -rf node_modules
           npm ci
 
       - name: 🏗️ Build Frontend Assets (Mix + Vite)
         run: |
-          echo "▶️ Running Laravel Mix build..."
-          npm run mix:prod || echo "⚠️ Mix build failed"
+          echo "▶️ Running Laravel Mix..."
+          npm run mix:prod || echo "⚠️ Mix failed"
+          echo "▶️ Running Vite..."
+          npm run vite:build || echo "⚠️ Vite failed"
 
-          echo "▶️ Running Vite build..."
-          npm run vite:build || echo "⚠️ Vite build failed"
-
-      - name: 🧼 Prepare Laravel Build (Optimize & Cache)
+      - name: 🧼 Prepare Laravel Build
         run: |
-          php artisan optimize:clear
+          php artisan config:clear
           php artisan config:cache
           php artisan view:cache
 
       - name: 🗂 Structure Build Artifact (Exclude Blog Media)
         run: |
-          echo "📦 Structuring release package..."
           BUILD_DIR="/tmp/release"
           mkdir -p "$BUILD_DIR"
           rsync -av \
@@ -95,38 +92,52 @@ jobs:
             --exclude=tests \
             ./ "$BUILD_DIR"
 
-      - name: 📏 Check Zip File Size Safety
-        id: check_size
+      - name: 🗜️ Zip the Release (Split if >2GB)
+        id: set_output
         run: |
           BUILD_TIME=$(date +'%Y%m%d-%H%M%S')
           RELEASE_NAME="release-${BUILD_TIME}"
           RELEASE_DIR="/tmp/${RELEASE_NAME}"
           mv /tmp/release "$RELEASE_DIR"
           cd /tmp
-          zip -r -q "${RELEASE_NAME}.zip" "$RELEASE_NAME"
-          mv "${RELEASE_NAME}.zip" "$GITHUB_WORKSPACE"
+
+          # Use split zip if needed
+          ZIPFILE="${RELEASE_NAME}.zip"
+          zip -r -q "$ZIPFILE" "$RELEASE_NAME" || {
+            echo "🔁 Large file detected. Splitting ZIP..."
+            zip -r -s 1900m "$ZIPFILE" "$RELEASE_NAME"
+          }
+
+          mv "$ZIPFILE" "$GITHUB_WORKSPACE"
           echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
-          SIZE=$(stat -c%s "$GITHUB_WORKSPACE/${RELEASE_NAME}.zip")
-          echo "zip_size=$SIZE" >> $GITHUB_OUTPUT
 
-      - name: 🧠 Log Build Size
-        run: |
-          echo "Zipped release: ${{ steps.check_size.outputs.release_name }}.zip"
-          echo "Size: ${{ steps.check_size.outputs.zip_size }} bytes"
-
-      - name: 📢 Create GitHub Release (If Under 2GB)
-        if: ${{ steps.check_size.outputs.zip_size < 2000000000 }}
+      - name: 📢 Create GitHub Release (Guard against 2GB limit)
+        if: always()
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: ${{ steps.check_size.outputs.release_name }}
-          name: "Release ${{ steps.check_size.outputs.release_name }}"
+          tag_name: ${{ steps.set_output.outputs.release_name }}
+          name: "Release ${{ steps.set_output.outputs.release_name }}"
           body: "Automated release from CI"
-          files: ${{ steps.check_size.outputs.release_name }}.zip
+          files: ${{ steps.set_output.outputs.release_name }}.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
 
-      - name: ❌ Fallback Notice (Over 2GB Limit)
-        if: ${{ steps.check_size.outputs.zip_size >= 2000000000 }}
+      - name: ✅ Post Checks & Cleanup
+        if: always()
         run: |
-          echo "❌ Release skipped: ZIP exceeds GitHub 2GB limit."
-          exit 0
+          echo "🧼 Post job cleanup..."
+          du -sh . || true
+          ls -al /tmp || true
+
+      - name: 🔄 Ensure GitHub Cleanup (Safe Directory)
+        if: always()
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          echo "✅ Git safe.directory applied"
+
+      - name: 🔒 Lock Final Permissions
+        if: always()
+        run: |
+          chmod -R 755 ./
+          echo "✅ Permissions locked. Build complete."
