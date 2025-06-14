@@ -21130,3 +21130,5 @@ Did you mean one of these?
 [2025-06-13 20:15:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
 [2025-06-13 20:15:06] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
 [2025-06-13 20:30:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-13 20:30:05] staging.ERROR: 📛 Email failed: SQLSTATE[HY000] [1045] Access denied for user 'staging_futurestarr'@'localhost' (using password: YES) (SQL: select * from `users` where `users`.`id` = 1 and `users`.`deleted_at` is null limit 1)  
+[2025-06-13 20:45:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
