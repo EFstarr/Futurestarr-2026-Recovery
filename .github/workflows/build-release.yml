@@ -27,16 +27,14 @@ jobs:
       - name: 📥 Checkout code
         uses: actions/checkout@v3
 
-      - name: 💣 Free Up Disk Space (System Cleanup)
+      - name: 💣 Free Up Disk Space
         run: |
-          echo "🧹 Cleaning GitHub runner storage..."
           sudo rm -rf /usr/share/dotnet \
                       /usr/local/lib/android \
                       /opt/ghc \
                       /opt/hostedtoolcache \
-                      ~/.cache \
-                      ~/.npm/_logs
-          echo "✅ Disk cleanup completed."
+                      ~/.cache
+          echo "✅ Disk cleaned"
 
       - name: 🧰 Set up PHP
         uses: shivammathur/setup-php@v2
@@ -50,41 +48,41 @@ jobs:
         with:
           node-version: '20'
 
-      - name: 🔐 Generate .env from GitHub Secret
+      - name: 🧪 Verify Node.js & NPM
+        run: |
+          node -v
+          npm -v
+
+      - name: 🔐 Generate .env
         run: |
           echo "${{ secrets.ENV_CI_FILE }}" > .env
-          echo ".env loaded into workspace."
 
       - name: 📦 Install Composer Dependencies
         run: composer install --no-dev --optimize-autoloader
 
-      - name: 📦 Install NPM Dependencies
+      - name: 📦 Install NPM Dependencies & Clear Cache
         run: |
           npm cache clean --force
-          rm -rf node_modules
           npm ci
 
-      - name: 🏗️ Build Frontend Assets (Vite + Mix)
+      - name: 🏗️ Build Frontend Assets (Mix + Vite)
         run: |
-          echo "▶️ Building Vite assets..."
-          npm run vite:build || echo "⚠️ Vite build skipped or failed."
+          npm run mix:prod || echo "⚠️ Mix failed"
+          npm run vite:build || echo "⚠️ Vite failed"
 
-          echo "▶️ Building Laravel Mix assets..."
-          npm run mix:prod || echo "⚠️ Mix build skipped or failed."
-
-      - name: ⚙️ Laravel Optimization & Cache
+      - name: 🧼 Prepare Laravel Build
         run: |
-          php artisan optimize:clear
+          php artisan config:clear
           php artisan config:cache
-          php artisan route:cache
           php artisan view:cache
 
-      - name: 🗂 Structure Build Artifact
+      - name: 🗂 Structure Build Artifact (Exclude Blog Media)
         run: |
           BUILD_DIR="/tmp/release"
           mkdir -p "$BUILD_DIR"
           rsync -av \
             --exclude=node_modules \
+            --exclude=public/blog-media \
             --exclude=.git \
             --exclude=.github \
             --exclude=tests \
@@ -98,21 +96,16 @@ jobs:
           RELEASE_DIR="/tmp/${RELEASE_NAME}"
           mv /tmp/release "$RELEASE_DIR"
           cd /tmp
-          zip -r "${RELEASE_NAME}.zip" "$RELEASE_NAME"
+          zip -r -q "${RELEASE_NAME}.zip" "$RELEASE_NAME"
           mv "${RELEASE_NAME}.zip" "$GITHUB_WORKSPACE"
           echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
-
-      - name: 🧹 Post-Build Cleanup
-        run: |
-          echo "🧽 Cleaning workspace after zip..."
-          rm -rf node_modules vendor ~/.npm ~/.cache
 
       - name: 📢 Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ steps.set_output.outputs.release_name }}
           name: "Release ${{ steps.set_output.outputs.release_name }}"
-          body: "✅ BLOT auto-deploy release from CI"
+          body: "Automated release from CI"
           files: ${{ steps.set_output.outputs.release_name }}.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
