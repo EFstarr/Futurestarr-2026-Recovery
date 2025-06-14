@@ -77,5 +77,7 @@ class Kernel extends HttpKernel
         'XSS' => \App\Http\Middleware\Mobile\XSS::class,
         'api-access' => \App\Http\Middleware\Mobile\JwtAuthToken::class,
         'activity' => \App\Http\Middleware\LastUserActivity::class,
+        'signature' => \App\Http\Middleware\VerifyRightBlogger::class,
+
     ];
 }

@@ -280,6 +280,13 @@ Route::group(['middleware' => ['jwt', 'XSS', 'activity'], 'prefix' => '/v1'], fu
     Route::post('/t-shirt/saveShippingAddress', 'Api\TShirtProductController@saveShippingAddress');
     Route::post('/t-shirt/saveBillingAddress', 'Api\TShirtProductController@saveBillingAddress');
     Route::post('/t-shirt-stripe','Api\TShirtProductController@stripe');  
+
+     /*********************************************************************
+     *          RightBlogger API
+     * ******************************************************************/
+    Route::post('/rightblogger/webhook', [\App\Http\Controllers\RightBloggerWebhookController::class, 'store'])
+      ->middleware('signature:webhook-rightblogger');
+
 });
 
 
