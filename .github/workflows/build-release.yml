@@ -1,18 +1,18 @@
 ################################################################################
-#  BUILD & DEPLOY LARAVEL – BLOT ENTERPRISE PIPELINE (v4.4-fix, 2025-06-15)
+#  BUILD & DEPLOY LARAVEL – BLOT ENTERPRISE PIPELINE (v4.5-stable, 2025-06-15)
 #  ============================================================================
 #  • On-push (staging) + manual dispatch (env selector)
 #  • Auto-purge runner bloat when disk > 10 GB
 #  • Robust three-try rsync to assemble release dir
 #  • Mix → Vite dual build, graceful skips
 #  • ZIP auto-split at 1.9 GB, skip GH-Release when zip > 2 GiB
-#  • Forge deploy **before** heavy artefact upload
+#  • **Forge webhook validation + safe skip**  ← NEW
 #  • Artefact upload wrapped in nick-fields/retry@v2
 #  • Concurrency queue (no auto-cancel) for long builds
 #  • Health-pings (START / FINISH) to external dashboard
 ################################################################################
 
-name: Build & Deploy Laravel (BLOT-aware v4.4-fix)
+name: Build & Deploy Laravel (BLOT-aware v4.5-stable)
 
 ###############################################################################
 # EVENT TRIGGERS
@@ -55,6 +55,9 @@ jobs:
       BLOT_GH_PAT:         ${{ secrets.BLOT_GH_PAT }}
       BLOT_HEALTH_WEBHOOK: ${{ secrets.BLOT_HEALTH_WEBHOOK }}
 
+      # Forge webhook (export even if blank so bash won’t choke)
+      FORGE_DEPLOY_WEBHOOK_URL: ${{ secrets.FORGE_DEPLOY_WEBHOOK_URL }}
+
       # Cache / path constants
       COMPOSER_CACHE_DIR:  ~/.composer/cache
       NODE_CACHE_DIR:      ~/.npm
@@ -66,6 +69,7 @@ jobs:
     # STEPS
     ###########################################################################
     steps:
+
     # -----------------------------------------------------------------------
     # 0 ░░ HEALTH PING — BUILD START
     # -----------------------------------------------------------------------
@@ -205,23 +209,42 @@ jobs:
         ZIP="release-${TS}.zip"
         zip -r -q "$ZIP" release || zip -r -s ${ZIP_MAX_MB}m "$ZIP" release
         sha256sum "$ZIP" > "${ZIP}.sha256"
-        echo "zip_name=$ZIP"      >> "$GITHUB_OUTPUT"
-        echo "sha_file=$ZIP.sha256" >> "$GITHUB_OUTPUT"
+        echo "zip_name=$ZIP"        >> "$GITHUB_OUTPUT"
+        echo "sha_file=$ZIP.sha256"  >> "$GITHUB_OUTPUT"
         echo "zip_size_mb=$(du -m "$ZIP" | cut -f1)" >> "$GITHUB_OUTPUT"
 
     # -----------------------------------------------------------------------
-    # 9 ░░ TRIGGER FORGE DEPLOY (STAGING)  *before* heavy uploads
+    # 9 ░░ VALIDATE FORGE WEBHOOK   ← NEW
     # -----------------------------------------------------------------------
-    - name: 🚀 Trigger Forge deploy (staging)
-      if: env.APP_ENV == 'staging'
+    - name: 🕵️ Validate Forge webhook secret
+      id: forge_check
       run: |
-        curl -s -X POST -H 'Content-Type: application/json' \
-             -d '{"deploy":true}' \
-             "${{ secrets.FORGE_DEPLOY_WEBHOOK_URL }}" || exit 3
-        echo "Forge deploy webhook sent"
+        if [ -z "$FORGE_DEPLOY_WEBHOOK_URL" ]; then
+          echo "🛑 FORGE_DEPLOY_WEBHOOK_URL is not set – skipping deploy."
+          echo "forge_skip=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "✅ Forge webhook found"
+        fi
 
     # -----------------------------------------------------------------------
-    # 10 ░░ UPLOAD ARTEFACTS (RETRY-WRAPPED)
+    # 10 ░░ TRIGGER FORGE DEPLOY (STAGING)
+    # -----------------------------------------------------------------------
+    - name: 🚀 Trigger Forge deploy (staging)
+      if: env.APP_ENV == 'staging' && steps.forge_check.outputs.forge_skip != 'true'
+      run: |
+        set -e
+        resp=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+          -H 'Content-Type: application/json' \
+          -d '{"deploy":true}' \
+          "$FORGE_DEPLOY_WEBHOOK_URL")
+        if [ "$resp" != "200" ] && [ "$resp" != "204" ]; then
+          echo "🛑 Forge responded with HTTP $resp"
+          exit 22            # let CI fail clearly if Forge rejects
+        fi
+        echo "Forge deploy accepted (HTTP $resp)"
+
+    # -----------------------------------------------------------------------
+    # 11 ░░ UPLOAD ARTEFACTS (RETRY-WRAPPED)
     # -----------------------------------------------------------------------
     - name: 📤 Upload artefact + checksum (retry×3)
       uses: nick-fields/retry@v2
@@ -237,7 +260,7 @@ jobs:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     # -----------------------------------------------------------------------
-    # 11 ░░ OPTIONAL GH RELEASE  — SKIP IF ZIP > 2 GiB
+    # 12 ░░ OPTIONAL GH RELEASE  — SKIP IF ZIP > 2 GiB
     # -----------------------------------------------------------------------
     - name: 🏷️ Create GitHub Release (<= 2 GiB)
       if: github.ref == 'refs/heads/staging' && steps.zip.outputs.zip_size_mb && ( fromJSON(steps.zip.outputs.zip_size_mb) < 2048 )
@@ -254,7 +277,7 @@ jobs:
       continue-on-error: true          # never fail build if Release errs
 
     # -----------------------------------------------------------------------
-    # 12 ░░ POST-JOB CLEANUP
+    # 13 ░░ POST-JOB CLEANUP
     # -----------------------------------------------------------------------
     - name: 🧹 Post-job cleanup
       if: always()
@@ -267,7 +290,7 @@ jobs:
         echo "🏁 Build workflow complete – final status: ${{ job.status }}"
 
     # -----------------------------------------------------------------------
-    # 13 ░░ HEALTH PING — BUILD FINISH
+    # 14 ░░ HEALTH PING — BUILD FINISH
     # -----------------------------------------------------------------------
     - name: 📡 Health ping — FINISH
       if: env.BLOT_HEALTH_WEBHOOK != ''
