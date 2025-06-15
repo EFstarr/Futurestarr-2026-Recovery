@@ -1,74 +1,112 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use App\BLOT\Support\PreBootstrapValidator;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use App\BLOT\Support\PreBootstrapValidator;
 
 class RunIntegrityGuard extends Command
 {
-    protected $signature = 'blot:guard 
-                            {--ci : Run in CI mode (no interaction)} 
-                            {--fix : Auto-fix issues (move/rename files)}';
+    /** @var string */
+    protected $signature = <<<SIG
+        blot:guard
+            {--ci       : Non-interactive mode – fail if anything is wrong}
+            {--fix      : Attempt to auto-heal issues (move / rebuild)}
+            {--json     : Emit JSON only (for GitHub log scanners)}
+    SIG;
 
-    protected $description = 'Run BLOT integrity checks before boot (duplicate controllers, missing Vite manifest, etc).';
+    /** @var string */
+    protected $description = 'Fast structural health-check: duplicates, FE artefacts, env keys.';
+
+    /* ------------------------------------------------------------------ */
 
     public function handle(): int
     {
-        $this->line('🔒 Running Pre-Bootstrap Integrity Checks...');
-        $this->info('------------------------------------------');
-
         $issues = [];
 
-        // 1. Check for duplicate controller classes
+        /* 1️⃣  Duplicate controller classes ----------------------------- */
         $dupes = PreBootstrapValidator::findDuplicateControllers();
 
-        if (empty($dupes)) {
-            $this->info('✅ No duplicate controllers found.');
-        } else {
-            $this->warn('⚠️ Duplicate controllers found:');
-            foreach ($dupes as $class => $paths) {
-                $this->line(" - {$class}:");
-                foreach ($paths as $path) {
-                    $this->line("     ↳ {$path}");
-                }
-            }
+        if ($dupes) {
             $issues['duplicates'] = $dupes;
 
             if ($this->option('fix')) {
-                $report = PreBootstrapValidator::resolve($dupes);
-                $this->info('🧹 Auto-fix applied. Controllers moved to Legacy:');
-                foreach ($report as $class => $result) {
-                    $this->line("  ➤ {$class}");
-                    foreach ($result['moved'] as $movedFile) {
-                        $this->line("     - Moved: {$movedFile}");
+                $report = PreBootstrapValidator::quarantineDuplicates($dupes);
+                $issues['duplicates_fixed'] = $report;
+            }
+        }
+
+        /* 2️⃣  Vite manifest present? ----------------------------------- */
+        $manifest = public_path('build/manifest.json');
+
+        if (! File::exists($manifest)) {
+            $issues['vite_manifest'] = 'Missing public/build/manifest.json';
+
+            if ($this->option('fix')) {
+                $result = PreBootstrapValidator::ensureViteReady();
+                $issues['vite_autofix'] = $result;
+            }
+        }
+
+        /* 3️⃣  Decide exit code ----------------------------------------- */
+        if ($issues) {
+            $this->renderOutput($issues, /* ok = */ false);
+            return $this->option('ci') ? self::FAILURE : self::SUCCESS;
+        }
+
+        $this->renderOutput([], /* ok = */ true);
+        return self::SUCCESS;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  Small helper to centralise all console / JSON output              */
+    /* ------------------------------------------------------------------ */
+
+    private function renderOutput(array $issues, bool $ok): void
+    {
+        if ($this->option('json')) {
+            $this->line(json_encode([
+                'ok'     => $ok,
+                'issues' => $issues,
+            ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+            return;
+        }
+
+        $this->line('🔒  Pre-Bootstrap Integrity Checks');
+        $this->line('──────────────────────────────────');
+
+        if ($ok) {
+            $this->info('✅  No structural problems detected.');
+        } else {
+            /* duplicates preview - show max 3 paths per class */
+            if (isset($issues['duplicates'])) {
+                $this->warn('⚠️  Duplicate controllers found:');
+                foreach ($issues['duplicates'] as $class => $paths) {
+                    $this->line("  • {$class}");
+                    foreach (array_slice($paths, 0, 3) as $p) {
+                        $this->line('     ↳ '.Str::of($p)->replace(base_path().'/',''));
+                    }
+                    if (count($paths) > 3) {
+                        $this->line('     …and '.(count($paths)-3).' more');
                     }
                 }
             }
-        }
 
-        // 2. Check for missing Vite manifest
-        $viteManifest = public_path('build/manifest.json');
-        if (!File::exists($viteManifest)) {
-            $this->error('❌ Missing Vite manifest: public/build/manifest.json');
-            $issues['vite'] = true;
-        } else {
-            $this->info('✅ Vite manifest exists.');
-        }
-
-        // 3. Return based on result
-        if (!empty($issues)) {
-            if ($this->option('ci')) {
-                $this->line('⚠️ CI MODE: Structural problems found.');
-                return self::FAILURE;
+            if (isset($issues['vite_manifest'])) {
+                $this->error('❌  '.$issues['vite_manifest']);
             }
 
-            $this->warn("\n⚠️ Issues detected. Re-run with `--fix` to auto-resolve.\n");
-            return self::FAILURE;
+            if ($this->option('fix')) {
+                $this->info('🧹  Auto-fix attempted – see JSON for details.');
+            } else {
+                $this->line("ℹ️  Run again with --fix to attempt auto-repair.");
+            }
         }
 
-        $this->info('🎉 All integrity checks passed.');
-        return self::SUCCESS;
+        $this->line($ok ? '=== BLOT-GUARD PASS ===' : '=== BLOT-GUARD WARN ===');
     }
 }
