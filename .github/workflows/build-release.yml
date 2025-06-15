@@ -1,7 +1,12 @@
 ################################################################################
-#  B U I L D  &  D E P L O Y   L A R A V E L   ( B L O T – E N T E R P R I S E )
+#  BUILD & DEPLOY LARAVEL  –  BLOT ENTERPRISE PIPELINE  (v4.2, lint-clean)
+#  ============================================================================
+#  ▸ Supports staging + production via workflow_dispatch
+#  ▸ Disk-self-purge >10 GB, retry-safe rsync, SHA-256 artefact
+#  ▸ PAT used only for outbound pushes, never for checkout
 ################################################################################
-name: Build & Deploy Laravel (BLOT-aware v4.1)
+
+name: Build & Deploy Laravel (BLOT-aware v4.2)
 
 ###############################################################################
 # EVENT TRIGGERS
@@ -12,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       env:
-        description: "Environment (staging | production)"
+        description: "Environment target (staging | production)"
         required: true
         default: "staging"
 
@@ -24,7 +29,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: write   # release uploads / PAT pushes
   actions:  write
   packages: write
   checks:   write
@@ -34,42 +39,50 @@ permissions:
 ###############################################################################
 jobs:
   build:
-    runs-on: ubuntu-latest
     name: Build Laravel App
+    runs-on: ubuntu-latest
 
     env:
+      # ---------------------------------------------------------------------
+      # Workflow-wide env
+      # ---------------------------------------------------------------------
       APP_ENV:       ${{ github.event.inputs.env || 'staging' }}
       BLOT_GH_PAT:   ${{ secrets.BLOT_GH_PAT }}
       COMPOSER_CACHE_DIR: ~/.composer/cache
       NODE_CACHE_DIR:     ~/.npm
       RELEASE_DIR:   ${{ github.workspace }}/release
-      ZIP_MAX_MB:    1900
-      RETRY_MAX:     3
+      ZIP_MAX_MB:    1900          # 1.9 GB hard limit on hosted runner artefacts
+      RETRY_MAX:     3             # rsync retries
 
     steps:
-    # ------------------------------------------------------------------------
-    # 0 ░░ Runner prep – purge caches if disk > 10 GB
-    # ------------------------------------------------------------------------
+    #########################################################################
+    # 0 ░░ Runner prep – auto-purge caches if disk > 10 GB
+    #########################################################################
     - name: 📊 Runner disk – pre-check
       id: disk_pre
       run: |
         used=$(df --output=used -m / | tail -n1)
-        echo "disk_used_mb=$used" >> $GITHUB_OUTPUT
-        echo "Used MB: $used"
+        echo "disk_used_mb=$used" >> "$GITHUB_OUTPUT"
+        echo "Disk used (MB): $used"
 
     - name: 💣 Auto-purge caches (>10 GB)
       if: ${{ steps.disk_pre.outputs.disk_used_mb > 10240 }}
       run: |
-        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-                     /opt/hostedtoolcache ~/.cache
-        echo "✅ Toolcaches purged"
+        echo "⚠️  Freeing runner space …"
+        sudo rm -rf /usr/share/dotnet \
+                    /usr/local/lib/android \
+                    /opt/ghc \
+                    /opt/hostedtoolcache \
+                    ~/.cache
+        echo "✅  Toolcaches purged"
 
-    # ------------------------------------------------------------------------
-    # 1 ░░ Checkout & PAT re-write
-    # ------------------------------------------------------------------------
+    #########################################################################
+    # 1 ░░ Checkout & PAT configuration
+    #########################################################################
     - name: 📥 Checkout repository
       uses: actions/checkout@v4
-      with: { fetch-depth: 0 }
+      with:
+        fetch-depth: 0
 
     - name: 🔑 Configure PAT for outbound pushes
       if: env.BLOT_GH_PAT != ''
@@ -78,10 +91,11 @@ jobs:
         git config --global user.name  "BLOT AI"
         git remote set-url origin \
           "https://x-access-token:${BLOT_GH_PAT}@github.com/${{ github.repository }}.git"
+        echo "✅  Remote rewritten with PAT authentication"
 
-    # ------------------------------------------------------------------------
-    # 2 ░░ Language toolchains
-    # ------------------------------------------------------------------------
+    #########################################################################
+    # 2 ░░ Language toolchains (PHP / Node)
+    #########################################################################
     - name: 🧰 Setup PHP 8.2
       uses: shivammathur/setup-php@v2
       with:
@@ -90,28 +104,33 @@ jobs:
         tools: composer:v2
         ini-values: date.timezone=UTC
 
-    - name: 💾 Cache composer deps
+    - name: 💾 Cache composer dependencies
       uses: actions/cache@v4
       with:
         path: ~/.composer/cache/files
         key: composer-${{ hashFiles('**/composer.lock') }}
-        restore-keys: composer-
+        restore-keys: |
+          composer-
 
     - name: 🟢 Setup Node 20.x
       uses: actions/setup-node@v3
-      with: { node-version: 20, cache: npm }
+      with:
+        node-version: 20
+        cache: npm
 
-    - name: 🧪 Print versions
+    - name: 🧪 Print tool versions
       run: |
         php -v
-        node -v && npm -v
+        node -v
+        npm  -v
 
-    # ------------------------------------------------------------------------
-    # 3 ░░ Env & dependencies
-    # ------------------------------------------------------------------------
+    #########################################################################
+    # 3 ░░ Environment & PHP/Node dependencies
+    #########################################################################
     - name: 🔐 Create .env from secret
       run: |
         echo "${{ secrets.ENV_CI_FILE }}" > .env
+        echo ".env written to workspace"
 
     - name: 📦 Composer install (prod)
       run: composer install --no-dev --prefer-dist --optimize-autoloader
@@ -119,31 +138,33 @@ jobs:
     - name: 📦 NPM install
       run: npm ci --prefer-offline --no-audit
 
-    # ------------------------------------------------------------------------
-    # 4 ░░ Asset build (Mix → Vite fallback)
-    # ------------------------------------------------------------------------
+    #########################################################################
+    # 4 ░░ Front-end asset build  (Mix ➜ Vite fallback)
+    #########################################################################
     - name: 🏗️ Build front-end
       run: |
-        npm run mix:prod   || echo 'Mix skipped'
-        npm run build      || npm run vite:build || echo 'Vite skipped'
+        npm run mix:prod   || echo 'ℹ️  Mix skipped'
+        npm run build      || npm run vite:build || echo 'ℹ️  Vite skipped'
 
-    # ------------------------------------------------------------------------
-    # 5 ░░ Laravel caches
-    # ------------------------------------------------------------------------
-    - name: 🧼 Optimise Laravel
+    #########################################################################
+    # 5 ░░ Laravel optimisation
+    #########################################################################
+    - name: 🧼 Optimise Laravel caches
       run: |
         php artisan optimize:clear
         php artisan config:cache
         php artisan route:cache
         php artisan view:cache
 
-    # ------------------------------------------------------------------------
-    # 6 ░░ Structure release dir (retry-safe)
-    # ------------------------------------------------------------------------
-    - name: 🗂 Structure release directory
+    #########################################################################
+    # 6 ░░ Structure release directory (retry-safe rsync)
+    #########################################################################
+    - name: 🗂 Prepare release directory
       run: |
         set -e
-        rm -rf \"$RELEASE_DIR\" && mkdir -p \"$RELEASE_DIR\"
+        rm -rf "$RELEASE_DIR"
+        mkdir -p "$RELEASE_DIR"
+
         n=0
         until [ $n -ge $RETRY_MAX ]; do
           rsync -a --no-i-r \
@@ -151,26 +172,31 @@ jobs:
             --exclude=public/blog-media \
             --exclude=.git --exclude=.github \
             --exclude=tests \
-            ./ \"$RELEASE_DIR\" && break
-          n=$((n+1))
-          echo \"🛑 rsync failed – retry $n/$RETRY_MAX\" && sleep 3
+            ./ "$RELEASE_DIR" && break
+          n=$((n + 1))
+          echo "🛑  rsync failed – retry $n/$RETRY_MAX"
+          sleep 3
         done
 
-    # ------------------------------------------------------------------------
-    # 7 ░░ Zip & checksum
-    # ------------------------------------------------------------------------
-    - name: 🗜️ Compress release → zip
+    #########################################################################
+    # 7 ░░ Zip & SHA-256 checksum
+    #########################################################################
+    - name: 🗜️ Compress release ➜ zip
       id: zip_it
       run: |
-        cd \"$RELEASE_DIR/..\"; TS=$(date +'%Y%m%d-%H%M%S'); ZIP=\"release-${TS}.zip\"
-        zip -r -q \"$ZIP\" release || zip -r -s ${ZIP_MAX_MB}m \"$ZIP\" release
-        sha256sum \"$ZIP\" > \"$ZIP.sha256\"
-        echo \"zip_name=$ZIP\"   >> $GITHUB_OUTPUT
-        echo \"sha_file=$ZIP.sha256\" >> $GITHUB_OUTPUT
+        cd "${RELEASE_DIR}/.."
+        TS=$(date +'%Y%m%d-%H%M%S')
+        ZIP="release-${TS}.zip"
 
-    # ------------------------------------------------------------------------
+        zip -r -q "$ZIP" release || zip -r -s ${ZIP_MAX_MB}m "$ZIP" release
+        sha256sum "$ZIP" > "${ZIP}.sha256"
+
+        echo "zip_name=$ZIP"      >> "$GITHUB_OUTPUT"
+        echo "sha_file=$ZIP.sha256" >> "$GITHUB_OUTPUT"
+
+    #########################################################################
     # 8 ░░ Upload artefact
-    # ------------------------------------------------------------------------
+    #########################################################################
     - name: 📤 Upload artefact + checksum
       uses: actions/upload-artifact@v4
       with:
@@ -180,44 +206,45 @@ jobs:
           ${{ steps.zip_it.outputs.sha_file }}
         retention-days: 14
 
-    # ------------------------------------------------------------------------
-    # 9 ░░ GitHub release (staging only)
-    # ------------------------------------------------------------------------
-    - name: 📢 GitHub Release
+    #########################################################################
+    # 9 ░░ GitHub Release (only on staging branch)
+    #########################################################################
+    - name: 📢 Create GitHub Release
       if: github.ref == 'refs/heads/staging'
       uses: softprops/action-gh-release@v1
       with:
         tag_name: ${{ steps.zip_it.outputs.zip_name }}
-        name: \"Release – ${{ github.run_number }} • ${{ steps.zip_it.outputs.zip_name }}\"
+        name: "Release – ${{ github.run_number }} • ${{ steps.zip_it.outputs.zip_name }}"
         body: |
-          Automated release by BLOT CI.  
-          SHA-256 checksum attached.
+          Automated release by **BLOT CI**  
+          SHA-256 checksum file included.
         files: ${{ steps.zip_it.outputs.zip_name }}
-      env: { GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} }
-      continue-on-error: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      continue-on-error: true      # never fail build on Release
 
-    # ------------------------------------------------------------------------
-    # 10 ░░ Forge deploy
-    # ------------------------------------------------------------------------
+    #########################################################################
+    # 10 ░░ Trigger Forge deploy (staging only)
+    #########################################################################
     - name: 🚀 Trigger Forge deploy
       if: env.APP_ENV == 'staging'
       run: |
         curl -s -X POST -H 'Content-Type: application/json' \
-             -d '{\"deploy\":true}' \
-             \"${{ secrets.FORGE_DEPLOY_WEBHOOK_URL }}\" \
-             && echo 'Forge deploy webhook sent.'
+             -d '{"deploy":true}' \
+             "${{ secrets.FORGE_DEPLOY_WEBHOOK_URL }}"
+        echo "Forge deploy webhook sent"
 
-    # ------------------------------------------------------------------------
-    # 11 ░░ Post-job cleanup (safe)
-    # ------------------------------------------------------------------------
+    #########################################################################
+    # 11 ░░ Post-job cleanup  (path-safe)
+    #########################################################################
     - name: ✅ Post-job cleanup
       if: always()
       run: |
-        if [ -d \"$GITHUB_WORKSPACE\" ]; then
-          du -sh \"$GITHUB_WORKSPACE\" || true
-          git config --global --add safe.directory \"$GITHUB_WORKSPACE\"
-          chmod -R 755 \"$GITHUB_WORKSPACE\"
+        if [ -d "$GITHUB_WORKSPACE" ]; then
+          du -sh "$GITHUB_WORKSPACE" || true
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          chmod -R 755 "$GITHUB_WORKSPACE"
         else
-          echo '🧼 Workspace already deleted – skipping chmod.'
+          echo "🧼 Workspace removed – chmod skipped"
         fi
-        echo '🏁 Build workflow complete'
+        echo "🏁 Build workflow complete"
