@@ -1,16 +1,16 @@
 {
   "private": true,
   "scripts": {
-    "start": "node index.js",
     "dev": "vite",
-    "vite:build": "vite build",
-    "vite:watch": "vite build --watch",
+    "build": "vite build",
+    "watch": "vite build --watch",
     "mix:dev": "mix",
     "mix:watch": "mix watch",
     "mix:hot": "mix watch --hot",
     "mix:prod": "mix --production",
     "prod": "npm run mix:prod",
-    "production": "npm run prod"
+    "production": "npm run prod",
+    "start": "node index.js"
   },
   "devDependencies": {
     "@fullhuman/postcss-purgecss": "^7.0.2",

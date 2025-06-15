@@ -1,18 +1,2 @@
 <?php
-
-namespace App\Http\Controllers;
-
-use Illuminate\Http\Request;
-use App\Models\Metatags;
-use Auth;
-
-
-class AboutusController extends Controller
-{
-    public function index() {
-
-            $authCheck = Auth::check();
-            $metaTags =  Metatags::where('page_title','=','about-us')->first();
-        	return view('frontend.about-us.index', compact('authCheck' ,'metaTags'));
-    }
-}
+// Moved by BLOT → /home/forge/staging2.futurestarr.com/app/Http/Controllers/Legacy/20250615_110105_20250615_105323_AboutusController.php
