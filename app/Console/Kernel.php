@@ -6,66 +6,68 @@ namespace App\Console;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
-// ────────────────────────────────────────────────────────────────
-// BLOT / custom Artisan commands
-//   – add new ones here; they’ll auto-register at boot
-// ────────────────────────────────────────────────────────────────
+// ─────  Custom Artisan Commands  ─────────────────────────────────────────
 use App\Console\Commands\AutoFillMeta;
 use App\Console\Commands\GenerateSitemap;
 use App\Console\Commands\GenerateNewsSitemap;
+use App\Console\Commands\PruneLegacyChains;
 use App\Console\Commands\VideoCallEnd;
 use App\Console\Commands\BlotRun;
-use App\Console\Commands\RunIntegrityGuard;    // 🆕 Integrity pre-flight
+use App\Console\Commands\RunIntegrityGuard;
 
 class Kernel extends ConsoleKernel
 {
     /**
      * Explicitly-registered Artisan commands.
-     * Any new command simply needs a `use …` + entry here.
+     *
+     * @var array<class-string>
      */
     protected $commands = [
+        // 🏗 House-keeping / integrity
+        RunIntegrityGuard::class,
+        PruneLegacyChains::class,
+
+        // 🗺 SEO utilities
         GenerateSitemap::class,
         GenerateNewsSitemap::class,
         AutoFillMeta::class,
+
+        // 🎥 Realtime / meetings
         VideoCallEnd::class,
+
+        // 🤖 Full autonomous BLOT cycle
         BlotRun::class,
-        RunIntegrityGuard::class,        // 🆕 catches dup-controllers / vite-manifest etc.
     ];
 
     /**
      * Define the application’s command schedule.
-     *
-     * ‣  Every hour we run the integrity guard in “CI” mode
-     *    (raises Slack/email but never downs the site).
-     * ‣  The full BLOT cycle can also be scheduled here
-     *    once you’re confident it’s fully autonomous.
      */
     protected function schedule(Schedule $schedule): void
     {
-        // Lightweight health-check
+        // Hourly structural sanity-check (non-blocking)
         $schedule->command('blot:guard --ci')
                  ->hourly()
                  ->withoutOverlapping()
                  ->onOneServer();
 
-        // Example: full autonomous stack every night at 02:15
+        // Weekly clean-up of deep Legacy/ controller chains
+        $schedule->command('blot:prune:legacy --depth=3')
+                 ->weeklyOn(0, '03:00')      // 0 = Sunday
+                 ->withoutOverlapping()
+                 ->onOneServer();
+
+        // Nightly full optimisation run (uncomment when ready)
         // $schedule->command('blot:run --quiet')
         //          ->dailyAt('02:15')
-        //          ->runInBackground()
         //          ->onOneServer();
     }
 
     /**
-     * Register (and bulk-load) commands for the application.
-     * The `load()` call auto-discovers any new classes you drop
-     * under `app/Console/Commands/*` – no manual edit needed.
+     * Auto-discover & register console commands.
      */
     protected function commands(): void
     {
-        // Auto-discover everything in the Commands folder
-        $this->load(__DIR__ . '/Commands');
-
-        // Console-specific routes
+        $this->load(__DIR__.'/Commands');
         require base_path('routes/console.php');
     }
 }

@@ -21578,3 +21578,20 @@ Did you mean one of these?
 [2025-06-15 11:15:02] production.ERROR: ❌ Revenue API failed or unreachable.  
 [2025-06-15 11:30:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
 [2025-06-15 11:45:02] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-15 11:46:15] production.ERROR: There are no commands defined in the "blot:legacy" namespace.
+
+Did you mean this?
+    blot {"exception":"[object] (Symfony\\Component\\Console\\Exception\\NamespaceNotFoundException(code: 0): There are no commands defined in the \"blot:legacy\" namespace.
+
+Did you mean this?
+    blot at /home/forge/staging2.futurestarr.com/vendor/symfony/console/Application.php:650)
+[stacktrace]
+#0 /home/forge/staging2.futurestarr.com/vendor/symfony/console/Application.php(701): Symfony\\Component\\Console\\Application->findNamespace()
+#1 /home/forge/staging2.futurestarr.com/vendor/symfony/console/Application.php(259): Symfony\\Component\\Console\\Application->find()
+#2 /home/forge/staging2.futurestarr.com/vendor/symfony/console/Application.php(171): Symfony\\Component\\Console\\Application->doRun()
+#3 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Console/Application.php(94): Symfony\\Component\\Console\\Application->run()
+#4 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(129): Illuminate\\Console\\Application->run()
+#5 /home/forge/staging2.futurestarr.com/artisan(35): Illuminate\\Foundation\\Console\\Kernel->handle()
+#6 {main}
+"} 
+[2025-06-15 11:57:09] production.ERROR: ❌ Revenue API failed or unreachable.  
