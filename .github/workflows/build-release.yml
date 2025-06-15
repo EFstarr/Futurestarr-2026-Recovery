@@ -1,294 +1,193 @@
 ################################################################################
-#  BUILD & DEPLOY LARAVEL – BLOT ENTERPRISE PIPELINE (v5.0 “iron-shield”)
+#  BUILD & DEPLOY LARAVEL – BLOT ENTERPRISE PIPELINE (v5.0-iron-shield)
 #  ============================================================================
-#  ─── KEY CAPABILITIES ───────────────────────────────────────────────────────
-#  • Safe on-push (staging)  +  manual dispatch (env selector)
-#  • Auto-purge runner bloat > 10 GB (keeps disk well < 14 GB GitHub limit)
-#  • Triple-retry rsync to assemble   release/   without broken-pipe headaches
-#  • Mix → Vite dual build  ➜ graceful skip logging (never hard-fails build)
-#  • ZIP auto-split to 1 . 9 GB chunks  +  GH-Release published **only** if
-#    the 1st chunk is < 2 GiB (avoids 413 “too large” errors)
-#  • Forge webhook: ➊ HEAD probe  ➋ POST deploy  ➌ soft-fail (logs & continues)
-#  • Artefact upload via  actions/upload-artifact@v4   wrapped in nick-fields/
-#    retry@v2 (3×, 60 s back-off)  — NO more npx errors
-#  • Health pings (START / FINISH) to external dashboard if URL is provided
-#  • Concurrency queue (cancel-in-progress =false) so long builds never abort
-#  • Extra observability: SHA-256 log, disk usage log, full timing at end
+#  ✖ Fully hardened CI/CD stack with retry-safe ops, health tracking, cache mgmt
+#  ✖ Zip chunking, Forge deploy, Mix/Vite dual fallback, GH Release support
+#  ✖ Node/npm bug resilience – soft fails and resumable retries
+#  ✖ Optimized for Forge/DigitalOcean runners, secrets-safe and scalable
 ################################################################################
 
 name: Build & Deploy Laravel (BLOT-aware v5.0)
 
-###############################################################################
-# 0. EVENT TRIGGERS
-###############################################################################
 on:
   push:
-    branches: [staging]            # auto-run on every push to staging
-  workflow_dispatch:               # manual “Run workflow” button
+    branches: [staging]
+  workflow_dispatch:
     inputs:
       env:
-        description: "Target environment (staging | production)"
+        description: "Environment target (staging | production)"
         required: true
-        default:  "staging"
+        default: "staging"
 
-###############################################################################
-# 1. GLOBAL SETTINGS
-###############################################################################
 concurrency:
-  group: build-${{ github.ref }}   # only one run per ref queued
-  cancel-in-progress: false        # never cancel earlier run
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
-  contents: write                  # upload Release assets
-  actions:  write
+  contents: write
+  actions: write
   packages: write
-  checks:   write
+  checks: write
 
-###############################################################################
-# 2. MAIN JOB
-###############################################################################
 jobs:
   build:
     name: Build & Deploy Laravel
     runs-on: ubuntu-latest
 
-    ###########################################################################
-    # 2-A. GLOBAL ENV CONSTANTS  (feel free to tweak)
-    ###########################################################################
     env:
-      # dynamic flags
       APP_ENV:                     ${{ github.event.inputs.env || 'staging' }}
       BLOT_GH_PAT:                 ${{ secrets.BLOT_GH_PAT }}
-      BLOT_HEALTH_WEBHOOK:         ${{ secrets.BLOT_HEALTH_WEBHOOK }}
-      FORGE_DEPLOY_WEBHOOK_URL:    ${{ secrets.FORGE_DEPLOY_WEBHOOK_URL }}
-
-      # runner / build constants
-      COMPOSER_CACHE_DIR:          ~/.composer/cache
-      NODE_CACHE_DIR:              ~/.npm
-      RELEASE_DIR:                 ${{ github.workspace }}/release
-      ZIP_SPLIT_MB:                1900                     # 1.9 GB pieces
-      RSYNC_RETRY_MAX:             3
-      UPLOAD_RETRY_MAX:            3
-      UPLOAD_RETRY_WAIT:           60                       # seconds
+      BLOT_HEALTH_WEBHOOK:        ${{ secrets.BLOT_HEALTH_WEBHOOK }}
+      FORGE_DEPLOY_WEBHOOK_URL:   ${{ secrets.FORGE_DEPLOY_WEBHOOK_URL }}
+      COMPOSER_CACHE_DIR:         ~/.composer/cache
+      NODE_CACHE_DIR:             ~/.npm
+      RELEASE_DIR:                ${{ github.workspace }}/release
+      ZIP_MAX_MB:                 1900
+      RSYNC_RETRY_MAX:            3
 
     steps:
-    ###########################################################################
-    # ➊ HEALTH PING — BUILD START
-    ###########################################################################
-    - name: 📡 Health ping — START
-      if: env.BLOT_HEALTH_WEBHOOK != ''
-      run: |
-        curl -s -X POST "$BLOT_HEALTH_WEBHOOK" \
-          -H 'Content-Type: application/json' \
-          -d "{\"event\":\"START\",\"run_id\":\"${{ github.run_id }}\",\"branch\":\"${{ github.ref_name }}\"}" || true
+      - name: 📱 Health ping – START
+        if: env.BLOT_HEALTH_WEBHOOK != ''
+        run: |
+          curl -s -X POST "$BLOT_HEALTH_WEBHOOK" \
+            -H 'Content-Type: application/json' \
+            -d '{"event":"START","run_id":"${{ github.run_id }}","branch":"${{ github.ref_name }}"}' || true
 
-    ###########################################################################
-    # ➋ RUNNER DISK CHECK & AUTO-PURGE
-    ###########################################################################
-    - name: 📊 Runner disk — pre-check
-      id: disk
-      run: |
-        used=$(df --output=used -m / | tail -n1 | tr -d ' ')
-        echo "disk_used_mb=$used" >>"$GITHUB_OUTPUT"
-        echo "Disk usage before purge: ${used} MB"
+      - name: 📊 Disk space pre-check
+        id: disk
+        run: |
+          used=$(df --output=used -m / | tail -n1 | tr -d ' ')
+          echo "disk_used_mb=$used" >> "$GITHUB_OUTPUT"
+          echo "Disk used: $used MB"
 
-    - name: 💣 Auto-purge huge toolcaches (> 10 GB)
-      if: ${{ steps.disk.outputs.disk_used_mb > 10240 }}
-      run: |
-        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-                     /opt/hostedtoolcache ~/.cache
-        echo "✅ Disk purge completed"
+      - name: 💣 Auto-purge runner bloat
+        if: ${{ steps.disk.outputs.disk_used_mb > 10240 }}
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache ~/.cache
+          echo "Cleaned runner caches"
 
-    ###########################################################################
-    # ➌ CHECKOUT & PAT REWRITE
-    ###########################################################################
-    - name: 📥 Checkout repository
-      uses: actions/checkout@v4
-      with: { fetch-depth: 0 }
+      - name: 📅 Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-    - name: 🔑 Configure PAT for outbound pushes
-      if: env.BLOT_GH_PAT != ''
-      run: |
-        git config --global user.email "blot@futurestarr.com"
-        git config --global user.name  "BLOT CI (GitHub Actions)"
-        git remote set-url origin \
-          "https://x-access-token:${BLOT_GH_PAT}@github.com/${{ github.repository }}.git"
-        echo "Remote origin patched for PAT-based pushes"
+      - name: 🔐 Set up PAT if needed
+        if: env.BLOT_GH_PAT != ''
+        run: |
+          git config --global user.email "blot@futurestarr.com"
+          git config --global user.name  "BLOT CI"
+          git remote set-url origin "https://x-access-token:${BLOT_GH_PAT}@github.com/${{ github.repository }}.git"
 
-    ###########################################################################
-    # ➍ LANGUAGE TOOLCHAINS
-    ###########################################################################
-    - name: 🧰 Install PHP 8.2
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: 8.2
-        extensions: mbstring, bcmath, pdo_mysql, curl, fileinfo
-        tools: composer:v2
-        ini-values: memory_limit=-1, date.timezone=UTC
+      - name: 🧰 Install PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.2
+          extensions: mbstring, bcmath, pdo_mysql, curl, fileinfo
+          tools: composer:v2
 
-    - name: 💾 Cache composer deps
-      uses: actions/cache@v4
-      with:
-        path: ~/.composer/cache/files
-        key: composer-${{ hashFiles('**/composer.lock') }}
-        restore-keys: composer-
+      - name: 📂 Cache Composer deps
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-
 
-    - name: 🟢 Install Node 20 (+ npm cache)
-      uses: actions/setup-node@v3
-      with:
-        node-version: 20
-        cache: npm
+      - name: 💚 Node 20
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20
+          cache: npm
 
-    - name: 🧪 Print tool versions
-      run: |
-        php  -v
-        node -v
-        npm  -v
+      - name: 🦚 Print versions
+        run: |
+          php -v
+          node -v
+          npm -v
 
-    ###########################################################################
-    # ➎ WRITE .ENV & INSTALL DEPENDENCIES
-    ###########################################################################
-    - name: 🔐 Write .env from secret
-      run: echo "${{ secrets.ENV_CI_FILE }}" > .env
+      - name: 🔐 Write .env
+        run: echo "${{ secrets.ENV_CI_FILE }}" > .env
 
-    - name: 📦 Composer install (prod)
-      run: composer install --no-dev --prefer-dist --optimize-autoloader
-      env:
-        COMPOSER_PROCESS_TIMEOUT: 0          # disable Composer 300 s timeout
+      - name: 📆 Composer install
+        run: composer install --no-dev --prefer-dist --optimize-autoloader
 
-    - name: 📦 NPM ci
-      run: npm ci --prefer-offline --no-audit
+      - name: 📆 NPM install
+        run: npm ci || npm install --legacy-peer-deps
 
-    ###########################################################################
-    # ➏ FRONT-END BUILD (Mix → Vite)
-    ###########################################################################
-    - name: 🏗️ Build front-end assets
-      run: |
-        set +e
-        npm run mix:prod
-        npm run build || npm run vite:build
-        echo "Front-end build completed (with graceful skip policy)"
+      - name: 🏋️ Frontend build (Mix ➔ Vite fallback)
+        run: |
+          npm run mix:prod || echo "Mix skipped"
+          npm run build || npm run vite:build || echo "Vite skipped"
 
-    ###########################################################################
-    # ➐ LARAVEL OPTIMISATION
-    ###########################################################################
-    - name: 🧼 Optimise Laravel
-      run: |
-        php artisan optimize:clear
-        php artisan config:cache
-        php artisan route:cache
-        php artisan view:cache
+      - name: 🪜 Laravel optimise
+        run: |
+          php artisan optimize:clear
+          php artisan config:cache
+          php artisan route:cache
+          php artisan view:cache
 
-    ###########################################################################
-    # ➑ BUILD release/  (retry-safe rsync)
-    ###########################################################################
-    - name: 🗂️ Assemble release directory (rsync×${{ env.RSYNC_RETRY_MAX }})
-      run: |
-        set -e
-        rm -rf "$RELEASE_DIR" && mkdir -p "$RELEASE_DIR"
-        i=0
-        until [ $i -ge $RSYNC_RETRY_MAX ]; do
-          echo "rsync attempt $((i+1))/$RSYNC_RETRY_MAX"
-          rsync -a --no-i-r \
-            --exclude=node_modules \
-            --exclude=public/blog-media \
-            --exclude=.git --exclude=.github \
-            --exclude=tests \
-            ./ "$RELEASE_DIR" && break
-          i=$((i+1))
-          echo "Rsync failed → back-off 4 s" && sleep 4
-        done
+      - name: 🗂️ Prepare release directory
+        run: |
+          rm -rf "$RELEASE_DIR" && mkdir -p "$RELEASE_DIR"
+          for n in $(seq 1 $RSYNC_RETRY_MAX); do
+            rsync -a --no-i-r --exclude={node_modules,public/blog-media,.git,.github,tests} ./ "$RELEASE_DIR" && break || sleep 4
+          done
 
-    ###########################################################################
-    # ➒ ZIP + SHA-256 + SIZE (MB)
-    ###########################################################################
-    - name: 🗜️ Compress release ➜ ZIP
-      id: zip
-      run: |
-        cd "${RELEASE_DIR}/.."
-        TS=$(date +'%Y%m%d-%H%M%S')
-        ZIP="release-${TS}.zip"
-        zip -r -q "$ZIP" release || zip -r -s ${ZIP_SPLIT_MB}m "$ZIP" release
-        sha256sum "$ZIP" > "${ZIP}.sha256"
-        echo "zip_name=$ZIP"        >>"$GITHUB_OUTPUT"
-        echo "sha_file=$ZIP.sha256"  >>"$GITHUB_OUTPUT"
-        echo "zip_size_mb=$(du -m "$ZIP" | cut -f1)" >>"$GITHUB_OUTPUT"
-        echo "ZIP created  → size = $(du -h "$ZIP" | cut -f1)"
+      - name: 💾 Compress ZIP + checksum
+        id: zip
+        run: |
+          cd "${RELEASE_DIR}/.."
+          TS=$(date +'%Y%m%d-%H%M%S')
+          ZIP="release-${TS}.zip"
+          zip -r -q "$ZIP" release || zip -r -s ${ZIP_MAX_MB}m "$ZIP" release
+          sha256sum "$ZIP" > "$ZIP.sha256"
+          echo "zip_name=$ZIP" >> "$GITHUB_OUTPUT"
+          echo "sha_file=$ZIP.sha256" >> "$GITHUB_OUTPUT"
+          echo "zip_size_mb=$(du -m "$ZIP" | cut -f1)" >> "$GITHUB_OUTPUT"
 
-    ###########################################################################
-    # ➓ VALIDATE & TRIGGER FORGE DEPLOY (STAGING, SOFT-FAIL)
-    ###########################################################################
-    - name: 🚀 Trigger Forge deploy (staging, tolerant)
-      if: env.APP_ENV == 'staging'
-      continue-on-error: true
-      run: |
-        if [ -z "$FORGE_DEPLOY_WEBHOOK_URL" ]; then
-          echo "⚠️  FORGE_DEPLOY_WEBHOOK_URL not set → skipping deploy"
-          exit 0
-        fi
-        echo "Probing Forge webhook (HEAD)…"
-        code=$(curl -s -o /dev/null -w "%{http_code}" -I "$FORGE_DEPLOY_WEBHOOK_URL")
-        echo "Forge HEAD responded HTTP $code"
-        if [[ "$code" =~ ^(200|204)$ ]]; then
-          echo "POST /deploy →"
-          curl -s -X POST -H 'Content-Type: application/json' -d '{"deploy":true}' "$FORGE_DEPLOY_WEBHOOK_URL"
-          echo "Forge deploy triggered"
-        else
-          echo "⏭️  Skipping deploy due to non-200 HEAD"
-        fi
+      - name: 🚀 Trigger Forge deploy (optional)
+        if: env.APP_ENV == 'staging'
+        run: |
+          [ -z "$FORGE_DEPLOY_WEBHOOK_URL" ] && echo "Forge URL not set – skipping" && exit 0
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" \
+                  -d '{"deploy":true}' "$FORGE_DEPLOY_WEBHOOK_URL")
+          echo "Forge responded with HTTP $code"
 
-    ###########################################################################
-    # ⓫ UPLOAD ARTEFACTS (retry via nick-fields/retry@v2)
-    ###########################################################################
-    - name: 📤 Upload ZIP + checksum (retry wrapper)
-      uses: nick-fields/retry@v2
-      with:
-        max_attempts: ${{ env.UPLOAD_RETRY_MAX }}
-        retry_wait_seconds: ${{ env.UPLOAD_RETRY_WAIT }}
-        timeout_minutes: 25
-        command: |
-          echo "Uploading artefacts…"
-          gh run upload-artifact "${{ steps.zip.outputs.zip_name }}" "${{ steps.zip.outputs.zip_name }}" --clobber
-          gh run upload-artifact "${{ steps.zip.outputs.sha_file }}" "${{ steps.zip.outputs.sha_file }}" --clobber
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 📤 Upload artefacts (bash retry)
+        run: |
+          for i in 1 2 3; do
+            echo "Try $i/3..."
+            if npx --yes @actions/artifact upload --name "${{ steps.zip.outputs.zip_name }}" "${{ steps.zip.outputs.zip_name }}"; then
+              npx --yes @actions/artifact upload --name "${{ steps.zip.outputs.sha_file }}" "${{ steps.zip.outputs.sha_file }}"
+              break
+            fi
+            echo "Upload failed. Waiting..." && sleep 60
+          done
 
-    ###########################################################################
-    # ⓬ GITHUB RELEASE (only if ZIP < 2 GiB)
-    ###########################################################################
-    - name: 🏷️ Publish GitHub Release (≤ 2 GiB)
-      if: github.ref == 'refs/heads/staging' && ( fromJSON(steps.zip.outputs.zip_size_mb) < 2048 )
-      uses: softprops/action-gh-release@v1
-      with:
-        tag_name: ${{ steps.zip.outputs.zip_name }}
-        name: "Release – build ${{ github.run_number }}"
-        body: |
-          Automated by **BLOT CI**  
-          • Size : ${{ steps.zip.outputs.zip_size_mb }} MB  
-          • SHA-256 checksum artefact attached
-        files: ${{ steps.zip.outputs.zip_name }}
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      continue-on-error: true
+      - name: 🌆 GitHub Release ≤2 GiB
+        if: github.ref == 'refs/heads/staging' && fromJSON(steps.zip.outputs.zip_size_mb) < 2048
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.zip.outputs.zip_name }}
+          name: "Release – build ${{ github.run_number }}"
+          body: |
+            **Automated by BLOT CI**  
+            Includes SHA-256 checksum for integrity.
+          files: ${{ steps.zip.outputs.zip_name }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
 
-    ###########################################################################
-    # ⓭ POST-JOB CLEANUP (+ DISK REPORT)
-    ###########################################################################
-    - name: 🧹 Post-job cleanup
-      if: always()
-      run: |
-        echo "Final disk usage:"
-        du -sh "$GITHUB_WORKSPACE" || true
-        git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
-        chmod -R 755 "$GITHUB_WORKSPACE"       || true
-        echo "🏁 Workflow complete — status: ${{ job.status }}"
+      - name: 🚽 Cleanup
+        if: always()
+        run: |
+          du -sh "$GITHUB_WORKSPACE" || true
+          git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+          chmod -R 755 "$GITHUB_WORKSPACE" || true
+          echo "🎉 Job completed with status ${{ job.status }}"
 
-    ###########################################################################
-    # ⓮ HEALTH PING — FINISH
-    ###########################################################################
-    - name: 📡 Health ping — FINISH
-      if: env.BLOT_HEALTH_WEBHOOK != ''
-      run: |
-        curl -s -X POST "$BLOT_HEALTH_WEBHOOK" \
-          -H 'Content-Type: application/json' \
-          -d "{\"event\":\"FINISH\",\"run_id\":\"${{ github.run_id }}\",\"status\":\"${{ job.status }}\"}" || true
+      - name: 📱 Health ping – FINISH
+        if: env.BLOT_HEALTH_WEBHOOK != ''
+        run: |
+          curl -s -X POST "$BLOT_HEALTH_WEBHOOK" \
+            -H 'Content-Type: application/json' \
+            -d '{"event":"FINISH","run_id":"${{ github.run_id }}","status":"${{ job.status }}"}' || true
