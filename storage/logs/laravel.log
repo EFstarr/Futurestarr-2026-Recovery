@@ -21444,3 +21444,42 @@ Did you mean one of these?
 [2025-06-15 09:30:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
 [2025-06-15 09:45:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
 [2025-06-15 10:00:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
+[2025-06-15 10:15:01] staging.ERROR: Cannot declare class App\Console\Kernel, because the name is already in use {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Cannot declare class App\\Console\\Kernel, because the name is already in use at /home/forge/staging2.futurestarr.com/app/Console/Commands/RunIntegrityGuard.php:20)
+[stacktrace]
+#0 {main}
+"} 
+[2025-06-15 10:17:02] staging.ERROR: Cannot declare class App\Console\Kernel, because the name is already in use {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Cannot declare class App\\Console\\Kernel, because the name is already in use at /home/forge/staging2.futurestarr.com/app/Console/Commands/RunIntegrityGuard.php:20)
+[stacktrace]
+#0 {main}
+"} 
+[2025-06-15 10:17:02] staging.ERROR: Cannot declare class App\Console\Kernel, because the name is already in use {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Cannot declare class App\\Console\\Kernel, because the name is already in use at /home/forge/staging2.futurestarr.com/app/Console/Commands/RunIntegrityGuard.php:20)
+[stacktrace]
+#0 {main}
+"} 
+[2025-06-15 10:17:02] staging.ERROR: Cannot declare class App\Console\Kernel, because the name is already in use {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Cannot declare class App\\Console\\Kernel, because the name is already in use at /home/forge/staging2.futurestarr.com/app/Console/Commands/RunIntegrityGuard.php:20)
+[stacktrace]
+#0 {main}
+"} 
+[2025-06-15 10:17:03] staging.ERROR: Cannot declare class App\Console\Kernel, because the name is already in use {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Cannot declare class App\\Console\\Kernel, because the name is already in use at /home/forge/staging2.futurestarr.com/app/Console/Commands/RunIntegrityGuard.php:20)
+[stacktrace]
+#0 {main}
+"} 
+[2025-06-15 10:27:46] staging.ERROR: Class "App\BLOT\Support\PreBootstrapValidator" not found {"exception":"[object] (Error(code: 0): Class \"App\\BLOT\\Support\\PreBootstrapValidator\" not found at /home/forge/staging2.futurestarr.com/app/Console/Commands/RunIntegrityGuard.php:25)
+[stacktrace]
+#0 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): App\\Console\\Commands\\RunIntegrityGuard->handle()
+#1 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Container/Util.php(40): Illuminate\\Container\\BoundMethod::Illuminate\\Container\\{closure}()
+#2 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(93): Illuminate\\Container\\Util::unwrapIfClosure()
+#3 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#4 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Container/Container.php(653): Illuminate\\Container\\BoundMethod::call()
+#5 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Console/Command.php(136): Illuminate\\Container\\Container->call()
+#6 /home/forge/staging2.futurestarr.com/vendor/symfony/console/Command/Command.php(298): Illuminate\\Console\\Command->execute()
+#7 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Console/Command.php(120): Symfony\\Component\\Console\\Command\\Command->run()
+#8 /home/forge/staging2.futurestarr.com/vendor/symfony/console/Application.php(1040): Illuminate\\Console\\Command->run()
+#9 /home/forge/staging2.futurestarr.com/vendor/symfony/console/Application.php(301): Symfony\\Component\\Console\\Application->doRunCommand()
+#10 /home/forge/staging2.futurestarr.com/vendor/symfony/console/Application.php(171): Symfony\\Component\\Console\\Application->doRun()
+#11 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Console/Application.php(94): Symfony\\Component\\Console\\Application->run()
+#12 /home/forge/staging2.futurestarr.com/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(129): Illuminate\\Console\\Application->run()
+#13 /home/forge/staging2.futurestarr.com/artisan(35): Illuminate\\Foundation\\Console\\Kernel->handle()
+#14 {main}
+"} 
+[2025-06-15 10:30:01] staging.ERROR: ❌ Revenue API failed or unreachable.  
