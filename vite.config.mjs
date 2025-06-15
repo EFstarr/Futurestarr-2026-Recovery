@@ -1,5 +1,5 @@
 // vite.config.mjs
-import { defineConfig } from 'vite'               
+import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import laravel from 'laravel-vite-plugin'
 import path from 'node:path'
@@ -11,37 +11,37 @@ export default defineConfig({
         'resources/css/app-v2.css',
         'resources/js/app-v2.js'
       ],
-      refresh: true,
+      refresh: true
     }),
-    vue(),
+    vue()
   ],
 
   css: {
-    postcss: path.resolve(__dirname, 'postcss.config.mjs'),
+    postcss: path.resolve(__dirname, 'postcss.config.mjs')
   },
 
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'resources/js'),
       '@images': path.resolve(__dirname, 'resources/images'),
-      '@video': path.resolve(__dirname, 'resources/videos'),
+      '@video': path.resolve(__dirname, 'resources/videos')
     }
   },
 
   build: {
-    manifest: 'public/build/manifest.json',
+    manifest: true, // ✅ Corrected — this tells Vite to generate manifest.json in `outDir`
     outDir: 'public/build',
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        app: path.resolve(__dirname, 'resources/js/app-v2.js'),
+        app: path.resolve(__dirname, 'resources/js/app-v2.js')
       },
       output: {
         assetFileNames: 'assets/[name]-[hash][extname]',
         chunkFileNames: 'assets/[name]-[hash].js',
-        entryFileNames: 'assets/[name]-[hash].js',
-      },
-    },
+        entryFileNames: 'assets/[name]-[hash].js'
+      }
+    }
   },
 
   server: {
