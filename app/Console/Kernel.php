@@ -18,12 +18,12 @@ use App\Console\Commands\RunIntegrityGuard;
 class Kernel extends ConsoleKernel
 {
     /**
-     * Explicitly-registered Artisan commands.
+     * Explicitly‑registered Artisan commands.
      *
-     * @var array<class-string>
+     * @var array<class‑string>
      */
     protected $commands = [
-        // 🏗 House-keeping / integrity
+        // 🏗 House‑keeping / integrity
         RunIntegrityGuard::class,
         PruneLegacyChains::class,
 
@@ -44,26 +44,49 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // Hourly structural sanity-check (non-blocking)
+        /* -----------------------------------------------------------------
+         | 🔐 Integrity & housekeeping                                     |
+         |-----------------------------------------------------------------*/
+        // Hourly structural sanity‑check (non‑blocking)
         $schedule->command('blot:guard --ci')
                  ->hourly()
                  ->withoutOverlapping()
                  ->onOneServer();
 
-        // Weekly clean-up of deep Legacy/ controller chains
+        // Weekly clean‑up of deep legacy controller chains
         $schedule->command('blot:prune:legacy --depth=3')
-                 ->weeklyOn(0, '03:00')      // 0 = Sunday
+                 ->weeklyOn(0, '03:00')   // 0 = Sunday
                  ->withoutOverlapping()
                  ->onOneServer();
 
-        // Nightly full optimisation run (uncomment when ready)
-        // $schedule->command('blot:run --quiet')
-        //          ->dailyAt('02:15')
-        //          ->onOneServer();
+        /* -----------------------------------------------------------------
+         | 🤖 Autonomous BLOT run                                           |
+         |-----------------------------------------------------------------*/
+        // TEMP: throttle BLOT while ERR_TIMEOUT is under investigation.
+        // Runs every 5 hours instead of every 15 min → 91 fewer runs/day.
+        $schedule->command('blot:run --quiet')
+                 ->cron('0 */5 * * *')        // at minute 0 every 5th hour
+                 ->withoutOverlapping()
+                 ->onOneServer();
+
+        /* -----------------------------------------------------------------
+         | 🗺  SEO helpers (nightly)                                        |
+         |-----------------------------------------------------------------*/
+        $schedule->command('sitemap:generate')->dailyAt('02:30')->onOneServer();
+        $schedule->command('sitemap:news')    ->dailyAt('02:35')->onOneServer();
+        $schedule->command('meta:autofill')   ->dailyAt('02:45')->onOneServer();
+
+        /* -----------------------------------------------------------------
+         | 🎥 Video‑call end‑of‑session sweeper                             |
+         |-----------------------------------------------------------------*/
+        $schedule->command('video:call:end')
+                 ->everyTenMinutes()
+                 ->withoutOverlapping()
+                 ->onOneServer();
     }
 
     /**
-     * Auto-discover & register console commands.
+     * Auto‑discover & register console commands.
      */
     protected function commands(): void
     {
