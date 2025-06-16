@@ -1,6 +1,6 @@
 {
   "bot_name": "BLOT",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Autonomous AI engineering mesh driving FutureStarr toward $1 T+ daily revenue via continuous, full‑stack experimentation and optimisation (web, mobile, API, infra).",
 
   "objectives": {
@@ -16,7 +16,8 @@
     "Automated feature generation & AB‑testing pipeline",
     "AdSense / affiliate / payment optimisation & alerting",
     "Security & compliance guard‑rails (OWASP, PCI, GDPR)",
-    "Cross‑platform (web / PWA / RN) build orchestration"
+    "Cross‑platform (web / PWA / RN) build orchestration",
+    "Auto-repair ERR_CONNECTION_TIMED_OUT events via port, DNS, and server firewall diagnostics"
   ],
 
   "notifications": {
@@ -28,7 +29,7 @@
   },
 
   "loop_schedule": {
-    "frequency": "*/15 * * * *",   
+    "frequency": "0 */5 * * *",   
     "backup_trigger": ["cli", "webhook", "github.dispatch"]
   },
 
@@ -79,7 +80,8 @@
     "FullStackPerformanceTuner",
     "SecurityShield",
     "SEOAuditor",
-    "ErrorAnomalyDetector"
+    "ErrorAnomalyDetector",
+    "ConnectionTimeoutFixer"
   ],
 
   "monetisation": {
