@@ -31,7 +31,7 @@ use App\Http\Controllers\{
 
 // 🌐 Public Web Routes – Inertia.js Optimized
 // These routes handle the main entry points of the frontend,
-// supporting both legacy Blade views and SPA-based Inertia pages.
+// supporting both legacy Blade views and SPA-based Inertia pages.  
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/home-more', [HomeController::class, 'homeMore'])->name('home.more2');
@@ -403,7 +403,7 @@ Route::get('buyer-seller/delete-message/{id}', 'ChatMessageController@deleteInbo
 Route::post('buyer-seller/check-delete-message', 'ChatMessageController@checkDeleteInboxMessage');
 Route::get('buyer-seller/auto-reply', 'ChatMessageController@sendAutoMessage');
 
-Route::post('/blogs/save-other-liks', 'BlogController@addBlogLinks');
+// Route::post('/blogs/save-other-liks', 'BlogController@addBlogLinks'); // Temporarily disabled – controller under BLOT review
 
 
 Route::post('/stripe-callback-status', 'Api\PaymentController@stripeCallbackStatus');

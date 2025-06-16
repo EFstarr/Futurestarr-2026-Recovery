@@ -1,2 +1,0 @@
-<?php
-// Moved by BLOT → /home/forge/staging2.futurestarr.com/app/Http/Controllers/Legacy/20250615_110105_20250615_105323_BlogController.php
