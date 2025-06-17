@@ -2,53 +2,59 @@
 
 namespace App\Console\Modules;
 
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class RevenueStreamAnalyzer
 {
-    protected $adsenseApiUrl = 'https://adsense.googleapis.com/v2/accounts/';
-    protected $accountId; // Example: pub-xxxxxxxxxxxxxxx
+    private string $base = 'https://adsense.googleapis.com/v2/accounts/';
+    private ?string $account;
+    private ?string $token;
 
     public function __construct()
     {
-        $this->accountId = env('ADSENSE_ACCOUNT_ID');
+        $this->account = env('ADSENSE_ACCOUNT_ID');     // e.g. "pub-1234567890"
+        $this->token   = env('ADSENSE_API_TOKEN');      // OAuth 2.0 bearer
     }
 
-    public function run()
+    public function __invoke(): void
     {
-        Log::info('[RevenueStreamAnalyzer] Checking Google AdSense revenue...');
-
-        if (!$this->accountId || !env('ADSENSE_API_TOKEN')) {
-            Log::warning('[RevenueStreamAnalyzer] AdSense credentials missing.');
+        if (!$this->account || !$this->token) {
+            Log::warning('[Revenue] credentials missing – job skipped');
             return;
         }
 
-        $today = now()->toDateString();
-        $url = $this->adsenseApiUrl . $this->accountId . "/reports:generate";
-        
-        $response = Http::withToken(env('ADSENSE_API_TOKEN'))->post($url, [
-            'dateRange' => [
-                'startDate' => ['year' => now()->year, 'month' => now()->month, 'day' => now()->day],
-                'endDate'   => ['year' => now()->year, 'month' => now()->month, 'day' => now()->day],
-            ],
-            'metrics' => ['ESTIMATED_EARNINGS']
-        ]);
+        $url  = "{$this->base}{$this->account}/reports:generate";
+        $day  = now();
+        $resp = Http::timeout(10)
+                    ->withToken($this->token)
+                    ->acceptJson()
+                    ->post($url, [
+                        'dateRange' => [
+                            'startDate' => $day->only(['year','month','day']),
+                            'endDate'   => $day->only(['year','month','day']),
+                        ],
+                        'metrics'   => ['ESTIMATED_EARNINGS'],
+                    ]);
 
-        if ($response->failed()) {
-            Log::error('[RevenueStreamAnalyzer] Failed to retrieve AdSense revenue.');
+        if ($resp->failed()) {
+            Log::error('[Revenue] '.($resp->json('error.message') ?? 'unknown error'),
+                       ['status' => $resp->status()]);
             return;
         }
 
-        $earnings = floatval($response->json('totals.0.metricValues.0.doubleValue') ?? 0);
-        Storage::append('gpt-bot-assistant/logs/adsense_revenue.log', now() . " → Revenue: $" . $earnings);
+        $earn = (float) data_get($resp->json(),
+                                 'totals.0.metricValues.0.doubleValue', 0);
 
-        if ($earnings < 150) {
-            Log::warning("[RevenueStreamAnalyzer] 🚨 LOW EARNINGS: \${$earnings}. Triggering emergency monetization scan...");
-            // Hook: MonetizationModule::triggerEmergencyScan();
+        Storage::append('logs/adsense_revenue.log',
+            now()->toIso8601String()." → $".$earn);
+
+        if ($earn < 150) {
+            Log::warning("[Revenue] low earnings: \${$earn}");
+            // MonetizationModule::triggerEmergencyScan();
         }
 
-        Log::info("[RevenueStreamAnalyzer] ✅ Earnings fetched: \${$earnings}");
+        Log::info("[Revenue] earnings OK: \${$earn}");
     }
 }
