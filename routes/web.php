@@ -179,9 +179,9 @@ Route::view('/social-buzz', 'social-buzz.index')->name('social.buzz');
 |
 */
 
-// Route::get('/', function () {
-//     return view('welcome');
-// });
+    Route::get('/', function () {
+    return view('welcome');
+    });
 
 
     // ******************* IOS Domain Verification Code ***************** \\
