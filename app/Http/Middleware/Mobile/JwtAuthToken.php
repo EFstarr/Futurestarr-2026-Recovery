@@ -6,7 +6,7 @@ use Closure;
 use JWTAuth;
 use Request;
 use Exception;
-use Tymon\JWTAuth\Http\Middleware\BaseMiddleware;
+use PHPOpenSourceSaver\JWTAuth\Http\Middleware\BaseMiddleware;
 use Response;
 use App\User;
 use \Illuminate\Http\Response as Res;

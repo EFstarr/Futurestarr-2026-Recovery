@@ -92,3 +92,4 @@ class AppServiceProvider extends ServiceProvider
 
     }
 }
+        Blade::component(\\App\\View\\Components\\AdSenseAd::class, 'ad-sense-ad);

@@ -1,12 +1,6 @@
-<?php ?>
-<ins class="adsbygoogle"
-     style="display:block; margin: 20px 0;"
-     style="display:block"
-     data-ad-client="ca-pub-5874817565023470"
-     data-ad-slot="{{ $slotId }}"
-     data-ad-format="auto"
-     data-full-width-responsive="true">
-</ins>
-<script>
-    (adsbygoogle = window.adsbygoogle || []).push({});
-</script>
+{{-- Safe fallback for <x-ad-sense-ad slotId="..."/> --}}
+@if(!empty($slotId))
+  <div class="ad ad-sense" data-slot="{{ $slotId }}"></div>
+@else
+  <div class="ad ad-sense placeholder"></div>
+@endif

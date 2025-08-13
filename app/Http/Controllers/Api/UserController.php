@@ -13,7 +13,7 @@ use JWTAuth;
 use \Illuminate\Http\Response as Res;
 use Validator;
 use App\Models\DeletedAccount;
-use Tymon\JWTAuth\Exceptions\JWTException;
+use PHPOpenSourceSaver\JWTAuth\Exceptions\JWTException;
 use PHPUnit\Framework\Exception;
 use Hash;
 use App\Traits\MailsendTrait;

@@ -9,7 +9,7 @@ use JWTAuth;
 use Response;
 use \Illuminate\Http\Response as Res;
 use Validator;
-use Tymon\JWTAuth\Exceptions\JWTException;
+use PHPOpenSourceSaver\JWTAuth\Exceptions\JWTException;
 use PhpParser\Node\Stmt\TryCatch;
 use PHPUnit\Framework\Exception;
 use URL;

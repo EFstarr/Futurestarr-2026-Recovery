@@ -6,7 +6,7 @@ use Closure;
 use JWTAuth;
 use Request;
 use Exception;
-use Tymon\JWTAuth\Http\Middleware\BaseMiddleware;
+use PHPOpenSourceSaver\JWTAuth\Http\Middleware\BaseMiddleware;
 use Response;
 use App\User;
 use \Illuminate\Http\Response as Res;
@@ -39,9 +39,9 @@ class JwtMiddleware extends BaseMiddleware
                 return response()->json(['status' => 'error', 'status_code' => Res::HTTP_UNAUTHORIZED, 'message' => 'Unauthorized Access!'], Res::HTTP_UNAUTHORIZED);
             }
         } catch (Exception $e) {
-            if ($e instanceof \Tymon\JWTAuth\Exceptions\TokenInvalidException) {
+            if ($e instanceof \PHPOpenSourceSaver\JWTAuth\Exceptions\TokenInvalidException) {
                 $message = 'Token is Invalid';
-            } elseif ($e instanceof \Tymon\JWTAuth\Exceptions\TokenExpiredException) {
+            } elseif ($e instanceof \PHPOpenSourceSaver\JWTAuth\Exceptions\TokenExpiredException) {
                 $message = 'Token is Expired';
             } else {
                 $message = 'Authorization Token not found';
