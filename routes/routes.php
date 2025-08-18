@@ -12,8 +12,8 @@
 */
 Route::group(['prefix' => 'blog'], function () 
 {
-	 Route::get('/{blogId?}', 'BlogController@index')->name('blog.index');
-    // Route::get('/{slug?}', 'BlogController@index')->name('blog.index');
+	 Route::get('/{blogId?}', 'BlogController@index')->name('blog.index.legacy');
+    // Route::get('/{slug?}', 'BlogController@index')->name('blog.index.legacy');
     //Route::get('/{slug}', 'BlogController@singleDetailedRq')->name('blog.detailed');
     Route::any('/{category}/{blogId}', 'BlogController@singleDetailedRq')->name('blog.detailed');
     Route::any('/subscribe', 'BlogController@store')->name('blog.subscribe.store');

@@ -169,7 +169,7 @@ return [
         /*
          * Package Service Providers...
          */
-        PHPOpenSourceSaver\JWTAuth\Providers\LaravelServiceProvider::class,
+        /* PHPOpenSourceSaver\JWTAuth\Providers\LaravelServiceProvider::class, */
         Madnest\Madzipper\MadzipperServiceProvider::class,
         /*
          * Application Service Providers...
@@ -196,6 +196,8 @@ return [
     */
 
     'aliases' => [
+        'JWTFactory' => PHPOpenSourceSaver\JWTAuth\Facades\JWTFactory::class,
+        'JWTAuth' => PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth::class,
 
         'App' => Illuminate\Support\Facades\App::class,
         'Arr' => Illuminate\Support\Arr::class,
@@ -237,8 +239,8 @@ return [
         'Html' => Collective\Html\HtmlFacade::class,
         'Helper'    => App\Helpers\myhelpers::class,
         'Madzipper' => Madnest\Madzipper\Madzipper::class,
-        'JWTAuth' => PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth::class,
-        'JWTFactory' => PHPOpenSourceSaver\JWTAuth\Facades\JWTFactory::class,
+        /* 'JWTAuth' => PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth::class, */
+        /* 'JWTFactory' => PHPOpenSourceSaver\JWTAuth\Facades\JWTFactory::class, */
         'Socialite' => Laravel\Socialite\Facades\Socialite::class,
 
     ],

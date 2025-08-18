@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+
+class BlogController extends Controller
+{
+    // FutureStarr fallback — keeps routes working until full controller is restored
+    public function index($blogId = null)
+    {
+        return view('blog.index');
+    }
+
+    public function blogPostpage()
+    {
+        return view('blog.post'); // adjust if your view name differs
+    }
+}

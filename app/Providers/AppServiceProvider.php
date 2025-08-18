@@ -1,95 +1,61 @@
 <?php
 
 namespace App\Providers;
-use App\Models\SupportChatGuest;
+
 use App\User;
-use Illuminate\Support\Facades\View;
 use App\Http\Controllers\Admin\SupportChatGuestController;
-use Session;
-use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\URL;
-use PlatformCommunity\Flysystem\BunnyCDN\BunnyCDNAdapter;
-use PlatformCommunity\Flysystem\BunnyCDN\BunnyCDNClient;
-use PlatformCommunity\Flysystem\BunnyCDN\BunnyCDNRegion;
-
-
+use Illuminate\Support\Facades\View;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     *
-     * @return void
-     */
-    public function register()
+    public function register(): void
     {
-        require_once(app_path('Helpers/Customhelper.php'));
+        $helper = app_path('Helpers/Customhelper.php');
+        if (is_file($helper)) {
+            require_once $helper;
+        }
     }
 
-    /**
-     * Bootstrap any application services.
-     *
-     * @return void
-     */
-    public function boot()
+    public function boot(): void
     {
+        // Use Bootstrap pagination views
+        Paginator::useBootstrap();
 
-  #   \Storage::extend('bunnycdn', function ($app, $config) 
-  #    {
-  #       $adapter = new BunnyCDNAdapter(
-  #            new BunnyCDNClient(
-  #                $config['storage_zone'],
-  #                $config['api_key'],
-  #                $config['region']
-  #            ),
-  #            'https://futurestarr.b-cdn.net' # Optional
-  #        );
+        // Share a small set of global view data
+        View::composer('*', function ($view) {
+            $global = [];
 
-  #        return new FilesystemAdapter(
-  #            new Filesystem($adapter, $config),
-  #            $adapter,
-  #            $config
-  #        );
-  #    });
+            if ($support = User::find(config('app.support_user_id', env('SUPPORT_USER_ID')))) {
+                $global['support_profile_image'] = $support->profile_pic;
+            } else {
+                $global['support_profile_image'] = null;
+            }
 
-      Paginator::useBootstrap();
-      
-      view()->composer('*', function ($view)
-      {
-        $global_data = array();
-        $support_user = User::find(env('SUPPORT_USER_ID'));
-        if($support_user)
-        {
-          $global_data['support_profile_image'] = $support_user->profile_pic;
+            if (session()->has('chat_session_id') && session()->has('guest_user_id')) {
+                $guest_totalSorted = SupportChatGuestController::frontIndexGuest();
+                $global['chat_session_id'] = session('chat_session_id');
+                $global['guest_user_id'] = session('guest_user_id');
+                $global['guest_user_name'] = session('guest_user_name');
+            } else {
+                $guest_totalSorted = [];
+            }
+
+            $global['totalSorted'] = $guest_totalSorted;
+            $view->with('global_data', $global);
+        });
+
+        // Canonical URL helper
+        URL::macro('canonical', fn () => url()->current());
+
+        // Register the AdSense component (class first, then view fallback)
+        if (class_exists(\App\View\Components\AdSenseAd::class)) {
+            Blade::component(\App\View\Components\AdSenseAd::class, 'ad-sense-ad');
+        } elseif (view()->exists('components.ad-sense-ad')) {
+            Blade::component('components.ad-sense-ad', 'ad-sense-ad');
         }
-        else 
-        {
-          $global_data['support_profile_image'] = NULL;
-        }
-
-        if(Session::has('chat_session_id') && Session::has('guest_user_id'))
-        {
-          $guest_totalSorted = SupportChatGuestController::frontIndexGuest();
-
-          $global_data['chat_session_id'] = Session::get('chat_session_id');
-          $global_data['guest_user_id'] = Session::get('guest_user_id');
-          $global_data['guest_user_name'] = Session::get('guest_user_name');
-        }
-        else 
-        {
-          $guest_totalSorted = array();
-        }
-        $global_data['totalSorted'] = $guest_totalSorted;
-
-          $view->with('global_data', $global_data);
-      });
-
-       URL::macro('canonical', function () 
-       {
-          return url()->current();
-       });
-
     }
 }
-        Blade::component(\\App\\View\\Components\\AdSenseAd::class, 'ad-sense-ad);

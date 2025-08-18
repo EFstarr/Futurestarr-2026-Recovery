@@ -26,6 +26,7 @@
         "laravelcollective/html": "^6.2",
         "madnest/madzipper": "^1.1",
         "paypal/rest-api-sdk-php": "^1.14",
+        "php-open-source-saver/jwt-auth": "^1.4",
         "predis/predis": "^1.1",
         "pusher/pusher-php-server": "^4.1",
         "renatomarinho/laravel-page-speed": "^2.0",
@@ -40,7 +41,6 @@
         "symfony/mailgun-mailer": "^5.4",
         "tightenco/ziggy": "^1.8",
         "tinymce/tinymce": "^6.6",
-        "tymon/jwt-auth": "^1.0",
         "unisharp/laravel-filemanager": "^2.2",
         "vedmant/laravel-feed-reader": "^1.5"
     },

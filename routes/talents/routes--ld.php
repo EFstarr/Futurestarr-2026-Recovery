@@ -12,7 +12,7 @@
 */
 
 Route::group(['prefix' => 'talent-mall'], function () {
-    Route::get('/', 'TalentMallContoller@index')->name('talent.index');
+    Route::get('/', 'TalentMallContoller@index')->name('talent.index.legacy');
 
     Route::post('/ajax', 'TalentMallContoller@getTalentByCat')->name('search.ajax');
     Route::get('/product-info/{id}', 'TalentMallContoller@productInfo')->name('talent.productInfo');

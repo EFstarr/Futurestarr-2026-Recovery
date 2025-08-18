@@ -13,7 +13,7 @@
 
 Route::group(['prefix' => 'talent-mall'], function () 
 {
-    Route::any('/', 'TalentMallController@index')->name('talent.index');
+    Route::any('/', 'TalentMallController@index')->name('talent.index.legacy');
 
     Route::any('/ajax', 'TalentMallController@getTalentByCat')->name('search.ajax');
     Route::any('/show-more', 'TalentMallController@showMoreTalent')->name('show.more.talent');

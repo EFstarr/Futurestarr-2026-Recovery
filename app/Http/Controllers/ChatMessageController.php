@@ -2,272 +2,354 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\User;
 use App\Models\ChatMessage;
-use Auth;
-use DB;
-use Cache;
-use Carbon\Carbon;
 use App\Traits\MailsendTrait;
+use App\User;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ChatMessageController extends Controller
 {
     use MailsendTrait;
+
     public function __construct()
     {
         $this->middleware('auth');
     }
 
-    public function chat($id)
+    /**
+     * Base query for the thread between the auth user and $otherUserId.
+     * Ensures proper grouping of OR conditions and delete flags.
+     */
+    protected function threadQuery(int $otherUserId)
     {
-        $this->id = $id;
-        $receiver = User::where('id', $this->id)->first(); 
+        $authId = Auth::id();
 
-        $messages = ChatMessage::where('sent_by', Auth::id())
-            ->where('received_by', $this->id)
-            ->where('deleted_sent_by', NULL)            
-            ->orWhere(function ($query) 
-            {
-                $query->where('sent_by', $this->id)
-                    ->where('received_by', Auth::id())
-                    ->where('deleted_received_by', NULL);                       
-            })
-            ->orderBy('created_at', 'desc')
-            ->get()->reverse();
+        return ChatMessage::where(function ($q) use ($authId, $otherUserId) {
+            // (auth -> other) AND not deleted by sender
+            $q->where([
+                ['sent_by', $authId],
+                ['received_by', $otherUserId],
+                ['deleted_sent_by', null],
+            ])
+            // OR (other -> auth) AND not deleted by receiver
+            ->orWhere(function ($q) use ($authId, $otherUserId) {
+                $q->where([
+                    ['sent_by', $otherUserId],
+                    ['received_by', $authId],
+                    ['deleted_received_by', null],
+                ]);
+            });
+        });
+    }
 
-        if ($messages->isNotEmpty()) 
-        {
-            DB::table('chat_messages')->where('sent_by', $this->id)
-            ->where('received_by', Auth::id())->update([
-                'read_flag' => 1
-            ]);
-            $data['html'] = view('frontend.chat-message.chat-message-render', compact('receiver', 'messages'))->render();
-            $data['receiver_id'] = $receiver->id;
-            $data['lmi'] = $messages[0]->id;
-            return $data;
+    /**
+     * Mark all messages in a direction as read.
+     */
+    protected function markAsRead(int $fromUserId, int $toUserId): void
+    {
+        DB::table('chat_messages')
+            ->where('sent_by', $fromUserId)
+            ->where('received_by', $toUserId)
+            ->update(['read_flag' => 1]);
+    }
+
+    /**
+     * Load the chat thread and initial HTML render.
+     */
+    public function chat(int $id)
+    {
+        $receiver = User::findOrFail($id);
+
+        $messages = $this->threadQuery($id)
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        if ($messages->isNotEmpty()) {
+            // mark receiver -> auth as read
+            $this->markAsRead($id, Auth::id());
+
+            $data = [
+                'html'        => view('frontend.chat-message.chat-message-render', compact('receiver', 'messages'))->render(),
+                'receiver_id' => $receiver->id,
+                'lmi'         => (int) $messages->last()->id,
+            ];
+
+            return response()->json($data);
         }
+
+        return response()->json(['html' => '', 'receiver_id' => $receiver->id, 'lmi' => null]);
     }
 
-    public function refreshMessage($lmi, $rec)
+    /**
+     * Refresh messages newer than last message id ($lmi) in this thread.
+     */
+    public function refreshMessage(int $lmi, int $rec)
     {
-        $this->receiver_id = $rec;
-        $receiver = User::where('id', $this->receiver_id)->first();
-        $messages = ChatMessage::where('id', '>', $lmi)
-            ->where(function ($query) {
-                $query->where('sent_by', Auth::id())
-                    ->where('received_by', $this->receiver_id)
-                    ->where('deleted_sent_by', NULL) 
-                    ->orWhere(function ($add) {
-                        $add->where('sent_by', $this->receiver_id)
-                            ->where('received_by', Auth::id())  
-                            ->where('deleted_received_by', NULL);                   
-                    });                     
-            })
-            ->orderBy('created_at', 'desc')
-            ->get()->reverse();
-         // return $messages;
-        if ($messages->isNotEmpty()) 
-        {
-            DB::table('chat_messages')->where('sent_by', $this->receiver_id)
-            ->where('received_by', Auth::id())->update([
-                'read_flag' => 1
-            ]);
+        $receiver = User::findOrFail($rec);
 
-            $data['html'] = view('frontend.chat-message.chat-message-refresh-render', compact('messages', 'receiver'))->render();
-            $data['receiver_id'] = $receiver->id;
-            $data['lmi'] = $messages[0]['id'];
-            return $data;
-        }       
+        $messages = $this->threadQuery($rec)
+            ->where('id', '>', (int) $lmi)
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        if ($messages->isNotEmpty()) {
+            // mark receiver -> auth as read
+            $this->markAsRead($rec, Auth::id());
+
+            $data = [
+                'html'        => view('frontend.chat-message.chat-message-refresh-render', compact('messages', 'receiver'))->render(),
+                'receiver_id' => $receiver->id,
+                'lmi'         => (int) $messages->last()->id,
+            ];
+
+            return response()->json($data);
+        }
+
+        return response()->json(['html' => '', 'receiver_id' => $receiver->id, 'lmi' => (int) $lmi]);
     }
 
+    /**
+     * Send a message (text and/or file).
+     */
     public function sendMessage(Request $request)
     {
-        $mess = new ChatMessage;
-        $mess->sent_by = Auth::id();
-        $mess->received_by = $request->received_by;
-        $mess->message = $request->message;
+        $request->validate([
+            'received_by'   => ['required', 'integer', 'exists:users,id'],
+            'message'       => ['nullable', 'string', 'max:5000'],
+            'message_file'  => ['nullable', 'file', 'max:20480'], // 20MB; adjust as needed
+        ]);
 
-        $message_file = $request->file('message_file');
-        if ($message_file) 
-        {
-            $fileName = $message_file->getClientOriginalName();
-            $fileName1 = Auth::id() . '-' . date("YmdHis") . str_replace(" ", "-", $fileName);
-            $pathName = 'uploads/message-media/' . $fileName1;
-            $path = public_path();
-            $message_file->move($path . '/uploads/message-media/', $fileName1);
-            $mess->message_media = $pathName;
+        if (!$request->filled('message') && !$request->hasFile('message_file')) {
+            return response()->json(['error' => 'Message or file is required.'], 422);
         }
-        
+
+        $mess               = new ChatMessage();
+        $mess->sent_by      = Auth::id();
+        $mess->received_by  = (int) $request->received_by;
+        $mess->message      = (string) $request->input('message', '');
+
+        // Keep existing public path convention (so old front-end doesn’t break)
+        if ($file = $request->file('message_file')) {
+            $dir = 'uploads/message-media';
+            if (!is_dir(public_path($dir))) {
+                @mkdir(public_path($dir), 0755, true);
+            }
+
+            $original = preg_replace('/\s+/', '-', $file->getClientOriginalName());
+            $name     = Auth::id() . '-' . now()->format('YmdHis') . $original;
+            $file->move(public_path($dir), $name);
+
+            $mess->message_media = $dir . '/' . $name;
+        }
+
         $mess->save();
 
-        // Mail code
-        if(Cache::get('user_is_online_'.$mess->received_by))
-        {
+        // Email notify if recipient is offline
+        if (!Cache::get('user_is_online_' . $mess->received_by)) {
+            $message_to   = User::find($mess->received_by); // recipient
+            $message_from = User::find($mess->sent_by);     // sender
+
+            if ($message_to && $message_from) {
+                $email = [
+                    'from'      => $message_from->email,
+                    'to'        => $message_to->email,
+                    'to_name'   => trim(($message_to->first_name ?? '') . ' ' . ($message_to->last_name ?? '')),
+                    'from_name' => trim(($message_from->first_name ?? '') . ' ' . ($message_from->last_name ?? '')),
+                    'content'   => strip_tags((string) $request->message),
+                ];
+                $this->triggerMessageEmail($email);
+            }
         }
-        else
-        {
-            $message_to = User::find($mess->sent_by);
-            $message_from = User::find($mess->received_by);
 
-            $email['from'] = $message_from['email'];
-            $email['to'] = $message_to['email'];
+        // augment for renderer
+        $mess->profile_pic = optional(Auth::user())->profile_pic;
 
-            $email['to_name'] = $message_to['first_name'].' '.$message_to['last_name'];
-            $email['from_name'] = $message_from['first_name'].' '.$message_from['last_name'];
+        $data = [
+            'html' => view('frontend.chat-message.chat-message-send-render', compact('mess'))->render(),
+            'lmi'  => (int) $mess->id,
+        ];
 
-            $email['content'] = strip_tags($request->message);
-
-            $this->triggerMessageEmail($email);
-        }
-        // code end 
-
-        $mess->profile_pic = Auth::user()->profile_pic;
-        if ($mess) 
-        {
-            $data['html'] = view('frontend.chat-message.chat-message-send-render', compact('mess'))->render();
-            $data['lmi'] = $mess['id'];
-            return $data;
-        } 
+        return response()->json($data);
     }
+
+    /**
+     * Unread inbox summary grouped by sender with counts.
+     */
     public function getInboxMessage($cond)
     {
-        $messages = ChatMessage::RightJoin('users', 'chat_messages.sent_by', 'users.id')
-            ->select('chat_messages.*', 'users.id as user_id','users.username', 'users.profile_pic', DB::raw('COUNT(chat_messages.sent_by) as message_count'))
-            ->where('chat_messages.received_by', Auth::id())
-            ->where('chat_messages.deleted_received_by', NULL)
+        $authId = Auth::id();
+
+        $messages = ChatMessage::join('users', 'users.id', '=', 'chat_messages.sent_by')
+            ->where('chat_messages.received_by', $authId)
+            ->whereNull('chat_messages.deleted_received_by')
             ->where('chat_messages.read_flag', 0)
-            ->orderBy('chat_messages.created_at', 'desc');
-            // ->take(40)
+            ->select([
+                'chat_messages.sent_by',
+                DB::raw('MAX(chat_messages.id) as last_id'),
+                DB::raw('MAX(chat_messages.created_at) as last_created_at'),
+                DB::raw('COUNT(*) as message_count'),
+                'users.id as user_id',
+                'users.username',
+                'users.profile_pic',
+            ])
+            ->groupBy('chat_messages.sent_by', 'users.id', 'users.username', 'users.profile_pic')
+            ->orderByDesc(DB::raw('MAX(chat_messages.created_at)'))
+            ->get();
 
-        $data['count'] = $messages->count();
+        $data['count']    = $messages->sum('message_count');
+        $data['messages'] = $messages;
 
-        $messages->groupBy('chat_messages.sent_by');
-
-        $data['messages'] = $messages->get();
-
-        if ($data['messages']->isNotEmpty()) 
-        {
+        if ($messages->isNotEmpty()) {
             $data['messages'] = view('frontend.chat-message.chat-inbox-render', compact('data', 'cond'))->render();
-            return $data;
+            return response()->json($data);
         }
+
         return response()->json(['state' => false]);
     }
-    public function deleteInboxMessage($id)
+
+    /**
+     * Delete a single message from the current user’s view (soft-delete flags).
+     */
+    public function deleteInboxMessage(int $id)
     {
-        $deleted_sent_msg = ChatMessage::where('id', $id)
-            ->where('sent_by', Auth::id())->first();
-         
-        if ($deleted_sent_msg) 
-        {
-            $deleted_sent_msg->deleted_sent_by = date('Y-m-d H:i:s');
-            $deleted_sent_msg->update();
-            return $deleted_sent_msg;
+        $authId = Auth::id();
+
+        // try sender side first
+        $row = ChatMessage::where('id', $id)->where('sent_by', $authId)->first();
+        if ($row) {
+            $row->deleted_sent_by = now();
+            $row->save();
+            return response()->json($row);
         }
-        $deleted_received_msg = ChatMessage::where('id', $id)
-            ->where('received_by', Auth::id())->first();
-        if ($deleted_received_msg) 
-        {
-            $deleted_received_msg->deleted_received_by = date('Y-m-d H:i:s');
-            $deleted_received_msg->update();
-            return $deleted_received_msg;
+
+        // else receiver side
+        $row = ChatMessage::where('id', $id)->where('received_by', $authId)->first();
+        if ($row) {
+            $row->deleted_received_by = now();
+            $row->save();
+            return response()->json($row);
         }
+
+        return response()->json(['state' => false], 404);
     }
 
+    /**
+     * Bulk delete messages (soft-delete flags) for the current user.
+     */
     public function checkDeleteInboxMessage(Request $request)
     {
-        foreach ($request->sid as $key => $id) 
-        {
-            $deleted_sent_msg = ChatMessage::where('id', $id)
-                ->where('sent_by', Auth::id())->update([
-                    'deleted_sent_by' => date('Y-m-d H:i:s')
-                ]);
-
-            $deleted_received_msg = ChatMessage::where('id', $id)
-                ->where('received_by', Auth::id())->update([
-                    'deleted_received_by' => date('Y-m-d H:i:s')
-                ]);
+        $ids = (array) $request->input('sid', []);
+        if (empty($ids)) {
+            return response()->json(['state' => false, 'error' => 'No ids supplied'], 422);
         }
+
+        $authId = Auth::id();
+
+        ChatMessage::whereIn('id', $ids)
+            ->where('sent_by', $authId)
+            ->update(['deleted_sent_by' => now()]);
+
+        ChatMessage::whereIn('id', $ids)
+            ->where('received_by', $authId)
+            ->update(['deleted_received_by' => now()]);
+
+        return response()->json(['state' => true]);
     }
+
+    /**
+     * All users who have sent messages to the auth user (latest first).
+     */
     public function getAllUser()
     {
-        $messages = ChatMessage::RightJoin('users', 'chat_messages.sent_by', 'users.id')
-            ->select('chat_messages.*', 'users.username', 'users.profile_pic', 'users.role_id', 'users.public_profile')
-            ->where('chat_messages.received_by', Auth::id())
-            ->where('chat_messages.deleted_received_by', NULL)
-            // ->orWhere(function ($query) {
-            //     $query->where('chat_messages.received_by', Auth::id())
-            //         ->where('chat_messages.deleted_received_by', NULL);                       
-            // })
+        $authId   = Auth::id();
+        $messages = ChatMessage::join('users', 'users.id', '=', 'chat_messages.sent_by')
+            ->where('chat_messages.received_by', $authId)
+            ->whereNull('chat_messages.deleted_received_by')
             ->orderBy('chat_messages.created_at', 'desc')
-            // ->take(40)
-            // ->groupBy('chat_messages.sent_by');
+            ->select('chat_messages.*', 'users.username', 'users.profile_pic', 'users.role_id', 'users.public_profile')
             ->get();
 
-        if ($messages->isNotEmpty()) 
-        {
-            return view('frontend.chat-message.chat-message-user-render', compact('messages'))->render();
-        }
-    }
-    public function getAllReadMsg()
-    {
-        $messages = ChatMessage::RightJoin('users', 'chat_messages.sent_by', 'users.id')
-            ->select('chat_messages.*', 'users.username', 'users.profile_pic', 'users.role_id', 'users.public_profile')
-            ->where('chat_messages.received_by', Auth::id())
-            ->where('chat_messages.read_flag', 1)
-            ->where('chat_messages.deleted_received_by', NULL)
-            ->orderBy('chat_messages.created_at', 'desc')
-            // ->take(40)
-            // ->groupBy('chat_messages.sent_by');
-            ->get();
-
-        if ($messages->isNotEmpty()) 
-        {
-            return view('frontend.chat-message.chat-message-user-render', compact('messages'))->render();
-        }
-    }
-    public function getAllUnreadMsg()
-    {
-        $messages = ChatMessage::RightJoin('users', 'chat_messages.sent_by', 'users.id')
-            ->select('chat_messages.*', 'users.username', 'users.profile_pic', 'users.role_id', 'users.public_profile')
-            ->where('chat_messages.received_by', Auth::id())
-            ->where('chat_messages.read_flag', 0)
-            ->where('chat_messages.deleted_received_by', NULL)
-            ->orderBy('chat_messages.created_at', 'desc')
-            // ->take(40)
-            // ->groupBy('chat_messages.sent_by');
-            ->get();
-
-        if ($messages->isNotEmpty()) 
-        {
+        if ($messages->isNotEmpty()) {
             return view('frontend.chat-message.chat-message-user-render', compact('messages'))->render();
         }
 
         return response()->json(['state' => false]);
     }
+
+    public function getAllReadMsg()
+    {
+        $authId   = Auth::id();
+        $messages = ChatMessage::join('users', 'users.id', '=', 'chat_messages.sent_by')
+            ->where('chat_messages.received_by', $authId)
+            ->where('chat_messages.read_flag', 1)
+            ->whereNull('chat_messages.deleted_received_by')
+            ->orderBy('chat_messages.created_at', 'desc')
+            ->select('chat_messages.*', 'users.username', 'users.profile_pic', 'users.role_id', 'users.public_profile')
+            ->get();
+
+        if ($messages->isNotEmpty()) {
+            return view('frontend.chat-message.chat-message-user-render', compact('messages'))->render();
+        }
+
+        return response()->json(['state' => false]);
+    }
+
+    public function getAllUnreadMsg()
+    {
+        $authId   = Auth::id();
+        $messages = ChatMessage::join('users', 'users.id', '=', 'chat_messages.sent_by')
+            ->where('chat_messages.received_by', $authId)
+            ->where('chat_messages.read_flag', 0)
+            ->whereNull('chat_messages.deleted_received_by')
+            ->orderBy('chat_messages.created_at', 'desc')
+            ->select('chat_messages.*', 'users.username', 'users.profile_pic', 'users.role_id', 'users.public_profile')
+            ->get();
+
+        if ($messages->isNotEmpty()) {
+            return view('frontend.chat-message.chat-message-user-render', compact('messages'))->render();
+        }
+
+        return response()->json(['state' => false]);
+    }
+
+    /**
+     * Auto-reply for users who have auto_reply enabled.
+     */
     public function sendAutoMessage()
     {
         $users = User::where('auto_reply', 1)->select('id', 'automatic_message')->get();
-        foreach ($users as $key => $user) 
-        {
-            $message = ChatMessage::where('received_by', $user->id)->latest()->first();
-            if(empty($message))
-            {
-                continue;
-            }   
-            if ($message->auto_reply == NULL && $message->read_flag == 0 && Carbon::parse($message->created_at)->addHours(24) <= Carbon::now()) 
-            {
-                $chat = ChatMessage::where('id', $message->id)->first();
-                $chat->auto_reply = 1;
-                $chat->save();
 
-                $chat = new ChatMessage;
-                $chat->message = $user->automatic_message;
-                $chat->sent_by = $message->received_by;
-                $chat->received_by = $message->sent_by;
-                $chat->auto_reply = 1;
-                $chat->save();
-            }          
+        foreach ($users as $user) {
+            $message = ChatMessage::where('received_by', $user->id)->latest()->first();
+            if (!$message) {
+                continue;
+            }
+
+            if (
+                $message->auto_reply === null &&
+                $message->read_flag == 0 &&
+                Carbon::parse($message->created_at)->addHours(24)->lte(now())
+            ) {
+                // mark the received message as auto-replied
+                $message->auto_reply = 1;
+                $message->save();
+
+                // send auto reply
+                ChatMessage::create([
+                    'message'      => (string) $user->automatic_message,
+                    'sent_by'      => $message->received_by,
+                    'received_by'  => $message->sent_by,
+                    'auto_reply'   => 1,
+                    'read_flag'    => 0,
+                ]);
+            }
         }
+
+        return response()->json(['state' => true]);
     }
 }

@@ -1,8 +1,7 @@
-<?php
-
  <?php 
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\{
     HomeController,
     RSSFeedController,
@@ -24,18 +23,28 @@ use App\Http\Controllers\{
     XmlSitemapController,
     NewsXmlSitemapController,
     TestsitemapController,
-    BuyerController
+    TalentMallController,
+    BuyerController,
+    AdSenseAuthController,
+    
 };
 
-// Main Routes
-Route::get('/', [HomeController::class, 'newhome2'])->name('home');
-Route::get('/home_more', [HomeController::class, 'home_more'])->name('home.more');
-Route::get('/old', [HomeController::class, 'oldhomepage'])->name('old');
+// 🌐 Public Web Routes – Inertia.js Optimized
+// These routes handle the main entry points of the frontend,
+// supporting both legacy Blade views and SPA-based Inertia pages.  
+
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/home-more', [HomeController::class, 'homeMore'])->name('home.more2');
+Route::get('/old', [HomeController::class, 'legacyHome'])->name('home.old');
+Route::get('/talent-mall', [TalentMallController::class, 'index'])->name('talent.mall');
+
+
 Route::redirect('/home', '/');
 Route::redirect('/public', '/');
-Route::redirect('public/index.php/blog/{cat}/{slug}', '/blog/{cat}/{slug}');
+Route::redirect('/public/index.php/blog/{cat}/{slug}', '/blog/{cat}/{slug}');
 
-// Auth + Email Verification
+
+// ✅ Auth scaffolding (required import of Auth above)
 Auth::routes(['verify' => true]);
 
 // Authenticated Routes
@@ -49,6 +58,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/post-delete-account', [CommonuserController::class, 'deleteAccount'])->name('delete-account');
 
     Route::post('/image-upload', [SellerController::class, 'imageUpload'])->name('image-upload');
+    Route::post('/admin/blot/manual', [App\Http\Controllers\BlotController::class, 'run'])->name('blot.manual');
+
 
     // Utility Routes
     Route::get('/clear', function () {
@@ -70,7 +81,7 @@ Route::prefix('buyer')->middleware(['auth', 'buyer'])->group(function () {
     // Route::view('/dashboard', 'buyer.dashboard')->name('buyer.dashboard');
     Route::view('/edit', 'buyer.edit')->name('buyer.static-edit-view');
     Route::view('/billing-account', 'buyer.billing-account')->name('buyer.billing.account');
-    Route::view('/chat-messages', 'buyer.chatMessagees')->name('buyer.chatMessagees');
+    Route::view('/chat-messages', 'buyer.chatMessages')->name('buyer.chatMessagees.send');
     Route::view('/public-profile', 'buyer.public-profile-view')->name('buyer.public.profile.view');
     Route::view('/change-password', 'buyer.change-password')->name('buyer.changePassword');
 });
@@ -107,24 +118,27 @@ Route::prefix('video')->middleware(['auth'])->group(function () {
     Route::get('/live-page-videoget/{id}', [\App\Http\Controllers\BuyerController::class, 'liveStreamPageVideoget'])
         ->name('livestream.live-pageget');
 
-    // Video Calling cancel routes
-    Route::get('/calling-cancel', [\App\Http\Controllers\BuyerController::class, 'videoCallingCancel'])
-        ->name('video.callingCancle');
+  // 🎥 Video Calling Cancel
+Route::get('/calling-cancel', [\App\Http\Controllers\BuyerController::class, 'videoCallingCancel'])
+    ->name('video.calling.cancel.view'); // GET for displaying cancel view
 
-    Route::post('/calling-cancel', [\App\Http\Controllers\AudioVideoController::class, 'callingCancel'])
-        ->name('video.callingCancel.post');
+Route::post('/calling-cancel', [\App\Http\Controllers\AudioVideoController::class, 'callingCancel'])
+    ->name('video.calling.cancel.submit'); // POST for submitting cancel action
 
-    // Video Popup cancel
-    Route::post('/video-popup-cancel', [\App\Http\Controllers\AudioVideoController::class, 'videoPopupCancel'])
-        ->name('video.videopopupcancel');
+// 🚫 Video Popup Cancel (GET + POST, both supported for flexibility)
+Route::get('/video-popup-cancel', [\App\Http\Controllers\AudioVideoController::class, 'videoPopupCancel'])
+    ->name('video.videopopupcancel'); // Required to fix `route not defined` error
 
-    // Video Get Receiver Data
-    Route::post('/video-get-receiver-data', [\App\Http\Controllers\AudioVideoController::class, 'videoGetReceiverData'])
-        ->name('video.videogetreceiverdata');
+Route::post('/video-popup-cancel', [\App\Http\Controllers\AudioVideoController::class, 'videoPopupCancelSubmit'])
+    ->name('video.popup.cancel.submit'); // Optional if you plan to POST from JS
 
-    // Video Store Data (newly added)
-    Route::post('/video-store-data', [\App\Http\Controllers\AudioVideoController::class, 'videoStoreData'])
-        ->name('video.videostoredata');
+// 📡 Video Receiver Data
+Route::post('/video/get-receiver-data', [\App\Http\Controllers\AudioVideoController::class, 'videoGetReceiverData'])
+    ->name('video.receiver.data'); // RESTful format: /video/get-receiver-data
+
+// 💾 Store Video Call Data
+Route::post('/video/store-data', [\App\Http\Controllers\AudioVideoController::class, 'videoStoreData'])
+    ->name('video.store.data'); // RESTful path, consistent naming
 
 });
 
@@ -143,14 +157,15 @@ Route::view('/refund-policy', 'refund')->name('refund-policy');
 Route::view('/contact-us', 'contact-us')->name('contact-us.index');
 Route::post('/contact-us/store', [ContactController::class, 'store'])->name('contact.store');
 
-Route::view('/blog', 'blog.index')->name('blog.index');
+Route::view('/blog', 'blog.index')->name('blog.index.alt');
 Route::get('/talent-mall', function() {
     return view('talent.index');
-})->name('talent.index');
+    })->name('talent.mall.index');
 
 Route::get('/talent-mall/{slug}', [TalentMallController::class, 'show'])->name('talent-mall.show');
-Route::view('/star-search', 'search.index')->name('search.index');
-Route::view('/social-buzz', 'social-buzz.index')->name('social-buzz.index');
+Route::view('/star-search', 'search.index')->name('star.search');
+Route::view('/social-buzz', 'social-buzz.index')->name('social.buzz');
+
 
 
 /*
@@ -164,9 +179,9 @@ Route::view('/social-buzz', 'social-buzz.index')->name('social-buzz.index');
 |
 */
 
-// Route::get('/', function () {
-//     return view('welcome');
-// });
+    Route::get('/', function () {
+    return view('welcome');
+    });
 
 
     // ******************* IOS Domain Verification Code ***************** \\
@@ -354,9 +369,9 @@ Route::group(['prefix' => 'video','middleware' => 'auth'], function ()
        // Start Video Calling Code
     Route::get('/video-calling-storedata', 'BuyerController@videoCallingStoredata')
     ->name('web.video-calling-storedata');
-    Route::get('/video-calling-cancle', 'BuyerController@videoCallingCancle')->name('video.callingCancle');
+    Route::get('/video-calling-cancel', 'BuyerController@videoCallingCancel')->name('video.callingCancel');
     Route::get('/video-calling-getreceiverdata', 'BuyerController@videoCallinggetdata')->name('video.videogetreceiverdata');
-    Route::get('/video-calling-popupcancel', 'BuyerController@videoPopupcancelsr')->name('video.videopopupcancel');
+    Route::get('/video-calling-popupcancel', 'BuyerController@videoPopupcancelsr')->name('video.popupcancel.action');
         // End video Calling code
 
         // Start Live Stream video route
@@ -388,7 +403,7 @@ Route::get('buyer-seller/delete-message/{id}', 'ChatMessageController@deleteInbo
 Route::post('buyer-seller/check-delete-message', 'ChatMessageController@checkDeleteInboxMessage');
 Route::get('buyer-seller/auto-reply', 'ChatMessageController@sendAutoMessage');
 
-Route::post('/blogs/save-other-liks', 'BlogController@addBlogLinks');
+// Route::post('/blogs/save-other-liks', 'BlogController@addBlogLinks'); // Temporarily disabled – controller under BLOT review
 
 
 Route::post('/stripe-callback-status', 'Api\PaymentController@stripeCallbackStatus');
@@ -415,4 +430,10 @@ Route::get('/testing', 'TestsitemapController@index');
 Route::get('feed', [RSSFeedController::class, 'index']);
 Route::get('comments-feed', [RSSFeedController::class, 'comments']);
 
-});                
+
+// ✅ Google AdSense OAuth
+Route::get('/adsense/authorize', [AdSenseAuthController::class, 'redirect'])->name('adsense.auth');
+Route::get('/adsense/callback', [AdSenseAuthController::class, 'callback'])->name('adsense.callback');
+
+});
+           

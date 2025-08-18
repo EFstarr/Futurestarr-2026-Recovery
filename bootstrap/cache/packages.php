@@ -26,24 +26,24 @@
   ),
   'darkaonline/l5-swagger' => 
   array (
-    'providers' => 
-    array (
-      0 => 'L5Swagger\\L5SwaggerServiceProvider',
-    ),
     'aliases' => 
     array (
       'L5Swagger' => 'L5Swagger\\L5SwaggerFacade',
     ),
+    'providers' => 
+    array (
+      0 => 'L5Swagger\\L5SwaggerServiceProvider',
+    ),
   ),
   'facade/ignition' => 
   array (
-    'providers' => 
-    array (
-      0 => 'Facade\\Ignition\\IgnitionServiceProvider',
-    ),
     'aliases' => 
     array (
       'Flare' => 'Facade\\Ignition\\Facades\\Flare',
+    ),
+    'providers' => 
+    array (
+      0 => 'Facade\\Ignition\\IgnitionServiceProvider',
     ),
   ),
   'fideloper/proxy' => 
@@ -69,13 +69,13 @@
   ),
   'intervention/image' => 
   array (
-    'providers' => 
-    array (
-      0 => 'Intervention\\Image\\ImageServiceProvider',
-    ),
     'aliases' => 
     array (
       'Image' => 'Intervention\\Image\\Facades\\Image',
+    ),
+    'providers' => 
+    array (
+      0 => 'Intervention\\Image\\ImageServiceProvider',
     ),
   ),
   'laravel/sail' => 
@@ -87,13 +87,13 @@
   ),
   'laravel/socialite' => 
   array (
-    'providers' => 
-    array (
-      0 => 'Laravel\\Socialite\\SocialiteServiceProvider',
-    ),
     'aliases' => 
     array (
       'Socialite' => 'Laravel\\Socialite\\Facades\\Socialite',
+    ),
+    'providers' => 
+    array (
+      0 => 'Laravel\\Socialite\\SocialiteServiceProvider',
     ),
   ),
   'laravel/tinker' => 
@@ -124,13 +124,13 @@
   ),
   'madnest/madzipper' => 
   array (
-    'providers' => 
-    array (
-      0 => 'Madnest\\Madzipper\\MadzipperServiceProvider',
-    ),
     'aliases' => 
     array (
       'Madzipper' => 'Madnest\\Madzipper\\Madzipper',
+    ),
+    'providers' => 
+    array (
+      0 => 'Madnest\\Madzipper\\MadzipperServiceProvider',
     ),
   ),
   'nesbot/carbon' => 
@@ -145,6 +145,18 @@
     'providers' => 
     array (
       0 => 'NunoMaduro\\Collision\\Adapters\\Laravel\\CollisionServiceProvider',
+    ),
+  ),
+  'php-open-source-saver/jwt-auth' => 
+  array (
+    'aliases' => 
+    array (
+      'JWTAuth' => 'PHPOpenSourceSaver\\JWTAuth\\Facades\\JWTAuth',
+      'JWTFactory' => 'PHPOpenSourceSaver\\JWTAuth\\Facades\\JWTFactory',
+    ),
+    'providers' => 
+    array (
+      0 => 'PHPOpenSourceSaver\\JWTAuth\\Providers\\LaravelServiceProvider',
     ),
   ),
   'renatomarinho/laravel-page-speed' => 
@@ -170,24 +182,31 @@
   ),
   'spatie/laravel-image-optimizer' => 
   array (
-    'providers' => 
-    array (
-      0 => 'Spatie\\LaravelImageOptimizer\\ImageOptimizerServiceProvider',
-    ),
     'aliases' => 
     array (
       'ImageOptimizer' => 'Spatie\\LaravelImageOptimizer\\Facades\\ImageOptimizer',
     ),
+    'providers' => 
+    array (
+      0 => 'Spatie\\LaravelImageOptimizer\\ImageOptimizerServiceProvider',
+    ),
   ),
   'spatie/laravel-responsecache' => 
   array (
+    'aliases' => 
+    array (
+      'ResponseCache' => 'Spatie\\ResponseCache\\Facades\\ResponseCache',
+    ),
     'providers' => 
     array (
       0 => 'Spatie\\ResponseCache\\ResponseCacheServiceProvider',
     ),
-    'aliases' => 
+  ),
+  'spatie/laravel-sitemap' => 
+  array (
+    'providers' => 
     array (
-      'ResponseCache' => 'Spatie\\ResponseCache\\Facades\\ResponseCache',
+      0 => 'Spatie\\Sitemap\\SitemapServiceProvider',
     ),
   ),
   'tightenco/ziggy' => 
@@ -197,37 +216,25 @@
       0 => 'Tightenco\\Ziggy\\ZiggyServiceProvider',
     ),
   ),
-  'tymon/jwt-auth' => 
+  'unisharp/laravel-filemanager' => 
   array (
     'aliases' => 
     array (
-      'JWTAuth' => 'Tymon\\JWTAuth\\Facades\\JWTAuth',
-      'JWTFactory' => 'Tymon\\JWTAuth\\Facades\\JWTFactory',
     ),
-    'providers' => 
-    array (
-      0 => 'Tymon\\JWTAuth\\Providers\\LaravelServiceProvider',
-    ),
-  ),
-  'unisharp/laravel-filemanager' => 
-  array (
     'providers' => 
     array (
       0 => 'UniSharp\\LaravelFilemanager\\LaravelFilemanagerServiceProvider',
     ),
-    'aliases' => 
-    array (
-    ),
   ),
   'vedmant/laravel-feed-reader' => 
   array (
-    'providers' => 
-    array (
-      0 => 'Vedmant\\FeedReader\\FeedReaderServiceProvider',
-    ),
     'aliases' => 
     array (
       'FeedReader' => 'Vedmant\\FeedReader\\Facades\\FeedReader',
+    ),
+    'providers' => 
+    array (
+      0 => 'Vedmant\\FeedReader\\FeedReaderServiceProvider',
     ),
   ),
 );

@@ -47,7 +47,7 @@ class PaymentController extends HomeController {
      * @return void
      */
     public function __construct() {
-        parent::__construct();
+        // FIX(1755419706): parent::__construct() removed; parent has no constructor
         /** setup PayPal api context **/
         $paypal_conf = \Config::get('paypal');
         $this->_api_context = new ApiContext(new OAuthTokenCredential($paypal_conf['client_id'], $paypal_conf['secret']));

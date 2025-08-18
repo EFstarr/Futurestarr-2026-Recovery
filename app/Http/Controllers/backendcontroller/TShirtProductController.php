@@ -37,8 +37,8 @@ class TShirtProductController extends Controller
     private $_api_context;
     
     public function __construct() {
-        // parent::__construct();
-        $paypal_configuration = \Config::get('paypal');
+        //// FIX($ts):  // [autofix] removed parent::__construct();
+$paypal_configuration = \Config::get('paypal');
         $this->_api_context = new ApiContext(new OAuthTokenCredential($paypal_configuration['client_id'], $paypal_configuration['secret']));
         $this->_api_context->setConfig($paypal_configuration['settings']);
     }
