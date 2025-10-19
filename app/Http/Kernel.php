@@ -9,10 +9,7 @@ class Kernel extends HttpKernel
     /**
      * The application's global HTTP middleware stack.
      * These middleware are run during every request to your application.
-     * @var array
      */
-=======
-    /*** The application's global HTTP middleware stack.** These middleware are run during every request to your application.** @var array */
     protected $middleware = [
         \App\Http\Middleware\TrustProxies::class,
         \Fruitcake\Cors\HandleCors::class,
@@ -20,63 +17,36 @@ class Kernel extends HttpKernel
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
-
-        // Temporarily disabled AddCspHeader due to conflict
-        // \App\Http\Middleware\AddCspHeader::class,
-
-        // Temporarily disabled LaravelPageSpeed middleware due to conflicts causing 500 errors
-        // \RenatoMarinho\LaravelPageSpeed\Middleware\InlineCss::class,
-        // \RenatoMarinho\LaravelPageSpeed\Middleware\ElideAttributes::class,
-        // \RenatoMarinho\LaravelPageSpeed\Middleware\InsertDNSPrefetch::class,
-        // \RenatoMarinho\LaravelPageSpeed\Middleware\RemoveComments::class,
-        // \RenatoMarinho\LaravelPageSpeed\Middleware\CollapseWhitespace::class,
+        // \App\Http\Middleware\AddCspHeader::class, // Kept disabled as per original file
     ];
 
     /**
      * The application's route middleware groups.
-     * @var array
      */
-=======
-        \App\Http\Middleware\AddCspHeader::class,
-
-        \RenatoMarinho\LaravelPageSpeed\Middleware\InlineCss::class,
-        \RenatoMarinho\LaravelPageSpeed\Middleware\ElideAttributes::class,
-        \RenatoMarinho\LaravelPageSpeed\Middleware\InsertDNSPrefetch::class,
-        \RenatoMarinho\LaravelPageSpeed\Middleware\RemoveComments::class,
-        \RenatoMarinho\LaravelPageSpeed\Middleware\CollapseWhitespace::class,
-
-    ];
-
-    /*** The application's route middleware groups.** @var array */
->>>>>>> f0705508e8c0060532772ac15564c55684f770e3
     protected $middlewareGroups = [
         'web' => [
             \App\Http\Middleware\EncryptCookies::class,
             \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
             \Illuminate\Session\Middleware\StartSession::class,
-            // \Illuminate\Session\Middleware\AuthenticateSession::class,
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\LastUserActivity::class,
-            \App\Http\Middleware\HandleInertiaRequests::class,
+            // \App\Http\Middleware\HandleInertiaRequests::class, // For Inertia.js frontends
         ],
 
         'api' => [
-            // 'throttle:api',
-            \Illuminate\Routing\Middleware\SubstituteBindings::class,            
+            'throttle:api',
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
     ];
 
     /**
      * The application's route middleware.
      * These middleware may be assigned to groups or used individually.
-     * @var array
      */
-=======
-    /*** The application's route middleware.** These middleware may be assigned to groups or used individually.** @var array*/
-
     protected $routeMiddleware = [
+        // Laravel Defaults
         'auth' => \App\Http\Middleware\Authenticate::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
@@ -86,12 +56,13 @@ class Kernel extends HttpKernel
         'signed' => \Illuminate\Routing\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
-        'buyer' => \App\Http\Middleware\BuyerMiddleware::class,
-        'seller' => \App\Http\Middleware\SellerMiddleware::class,
+
+        // Custom Middleware
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
-        'jwt' => \App\Http\Middleware\Mobile\JwtMiddleware::class,
-        'XSS' => \App\Http\Middleware\Mobile\XSS::class,
         'api-access' => \App\Http\Middleware\Mobile\JwtAuthToken::class,
-        'activity' => \App\Http\Middleware\LastUserActivity::class,
+        'buyer' => \App\Http\Middleware\BuyerMiddleware::class,
+        'jwt' => \App\Http\Middleware\Mobile\JwtMiddleware::class,
+        'seller' => \App\Http\Middleware\SellerMiddleware::class,
+        'xss' => \App\Http\Middleware\Mobile\XSS::class, // Standardized to lowercase
     ];
 }

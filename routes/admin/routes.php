@@ -1,142 +1,101 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\{
+    AdminController,
+    BlogController,
+    BlogCommentController,
+    UserController,
+    PageController,
+    EmailController,
+    SeoController,
+    SupportChatController,
+    SupportChatGuestController,
+    StarSearchCategoriesController,
+    SiteConfigController,
+    ProductController
+};
+
 /*
 |--------------------------------------------------------------------------
-| Web Routes Admin Dashboard
+| Admin Routes
 |--------------------------------------------------------------------------
 |
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
+| All routes for the admin dashboard. They are automatically prefixed with
+| '/admin' and the name 'admin.'. All routes in this file are protected
+| by the 'auth', 'admin', and 'xss' middleware.
 |
 */
 
-//Route::get('/admin/dashboard', 'Admin\AdminController@index')->name('admin.dashboard');
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'xss'])->group(function () {
 
+    // Dashboard
+    Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard-social-share', [AdminController::class, 'create'])->name('dashboard-social-share');
+    Route::get('/change-password', [AdminController::class, 'change_password'])->name('change-password');
+    Route::post('/update-password', [AdminController::class, 'update_password'])->name('update-password');
+    
+    // Global Notifications
+    Route::get('/message-send', [AdminController::class, 'notificationSendAlluser'])->name('notification.create');
+    Route::post('/message-send', [AdminController::class, 'notificationSendAll_user'])->name('notification.send');
 
-Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin', 'XSS']], function () {
+    // Blog Management
+    Route::prefix('blog')->name('blog.')->group(function () {
+        Route::get('/', [BlogController::class, 'index'])->name('index');
+        Route::get('/create', [BlogController::class, 'create'])->name('create');
+        Route::post('/store', [BlogController::class, 'store'])->name('store');
+        Route::get('/edit/{id}', [BlogController::class, 'edit'])->name('edit');
+        Route::post('/update/{id}', [BlogController::class, 'tinyblogUpdate'])->name('update');
+        Route::delete('/delete/{id}', [BlogController::class, 'destroy'])->name('delete');
+        Route::post('/bulk-delete', [BlogController::class, 'bulk_delete'])->name('bulk-delete');
+        
+        // Status & Roles
+        Route::get('blog-role', [BlogController::class, 'blog_role'])->name('role');
+        Route::post('/approve/{id}', [BlogController::class, 'approve'])->name('approve');
+        Route::post('/unapprove/{id}', [BlogController::class, 'unapprove'])->name('unapprove');
 
-       Route::get('/dashboard', 'Admin\AdminController@index')->name('admin.dashboard');
-       Route::get('/dashboard-social-share', 'Admin\AdminController@create')->name('dashboard-social-share');
+        // Tags
+        Route::get('/tags', [BlogController::class, 'tags'])->name('tags.index');
+        Route::get('/tags/create', [BlogController::class, 'create_tag'])->name('tags.create');
+        Route::post('/tags/store', [BlogController::class, 'store_tag'])->name('tags.store');
+        
+        // Comments
+        Route::get('/comments', [BlogCommentController::class, 'index'])->name('comments.index');
+        Route::post('/comments/status/{blogId}', [BlogCommentController::class, 'update'])->name('comments.status');
+    });
 
-      Route::get('/admin/change-password', 'Admin\AdminController@change_password')->name('admin.change-password');
-      Route::post('/admin/update-password', 'Admin\AdminController@update_password')->name('admin.update-password');
-      Route::get('/message-send', 'Admin\AdminController@notificationSendAlluser')->name('admin.notification.createpage');
-       Route::post('/message-send', 'Admin\AdminController@notificationSendAll_user')->name('admin.notification.create');
+    // User Management
+    Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::post('/deactivate/{id}', [UserController::class, 'userDeactive'])->name('deactivate');
+        Route::post('/activate/{id}', [UserController::class, 'userStatusActive'])->name('activate');
+        Route::get('/monthly-signups', [UserController::class, 'create'])->name('monthly-signups');
+    });
 
-});
+    // Page & Talent Management
+    Route::prefix('pages')->name('pages.')->group(function () {
+        Route::get('/talent-approval', [PageController::class, 'index'])->name('talent-approval');
+        Route::post('/talent-approval', [PageController::class, 'store'])->name('talent.store');
+        Route::delete('/delete-product/{id}', [PageController::class, 'destroy'])->name('talent.delete');
+        Route::post('/talent-bulk-delete', [PageController::class, 'bulk_delete'])->name('talent.bulk-delete');
+    });
 
-Route::group(['prefix' => 'admin/blog', 'middleware' => ['auth', 'admin', 'XSS']], function () {
+    // SEO Management
+    Route::prefix('seo')->name('seo.')->group(function () {
+        Route::get('/dashboard', [SeoController::class, 'index'])->name('index');
+        Route::get('/setting', [SeoController::class, 'create'])->name('setting');
+        Route::post('/store', [SeoController::class, 'store'])->name('store');
+        Route::get('/edit/{id}', [SeoController::class, 'edit'])->name('edit');
+        Route::post('/update/{id}', [SeoController::class, 'update'])->name('update');
+    });
 
-     Route::get('/', 'Admin\BlogController@index')->name('admin.blog');
-     Route::get('blog-role', 'Admin\BlogController@blog_role')->name('admin.blog-role');
+    // Site Configuration
+    Route::prefix('site-config')->name('site-config.')->group(function () {
+        Route::get('/', [SiteConfigController::class, 'index'])->name('index');
+        Route::post('/store', [SiteConfigController::class, 'store'])->name('store');
+    });
 
-
-
-     // Route::get('/search', 'Admin\BlogController@index')->name('admin.blog.search');
-     Route::get('/create', 'Admin\BlogController@create')->name('admin.blog.create');
-
-     //This Blog Store Route Note Work Usefull Route Line No. 135 
-    //  Route::post('/store', 'Admin\BlogController@store')->name('admin.blog.store');
-
-     Route::get('/edit/{id}', 'Admin\BlogController@edit')->name('admin.blog.edit');
-Route::post('/approve/{id}', 'Admin\BlogController@approve')->name('admin.blog.approve');
-Route::post('/unapprove/{id}', 'Admin\BlogController@unapprove')->name('admin.blog.unapprove');
-
-    //  Route::post('/update/{id}', 'Admin\BlogController@update')->name('admin.blog.update');
-     Route::post('/delete-blog/{id}', 'Admin\BlogController@destroy')->name('admin.blog.delete');
-     Route::post('/blog-bulk-delete', 'Admin\BlogController@bulk_delete')->name('blog.bulk.delete');
-
-     Route::get('/tags', 'Admin\BlogController@tags')->name('admin.tags');
-     Route::get('/create-tag', 'Admin\BlogController@create_tag')->name('admin.create-tag');
-     Route::post('/store-tag', 'Admin\BlogController@store_tag')->name('admin.blog.store-tag');
-     Route::post('/search-tag', 'Admin\BlogController@tag_listing')->name('admin.search-tag');
-
-     Route::get('/comments', 'Admin\BlogCommentController@index')->name('admin.blog.comment');
-     Route::post('/comment-status/{blogId}', 'Admin\BlogCommentController@update')->name('admin.blog.comment.status');
-
-
+    // Product Management
+    Route::resource('products', ProductController::class)->except(['show']);
     
 });
-
-Route::group(['prefix' => 'admin/users', 'middleware' => ['auth', 'admin', 'XSS']], function () {
-    Route::get('/', 'Admin\UserController@index')->name('admin.users');
-     
-    Route::get('/user-deactive/{id}', 'Admin\UserController@userDeactive')->name('admin.users-deactive');
-     
-    Route::get('/user-active/{id}', 'Admin\UserController@userStatusActive')->name('admin.users-active');
-    
-     Route::get('/monthly-signup', 'Admin\UserController@create')->name('admin.monthly-signup');
-   });
-
-Route::group(['prefix' => 'admin/page', 'middleware' => ['auth', 'admin', 'XSS']], function () 
-{
-  Route::get('/talent-approve-disapprove', 'Admin\PageController@index')->name('admin.pages');
-  Route::post('/talent-approve-disapprove', 'Admin\PageController@store')->name('admin.talent.store');
-  Route::post('/delete-product/{id}', 'Admin\PageController@destroy')->name('admin.talent.delete');
-  Route::post('/talent-bulk-delete', 'Admin\PageController@bulk_delete')->name('talent.bulk.delete');
-});
-
-Route::group(['prefix' => 'admin/email', 'middleware' => ['auth', 'admin', 'XSS']], function () {
-  Route::get('/monthly', 'Admin\EmailController@index')->name('admin.emails');
-  Route::get('/compose', 'Admin\EmailController@create')->name('admin.compose-email');
-  Route::post('/send-email', 'Admin\EmailController@store')->name('admin.send-email');
-  });
-
-Route::group(['prefix' => 'admin/seo', 'middleware' => ['auth', 'admin', 'XSS']], function () 
-{
-  Route::get('/dashboard', 'Admin\SeoController@index')->name('admin.seo');
-  Route::get('/setting', 'Admin\SeoController@create')->name('admin.seo.setting');
-  Route::post('/store', 'Admin\SeoController@store')->name('admin.seo.store');
-  Route::get('/edit/{id}', 'Admin\SeoController@edit')->name('admin.seo.edit');
-  Route::post('/update/{id}', 'Admin\SeoController@update')->name('admin.seo.update');
-});
-
-Route::group(['prefix' => 'admin/chat_support', 'middleware' => ['auth', 'admin', 'XSS']], function () 
-{
-  Route::get('/', 'Admin\SupportChatController@index')->name('admin.chat.support');
-  Route::get('api/get-unread/{receiver_id}/{sender_id}', 'Admin\SupportChatController@getUnreadMessages')->name('admin.chat.get.unread');
-  Route::get('api/get-chat/{receiver_id}/{sender_id}', 'Admin\SupportChatController@getChatMessages')->name('admin.chat.get.messages');
-  Route::post('api/send/message', 'Admin\SupportChatController@store')->name('admin.chat.message.store');
-});
-
-Route::group(['prefix' => 'admin/guest_chat_support', 'middleware' => ['auth', 'admin', 'XSS']], function () 
-{
-     Route::get('/', 'Admin\SupportChatGuestController@index')->name('admin.guest.chat.support');
-     Route::get('api/get-unread/{receiver_id}/{sender_id}', 'Admin\SupportChatGuestController@getUnreadMessages')->name('admin.guest.chat.get.unread');
-     Route::get('api/get-chat/{receiver_id}/{sender_id}', 'Admin\SupportChatGuestController@getChatMessages')->name('admin.guest.chat.get.messages');
-     Route::post('api/send/message', 'Admin\SupportChatGuestController@store')->name('admin.guest.chat.message.store');
-});
-
-Route::group(['prefix' => 'admin/starr-search-category', 'middleware' => ['auth', 'admin', 'XSS']], function () 
-{
-  Route::get('/', 'Admin\StarSearchCategoriesController@index')->name('admin.starr-search.categories');
-  Route::get('/{id}', 'Admin\StarSearchCategoriesController@edit')->name('admin.starr-search.edit');
-  Route::post('/{id}', 'Admin\StarSearchCategoriesController@update')->name('admin.starr-search.update');
-});
-
-Route::group(['prefix' => 'admin/site-config', 'middleware' => ['auth', 'admin', 'XSS']], function () 
-{
-  Route::get('/', 'Admin\SiteConfigController@index')->name('admin.site.config');
-  Route::post('/store', 'Admin\SiteConfigController@store')->name('admin.site.config.store');
-});
-
-Route::group(['prefix' => 'admin/product', 'middleware' => ['auth', 'admin', 'XSS']], function () 
-{
-  Route::get('/', 'Admin\ProductController@index')->name('admin.product.index');
-  Route::get('/create', 'Admin\ProductController@create')->name('admin.product.create');
-  Route::post('/', 'Admin\ProductController@store')->name('admin.product.store');
-  Route::get('/edit/{id}', 'Admin\ProductController@edit')->name('admin.product.edit');
-  Route::post('product-update', 'Admin\ProductController@update')->name('admin.product.update');
-  Route::get('product-delete/{id}', 'Admin\ProductController@destroy')->name('admin.product.delete');
-  Route::get('/media-upload', 'Admin\ProductController@mediaUpload')->name('admin.product.media');
-  Route::post('/media-upload', 'Admin\ProductController@mediaUploadStore')->name('admin.product.mediastore');
-  Route::post('publish', 'Admin\ProductController@publish')->name('admin.product.publish');
-});
-
-  // Route::get('/tinyindex', 'Admin\BlogController@testtinymce');
-
-    // *****************tinyMCE Blog Create Route****************\\
-  Route::post('/tinytest', 'Admin\BlogController@testmce')->middleware('admin')->name('admin.blog.test');
-   Route::post('/update/{id}', 'Admin\BlogController@tinyblogUpdate')->middleware('admin')->name('admin.blog.update');
-   Route::post('/store', 'Admin\BlogController@store')->middleware('admin')->name('admin.blog.store');

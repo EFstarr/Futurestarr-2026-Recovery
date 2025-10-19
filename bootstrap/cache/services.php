@@ -52,12 +52,13 @@
     48 => 'Vedmant\\FeedReader\\FeedReaderServiceProvider',
     49 => 'Tymon\\JWTAuth\\Providers\\LaravelServiceProvider',
     50 => 'Madnest\\Madzipper\\MadzipperServiceProvider',
-    51 => 'App\\Providers\\AppServiceProvider',
-    52 => 'App\\Providers\\AuthServiceProvider',
-    53 => 'App\\Providers\\EventServiceProvider',
-    54 => 'App\\Providers\\RouteServiceProvider',
-    55 => 'App\\Providers\\VideoCallServiceProvider',
-    56 => 'Laravel\\Socialite\\SocialiteServiceProvider',
+    51 => 'Laravel\\Socialite\\SocialiteServiceProvider',
+    52 => 'App\\Providers\\AppServiceProvider',
+    53 => 'App\\Providers\\AuthServiceProvider',
+    54 => 'App\\Providers\\EventServiceProvider',
+    55 => 'App\\Providers\\RouteServiceProvider',
+    56 => 'App\\Providers\\VideoCallServiceProvider',
+    57 => 'App\\Providers\\ViewServiceProvider',
   ),
   'eager' => 
   array (
@@ -100,6 +101,7 @@
     36 => 'App\\Providers\\EventServiceProvider',
     37 => 'App\\Providers\\RouteServiceProvider',
     38 => 'App\\Providers\\VideoCallServiceProvider',
+    39 => 'App\\Providers\\ViewServiceProvider',
   ),
   'deferred' => 
   array (

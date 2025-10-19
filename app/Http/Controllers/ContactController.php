@@ -2,39 +2,49 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
+use App\Models\Contact;
+use App\Mail\ContactFormMail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+use App\Http\Requests\StoreContactRequest;
 
 class ContactController extends Controller
 {
-    public function store(Request $request)
+    /**
+     * Display the contact form view.
+     * This fixes the 'Method index does not exist' error.
+     */
+    public function index(): View
     {
-        // Validate input
-        $validated = $request->validate([
-            'name'    => 'required|string|max:100',
-            'email'   => 'required|email|max:255',
-            'phone'   => 'nullable|string|max:20',
-            'message' => 'required|string|max:1000',
-        ]);
+        return view('contact-us');
+    }
 
+    /**
+     * Store a new contact form submission.
+     *
+     * @param StoreContactRequest $request
+     * @return RedirectResponse
+     */
+    public function store(StoreContactRequest $request): RedirectResponse
+    {
         try {
-            $visitorUser = (object) $validated;
+            // Validation is automatically handled by StoreContactRequest.
+            // 1. Save the message to your database (this is best practice)
+            $contact = Contact::create($request->validated());
 
-            Mail::send('emails.contact', [
-                'user_name'    => $visitorUser->name,
-                'visitorUser'  => $visitorUser,
-            ], function ($message) use ($visitorUser) {
-                $message->from('custserv@futurestarr.com', 'FutureStarr Support');
-                $message->to('custserv@futurestarr.com', 'Customer Service');
-                $message->replyTo($visitorUser->email, $visitorUser->name);
-                $message->subject('New Contact Message from ' . $visitorUser->name);
-            });
+            // 2. Send the email using a modern Mailable class
+            Mail::to('custserv@futurestarr.com')->send(new ContactFormMail($contact));
 
-            return back()->with('success', 'Your message has been sent successfully!');
+            return back()->with('success', 'Thank you for contacting us! We will get back to you shortly.');
+
         } catch (\Exception $e) {
-            Log::error('Contact form error: ' . $e->getMessage());
-            return back()->withErrors('Oops! Something went wrong. Please try again later.');
+            // Log the error for debugging
+            Log::error('Contact form submission error: ' . $e->getMessage());
+
+            // Return a user-friendly error message
+            return back()->withInput()->withErrors('Oops! Something went wrong. Please try again later.');
         }
     }
 }

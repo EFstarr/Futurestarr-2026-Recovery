@@ -1,0 +1,33 @@
+/* Custom styles from talent.blade.php */
+.detail-blog-secss p {
+    text-align: justify;
+}
+.start_receiver_div #sender-video-call-div #sender-video-call-subdiv {
+    font-size: 80px!important; 
+    text-align: center!important; 
+    background-color:white!important; 
+    height: 250px!important;
+}
+@media(max-width:768px) {
+    .footer-box ul {
+        padding: 9px 0 0;
+    }
+    a.navbar-brand {
+        top: 23px;
+        left: 145px;
+        width: 120%;
+    }
+    .main-slider .owl-dots {
+        bottom: 2px;
+    }
+    .main-slider .owl-dots .owl-dot {
+        width: 15px;
+        height: 15px;
+    }
+    .aside-title:after {
+        top:99%;
+    }
+    .hpfs01 {
+        margin-top: 1px!important;
+    }
+}

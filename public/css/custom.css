@@ -1,0 +1,41 @@
+.btn-customm {
+    margin-top: 5px !important;
+    display: inline-block;
+    padding: 10px 15px !important;
+    color: white;
+    background-color: transparent;
+    border: 2px solid white;
+    border-radius: 10px !important;
+    text-align: center;
+    text-decoration: none;
+    font-size: 12px !important;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    line-height: 13px !important;
+}
+
+.btn-customm:hover {
+    background-color: white;
+    color: #007bff;
+    text-decoration: none;
+}
+
+.btn-customm .header-icon {
+    margin-right: 8px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* Fix for logo margin on guest vs. auth */
+.navbar-brand img {
+    margin: 3px !important;
+}
+.navbar-brand.header-login-sec img {
+     margin: 3px !important;
+}
+@media (max-width: 767px) { /* Mobile */
+    .navbar-brand:not(.header-login-sec) img {
+        margin: -24px !important; 
+        margin-left: 9px !important;
+    }
+}
