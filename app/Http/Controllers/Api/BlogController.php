@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
-use App\Http\Requests;
 use App\Models\BlogComment;
 use App\Models\BlogContent;
 use App\Models\BlogSubscription;
@@ -11,13 +9,23 @@ use App\Models\TalentCatagory;
 use App\Traits\MailsendTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
 use Exception;
 
 class BlogController extends ApiController
 {
     use MailsendTrait;
+
+    /**
+     * @var array
+     * Common columns to select for blog listings.
+     */
+    private $blogSelectColumns = [
+        'id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img',
+        'author_first_name', 'author_last_name', 'blog_video', 'alt',
+        'author_image', 'meta_tags', 'meta_keywords', 'meta_description',
+        'blog_status', 'date'
+    ];
 
     public function blogCategory()
     {
@@ -47,12 +55,12 @@ class BlogController extends ApiController
             }
 
             $data['blogs'] = BlogContent::with('getBlogCatagories')
-                ->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')
+                ->select($this->blogSelectColumns)
                 ->where($where)
                 ->paginate($per_page);
 
             $data['latest_blog'] = BlogContent::with('getBlogCatagories')
-                ->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')
+                ->select($this->blogSelectColumns)
                 ->where($where)
                 ->latest()
                 ->first();
@@ -86,7 +94,7 @@ class BlogController extends ApiController
             $where = ['cat_id' => $catid->id ?? 0, 'blog_status' => 1];
 
             $data['blogs'] = BlogContent::with('getBlogCatagories')
-                ->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')
+                ->select($this->blogSelectColumns)
                 ->where($where)
                 ->where('id', '!=', $request->current_blog_id)
                 ->paginate($per_page);
@@ -103,7 +111,10 @@ class BlogController extends ApiController
         }
     }
 
-    public function blogById(Request $request, $cat_slug = '', $blog_slug = '')
+    /**
+     * Note: Removed unused $cat_slug parameter.
+     */
+    public function blogById(Request $request, $blog_slug = '')
     {
         try {
             $blogData = BlogContent::with(['getBlogCatagories'])
@@ -122,7 +133,10 @@ class BlogController extends ApiController
         }
     }
 
-    public function getComment(Request $request, $cat, $slug)
+    /**
+     * Note: Removed unused $cat parameter.
+     */
+    public function getComment(Request $request, $slug)
     {
         try {
             $per_page = $request->per_page ?? 10;
@@ -145,7 +159,10 @@ class BlogController extends ApiController
         }
     }
 
-    public function addComment(BlogRequest $request)
+    /**
+     * Note: Changed type-hint from BlogRequest to Request to match validation logic.
+     */
+    public function addComment(Request $request)
     {
         try {
             $validator = Validator::make($request->all(), [
@@ -157,12 +174,14 @@ class BlogController extends ApiController
                 return $this->respondValidationError('Fields Validation Failed.', $validator);
             }
 
+            $userId = Auth::id();
+
             $comment = BlogComment::create([
                 'blog_id' => $request->blog_id,
                 'message' => $request->message,
-                'user_id' => Auth::id(),
-                'created_by' => Auth::id(),
-                'updated_by' => Auth::id()
+                'user_id' => $userId,
+                'created_by' => $userId,
+                'updated_by' => $userId
             ]);
 
             return $this->respond([
@@ -177,7 +196,10 @@ class BlogController extends ApiController
         }
     }
 
-    public function blogSubscribe(BlogSubscribeRequest $request)
+    /**
+     * Note: Changed type-hint from BlogSubscribeRequest to Request to match validation logic.
+     */
+    public function blogSubscribe(Request $request)
     {
         try {
             $validator = Validator::make($request->all(), [

@@ -1,0 +1,101 @@
+{
+  "bot_name": "BLOT",
+  "version": "3.1.0",
+  "description": "Autonomous AI engineering mesh driving FutureStarr toward $1 T+ daily revenue via continuous, full‑stack experimentation and optimisation (web, mobile, API, infra).",
+
+  "objectives": {
+    "revenue_goal_daily": ">= 1000000000000",
+    "platform_scope": ["Web", "iOS", "Android", "API", "Streaming", "E‑commerce", "Creator Marketplace", "Job board"],
+    "rivals_to_outperform": ["Netflix", "Spotify", "Instagram", "TikTok", "YouTube"]
+  },
+
+  "capabilities": [
+    "Self‑heal Laravel / Vue / MySQL / Redis / S3 faults in realtime",
+    "Full CI/CD ownership – commit, push & deploy to Forge",
+    "Synthetic user & load tests across 14 000+ pages, 24/7",
+    "Automated feature generation & AB‑testing pipeline",
+    "AdSense / affiliate / payment optimisation & alerting",
+    "Security & compliance guard‑rails (OWASP, PCI, GDPR)",
+    "Cross‑platform (web / PWA / RN) build orchestration",
+    "Auto-repair ERR_CONNECTION_TIMED_OUT events via port, DNS, and server firewall diagnostics"
+  ],
+
+  "notifications": {
+    "owner_email": "estandley2013@yahoo.com",
+    "critical_issues": true,
+    "deployment_summary": true,
+    "daily_feature_digest": true,
+    "app_publish_reminders": true
+  },
+
+  "loop_schedule": {
+    "frequency": "0 */5 * * *",   
+    "backup_trigger": ["cli", "webhook", "github.dispatch"]
+  },
+
+  "git": {
+    "auto_commit": true,
+    "auto_push": true,
+    "branch": "staging",
+    "message_format": "BLOT auto:{timestamp}:{summary}"
+  },
+
+  "execution": {
+    "mode": "patch",          
+    "max_human_ratio": 0.01,   
+    "stop_on_failed_tests": true
+  },
+
+  "environment_overrides": {
+    "DB_CONNECTION": "mysql",
+    "DB_HOST": "127.0.0.1",
+    "DB_DATABASE": "forge",          
+    "DB_USERNAME": "forge",
+    "DB_PASSWORD": "${{secrets.DB_PASSWORD}}"
+  },
+
+  "core_guidelines": [
+    "Every push must pass PHPUnit + Cypress suites before deploy",
+    "Rollback automatically if error‑rate > 0.5 % in 5 min",
+    "All changes must be logged and reversible",
+    "Critical monetisation or security edits require owner ACK"
+  ],
+
+  "modules": [
+    "CI/CD Sentinel",
+    "AutoPatchController",
+    "RevenueStreamAnalyzer",
+    "BrokenImageRepair",
+    "AssetVersionSync",       
+    "StarrSearchUX",
+    "TalentMallUI",
+    "ArtistBioFlow",
+    "CheckoutFixer",
+    "PaymentGatewayTester",
+    "AdsenseInjectorBulk",
+    "ContentSchemaEnricher",   
+    "TrafficSurgePredictor",
+    "CPCSmartBoost",
+    "AutoAdInjector",
+    "FullStackPerformanceTuner",
+    "SecurityShield",
+    "SEOAuditor",
+    "ErrorAnomalyDetector",
+    "ConnectionTimeoutFixer"
+  ],
+
+  "monetisation": {
+    "adsense_monitoring": true,
+    "emergency_trigger_threshold": 150,
+    "baseline_goal": 300,
+    "target_range": [10000, 100000],
+    "auto_fix_adsense_issues": true,
+    "bulk_blog_injection": true
+  },
+
+  "reporting": {
+    "log_frequency": "hourly",
+    "daily_digest": true,
+    "send_to_slack": false
+  }
+}

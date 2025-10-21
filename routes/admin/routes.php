@@ -29,12 +29,12 @@ use App\Http\Controllers\Admin\{
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'xss'])->group(function () {
 
-    // Dashboard
+    // Dashboard & Core Admin
     Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
     Route::get('/dashboard-social-share', [AdminController::class, 'create'])->name('dashboard-social-share');
     Route::get('/change-password', [AdminController::class, 'change_password'])->name('change-password');
     Route::post('/update-password', [AdminController::class, 'update_password'])->name('update-password');
-    
+
     // Global Notifications
     Route::get('/message-send', [AdminController::class, 'notificationSendAlluser'])->name('notification.create');
     Route::post('/message-send', [AdminController::class, 'notificationSendAll_user'])->name('notification.send');
@@ -46,7 +46,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'xss'])->gr
         Route::post('/store', [BlogController::class, 'store'])->name('store');
         Route::get('/edit/{id}', [BlogController::class, 'edit'])->name('edit');
         Route::post('/update/{id}', [BlogController::class, 'tinyblogUpdate'])->name('update');
-        Route::delete('/delete/{id}', [BlogController::class, 'destroy'])->name('delete');
+        Route::post('/delete-blog/{id}', [BlogController::class, 'destroy'])->name('delete');
         Route::post('/bulk-delete', [BlogController::class, 'bulk_delete'])->name('bulk-delete');
         
         // Status & Roles
@@ -76,8 +76,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'xss'])->gr
     Route::prefix('pages')->name('pages.')->group(function () {
         Route::get('/talent-approval', [PageController::class, 'index'])->name('talent-approval');
         Route::post('/talent-approval', [PageController::class, 'store'])->name('talent.store');
-        Route::delete('/delete-product/{id}', [PageController::class, 'destroy'])->name('talent.delete');
+        Route::post('/delete-product/{id}', [PageController::class, 'destroy'])->name('talent.delete');
         Route::post('/talent-bulk-delete', [PageController::class, 'bulk_delete'])->name('talent.bulk-delete');
+    });
+    
+    // Email Management
+    Route::prefix('email')->name('email.')->group(function () {
+        Route::get('/monthly', [EmailController::class, 'index'])->name('monthly');
+        Route::get('/compose', [EmailController::class, 'create'])->name('compose');
+        Route::post('/send-email', [EmailController::class, 'store'])->name('send');
     });
 
     // SEO Management
@@ -89,6 +96,29 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'xss'])->gr
         Route::post('/update/{id}', [SeoController::class, 'update'])->name('update');
     });
 
+    // Support Chat
+    Route::prefix('chat_support')->name('chat.')->group(function () {
+        Route::get('/', [SupportChatController::class, 'index'])->name('support');
+        Route::get('api/get-unread/{receiver_id}/{sender_id}', [SupportChatController::class, 'getUnreadMessages'])->name('get.unread');
+        Route::get('api/get-chat/{receiver_id}/{sender_id}', [SupportChatController::class, 'getChatMessages'])->name('get.messages');
+        Route::post('api/send/message', [SupportChatController::class, 'store'])->name('message.store');
+    });
+    
+    // Guest Support Chat
+    Route::prefix('guest_chat_support')->name('guest.chat.')->group(function () {
+        Route::get('/', [SupportChatGuestController::class, 'index'])->name('support');
+        Route::get('api/get-unread/{receiver_id}/{sender_id}', [SupportChatGuestController::class, 'getUnreadMessages'])->name('get.unread');
+        Route::get('api/get-chat/{receiver_id}/{sender_id}', [SupportChatGuestController::class, 'getChatMessages'])->name('get.messages');
+        Route::post('api/send/message', [SupportChatGuestController::class, 'store'])->name('message.store');
+    });
+
+    // Star Search Categories
+    Route::prefix('starr-search-category')->name('starr-search.')->group(function () {
+        Route::get('/', [StarSearchCategoriesController::class, 'index'])->name('categories');
+        Route::get('/{id}', [StarSearchCategoriesController::class, 'edit'])->name('edit');
+        Route::post('/{id}', [StarSearchCategoriesController::class, 'update'])->name('update');
+    });
+
     // Site Configuration
     Route::prefix('site-config')->name('site-config.')->group(function () {
         Route::get('/', [SiteConfigController::class, 'index'])->name('index');
@@ -96,6 +126,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'xss'])->gr
     });
 
     // Product Management
-    Route::resource('products', ProductController::class)->except(['show']);
-    
+    Route::prefix('product')->name('product.')->group(function () {
+        Route::get('/', [ProductController::class, 'index'])->name('index');
+        Route::get('/create', [ProductController::class, 'create'])->name('create');
+        Route::post('/', [ProductController::class, 'store'])->name('store');
+        Route::get('/edit/{id}', [ProductController::class, 'edit'])->name('edit');
+        Route::post('product-update', [ProductController::class, 'update'])->name('update');
+        Route::get('product-delete/{id}', [ProductController::class, 'destroy'])->name('delete');
+        Route::get('/media-upload', [ProductController::class, 'mediaUpload'])->name('media');
+        Route::post('/media-upload', [ProductController::class, 'mediaUploadStore'])->name('mediastore');
+        Route::post('publish', [ProductController::class, 'publish'])->name('publish');
+    });
 });

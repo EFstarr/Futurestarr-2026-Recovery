@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Release tag (e.g., release-20250407-230341)'
+        description: 'Release tag (e.g., release-20250613-203112)'
         required: true
   release:
     types: [published]
@@ -17,8 +17,8 @@ jobs:
     steps:
       - name: 🧰 Install GitHub CLI
         run: |
-          sudo apt update
-          sudo apt install -y gh
+          sudo apt update -y
+          sudo apt install -y gh unzip openssh-client
 
       - name: 📥 Download release zip from GitHub Releases
         env:
@@ -29,7 +29,7 @@ jobs:
             --repo FutureStarr-Media-Dev/futurestarr \
             --pattern '*.zip'
 
-      - name: 🔐 Setup SSH
+      - name: 🔐 Set up SSH
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
@@ -42,36 +42,42 @@ jobs:
           RELEASE_NAME="$TAG_NAME"
           ZIP_FILE="$RELEASE_NAME.zip"
           DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
-          ENV_SOURCE="/home/u2-juwunp0pgyog/envs/staging2.env"
-          APP_PATH="/home/u2-juwunp0pgyog/www/staging2.futurestarr.com"
-          TMP_PATH="\$APP_PATH/tmp-\$RELEASE_NAME"
+          ENV_SOURCE="${{ secrets.ENV_PATH }}"
+          APP_PATH="${{ secrets.APP_PATH }}"
+          TMP_PATH="$APP_PATH/tmp-$RELEASE_NAME"
 
-          # Upload zip to server
+          echo "Uploading $ZIP_FILE to $DEPLOY_DIR..."
           scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"$DEPLOY_DIR"
 
-          # Remote deployment logic
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
+          echo "Running remote deployment script..."
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
             set -e
-            RELEASE_NAME=\"$RELEASE_NAME\"
-            ZIP_FILE=\"$ZIP_FILE\"
-            DEPLOY_DIR=\"$DEPLOY_DIR\"
-            ENV_SOURCE=\"$ENV_SOURCE\"
-            APP_PATH=\"$APP_PATH\"
-            TMP_PATH=\"$APP_PATH/tmp-$RELEASE_NAME\"
 
-            cd \"\$DEPLOY_DIR\"
-            unzip -o -q \"\$ZIP_FILE\" -d \"\$TMP_PATH\"
+            echo "🔄 Starting deployment of $RELEASE_NAME..."
+            cd "$DEPLOY_DIR"
+            unzip -o -q "$ZIP_FILE" -d "$TMP_PATH"
 
-            INNER_DIR=\"\$(find \"\$TMP_PATH\" -mindepth 1 -maxdepth 1 -type d)\"
+            INNER_DIR=$(find "$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
+            cp -R "$INNER_DIR/"* "$APP_PATH/"
+            cp -f "$ENV_SOURCE" "$APP_PATH/.env"
 
-            cp -R \"\$INNER_DIR/\"* \"\$APP_PATH/\"
-            cp -f \"\$ENV_SOURCE\" \"\$APP_PATH/.env\"
-
-            if [ -d \"\$APP_PATH/public_html\" ]; then
-              rm -rf \"\$APP_PATH/public_html\"
+            if [ -d "$APP_PATH/public_html" ]; then
+              rm -rf "$APP_PATH/public_html"
             fi
-            mv \"\$APP_PATH/public\" \"\$APP_PATH/public_html\"
-            rm -rf \"\$TMP_PATH\"
+            mv "$APP_PATH/public" "$APP_PATH/public_html"
 
-            echo \"✅ Deployed \$RELEASE_NAME with public → public_html in \$APP_PATH\"
-          "
+            cd "$APP_PATH"
+
+            echo "🧼 Running Laravel cleanup..."
+            php artisan config:clear
+            php artisan config:cache
+            php artisan view:cache
+
+            echo "🧪 Optional: Running migrations..."
+            php artisan migrate --force || echo '⚠️ Migration skipped or failed'
+
+            echo "🧹 Cleaning temp..."
+            rm -rf "$TMP_PATH"
+
+            echo "✅ Deployment of $RELEASE_NAME to staging complete."
+          EOF

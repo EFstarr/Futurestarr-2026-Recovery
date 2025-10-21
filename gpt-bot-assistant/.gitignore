@@ -1,0 +1,2 @@
+# Prevent GPT logs from being tracked
+storage/app/gpt-bot-assistant/logs/*

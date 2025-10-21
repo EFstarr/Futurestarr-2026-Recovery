@@ -5,45 +5,37 @@ namespace App\Console;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
-use App\Console\Commands\AutoFillMeta;
-use App\Console\Commands\GenerateSitemap;
-use App\Console\Commands\GenerateNewsSitemap;
-use App\Console\Commands\videocallend;
-
 class Kernel extends ConsoleKernel
 {
     /**
      * The Artisan commands provided by your application.
      *
-     * @var array
+     * @var array<int, class-string|string>
      */
     protected $commands = [
-        GenerateSitemap::class,
-        GenerateNewsSitemap::class,
-        AutoFillMeta::class,
-        videocallend::class,
+        //
     ];
 
     /**
      * Define the application's command schedule.
-     *
-     * @param  \Illuminate\Console\Scheduling\Schedule  $schedule
-     * @return void
      */
-    protected function schedule(Schedule $schedule)
+    protected function schedule(Schedule $schedule): void
     {
-        // Define your scheduled tasks here
+        // Example scheduled task (uncomment / adapt as needed)
+        // $schedule->command('queue:work --tries=3')->everyMinute()->withoutOverlapping();
+
+        // Add site-specific schedules here.
     }
 
     /**
      * Register the commands for the application.
-     *
-     * @return void
      */
-    protected function commands()
+    protected function commands(): void
     {
         $this->load(__DIR__ . '/Commands');
 
-        require base_path('routes/console.php');
+        if (file_exists(base_path('routes/console.php'))) {
+            require base_path('routes/console.php');
+        }
     }
 }

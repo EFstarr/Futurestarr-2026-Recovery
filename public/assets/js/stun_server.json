@@ -1,14 +1,17 @@
-const iceserver_candidate = 
-    [{
-        "urls": ["stun:stun.l.google.com:19302", 
-        "stun:stun1.l.google.com:19302", 
-        "stun:stun2.l.google.com:19302"]
-    }]
-=======
-const iceserver_candidate = 
-    [{
-        "urls": ["stun:stun.l.google.com:19302", 
-        "stun:stun1.l.google.com:19302", 
-        "stun:stun2.l.google.com:19302"]
-    }]
-            
+/**
+ * STUN Server Configuration
+ *
+ * This file provides a configuration array for WebRTC ICE servers.
+ * It primarily uses Google's public STUN servers. STUN (Session Traversal
+ * Utilities for NAT) servers are used to help establish a peer-to-peer
+ * connection between users who are behind NAT firewalls.
+ */
+const iceserver_candidate = [
+    {
+        "urls": [
+            "stun:stun.l.google.com:19302",
+            "stun:stun1.l.google.com:19302",
+            "stun:stun2.l.google.com:19302"
+        ]
+    }
+];

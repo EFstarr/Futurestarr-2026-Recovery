@@ -11,7 +11,7 @@
                 <span class="icon-bar"></span>
             </button>
             <a class="navbar-brand @auth header-login-sec @endauth" href="/" title="Future Starr">
-                <img loading="lazy" decoding="async" class="img-responsive sm-logo" alt="futurestarr logo" 
+                <img loading="lazy" decoding="async" class="img-responsive sm-logo" alt="futurestarr logo"
                      src="{{ asset('assets/images/futurelogo.png')}}">
             </a>
         </div>
@@ -20,7 +20,7 @@
                 <li class="{{ Route::currentRouteName() == 'home' ? 'active' : '' }}">
                     <a href="{{ route('home') }}">HOME</a>
                 </li>
-                
+
                 @auth
                     @php
                         $dashboardRoute = 'home'; // Default fallback
@@ -72,7 +72,7 @@
                                     <li><a href="{{ route('seller.edit')}}">Account Info</a></li>
                                     <li><a href="{{ route('seller.changePassword')}}">Security</a></li>
                                 @endif
-                                
+
                                 <li role="separator" class="divider"></li>
                                 <li>
                                     <a href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">Logout</a>
@@ -81,25 +81,22 @@
                             </ul>
                         </li>
                     @endif
+                     @if(Auth::user()->role_id == '3')
+                        <li>
+                            <a data-toggle="tooltip" title="Shopping Cart" class="btn btn-danger btn-sm b-btn cart-btn cart-align" href="{{ route('cart.index')}}">
+                                <span class="cart-count">{{ cartCount(Auth::user()->id) }}</span>
+                                <span class="fa fa-shopping-cart"></span>
+                            </a>
+                        </li>
+                    @endif
                 @endauth
 
                 <li class="{{ Route::currentRouteName() == 'contact-us.index' ? 'active' : '' }}">
                     <a href="{{ route('contact-us.index') }}" class="btn-customm">
-                        <i class="fas fa-phone header-icon"></i> {{ $site_config_phone }}
+                        <i class="fa fa-phone header-icon"></i> {{ $site_config_phone }}
                     </a>
                 </li>
             </ul>
         </div>
     </div>
 </nav>
-
-{{-- 
-    OPTIMIZATION NOTE:
-    All modals (Login, Register, Forgot Password, etc.) and the video call UI 
-    have been REMOVED from this header file.
-    
-    They must be placed in your main layout file (e.g., layouts/talent.blade.php) 
-    or a dedicated partial (e.g., layouts/partials/modals.blade.php)
-    so they are only loaded ONCE per page, not inside the header.
---}}
-

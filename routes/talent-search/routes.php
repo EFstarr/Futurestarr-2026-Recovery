@@ -1,41 +1,28 @@
 <?php
 
-
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\SearchController;
+use App\Http\Controllers\TalentSearchController;
 
 /*
-
 |--------------------------------------------------------------------------
-
-| Web Routes Star search
-
+| Star Search Routes
 |--------------------------------------------------------------------------
-
 |
-
-| Here is where you can register web routes for your application. These
-
-| routes are loaded by the RouteServiceProvider within a group which
-
-| contains the "web" middleware group. Now create something great!
-
+| These routes handle the "star search" and "talent search" functionalities.
+| They are loaded by the RouteServiceProvider within the 'web' middleware
+| group.
 |
-
 */
 
-Route::group(['prefix' => 'star-search'], function () 
+Route::prefix('star-search')->name('search.')->group(function () {
 
-{
+    // The main page for star search, which can optionally be filtered by a slug.
+    // e.g., /star-search/actors
+    Route::get('/{slug?}', [SearchController::class, 'indexnew'])->name('index');
 
-    // Route::get('/{slug?}', 'SearchController@index')->name('search.index');
-
-   Route::get('/{slug?}', 'SearchController@indexnew')->name('search.index');
-
-  
+    // Handles the form submission for a talent search.
+    // e.g., POST /star-search/search
+    Route::post('/search', [TalentSearchController::class, 'index'])->name('talent');
 
 });
-
-
-
-//  Route::get('starr/{slug?}', 'SearchController@indexnew')->name('search.newstarr');
-
- Route::post('/search', 'TalentSearchController@index')->name('search');

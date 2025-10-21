@@ -1,6 +1,7 @@
  <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\{
     // Core & Public
     HomeController,
@@ -25,6 +26,7 @@ use App\Http\Controllers\{
     BuyerController,
     MessagesController,
     AudioVideoController,
+    RidersController, // Added from merge
 
     // SEO & Feeds
     RSSFeedController,
@@ -38,15 +40,18 @@ use App\Http\Controllers\{
 |--------------------------------------------------------------------------
 | These routes are accessible to everyone.
 */
-Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// Use the new HomeController method for the Vite-powered homepage
+Route::get('/', [HomeController::class, 'newhome2'])->name('home');
+
 Route::get('/home-more', [HomeController::class, 'homeMore'])->name('home.more');
 Route::get('/talent-mall', [TalentMallController::class, 'index'])->name('talent.index');
 Route::get('/talent-mall/{slug}', [TalentMallController::class, 'show'])->name('talent-mall.show');
 
-// ** NEW ** Unified Public Profile Route using Route Model Binding
+// Unified Public Profile Route using Route Model Binding
 Route::get('/profile/{user:public_profile}', [PublicProfileController::class, 'show'])->name('public.profile.show');
 
-// Static Views
+// Static Views (Names corrected to fix errors)
 Route::view('/about-us', 'about')->name('about-us');
 Route::view('/privacy-policy', 'privacy')->name('privacy-policy');
 Route::view('/term-conditions', 'terms')->name('term-conditions');
@@ -78,10 +83,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/email/resend', [VerificationController::class, 'resend'])->name('verification.resend');
 });
 
-// Google AdSense OAuth
-Route::get('/adsense/authorize', [AdSenseAuthController::class, 'redirect'])->name('adsense.auth');
-Route::get('/adsense/callback', [AdSenseAuthController::class, 'callback'])->name('adsense.callback');
-
 
 /*
 |--------------------------------------------------------------------------
@@ -109,7 +110,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 */
 // Buyer Dashboard
 Route::prefix('buyer')->name('buyer.')->middleware(['auth', 'buyer'])->group(function () {
-    Route::view('/dashboard', 'buyer.dashboard')->name('dashboard');
+    Route::get('/dashboard', [BuyerController::class, 'index'])->name('dashboard');
     Route::view('/edit', 'buyer.edit')->name('edit');
     // ... other buyer dashboard routes
 });
@@ -139,7 +140,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // All routes from your 'routes/admin/routes.php' should be consolidated here.
     // Example:
     Route::get('/dashboard', [App\Http\Controllers\Admin\AdminController::class, 'index'])->name('dashboard');
-    Route::resource('users', App\Http\Controllers\Admin\UserController::class);
 });
 
 
@@ -157,7 +157,14 @@ Route::get('feed', [RSSFeedController::class, 'index']);
 | 7. Webhooks & Verification
 |--------------------------------------------------------------------------
 */
+// Stripe Webhook
 Route::post('/stripe-callback-status', [App\Http\Controllers\Api\PaymentController::class, 'stripeCallbackStatus']);
+
+// Apple Pay Verification
 Route::get('.well-known/apple-developer-merchantid-domain-association.txt', function () {
     return response(config('services.apple_pay.domain_verification_key'))->header('Content-Type', 'text/plain');
 });
+
+// Google AdSense OAuth
+Route::get('/adsense/authorize', [AdSenseAuthController::class, 'redirect'])->name('adsense.auth');
+Route::get('/adsense/callback', [AdSenseAuthController::class, 'callback'])->name('adsense.callback');

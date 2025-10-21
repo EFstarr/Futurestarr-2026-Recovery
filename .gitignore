@@ -1,96 +1,86 @@
-HEAD
-/node_modules/
-/vendor/
-/public/storage
-/storage/*.key
-/storage/framework/cache/*
-/storage/framework/sessions/*
-/storage/framework/testing/*
-/storage/framework/views/*
-/storage/logs/*.log
-.env
-.env.*
-composer.lock
-# Laravel
-/vendor
+# ===================================================================
+#  Dependencies (Never commit these to Git)
+# ===================================================================
 /node_modules
+/vendor
+
+# ===================================================================
+#  Laravel & Framework Files
+# ===================================================================
+# Compiled assets and public files
 /public/hot
 /public/build
 /public/storage
+
+# Storage files (except for .gitkeep placeholders)
 /storage/*.key
 /storage/app/public
 /storage/debugbar
-/storage/framework/cache/*
-/storage/framework/sessions/*
-/storage/framework/views/*
 /storage/logs/*
+!/storage/logs/.gitkeep
+
+/storage/framework/cache/*
+!/storage/framework/cache/.gitkeep
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitkeep
+/storage/framework/views/*
+!/storage/framework/views/.gitkeep
+
+# Compiled framework caches
+bootstrap/cache/*.php
+!bootstrap/cache/.gitignore
+
+# ===================================================================
+#  Configuration & Sensitive Files
+# ===================================================================
 .env
+.env.*
 .env.*.backup
 .phpunit.result.cache
 
-# Allow .gitkeep files
-!/storage/framework/cache/.gitkeep
-!/storage/framework/sessions/.gitkeep
-!/storage/framework/views/.gitkeep
+# ===================================================================
+#  Build Tools & Lock Files
+# ===================================================================
+# Composer
+composer.lock
 
-# Laravel Sail
+# Laravel Sail (if used)
 docker-compose.override.yml
 
-# Vite
+# Vite (for modern frontend builds)
 .vite
 resources/js/.vitepress/dist
 resources/js/.vitepress/cache
 
-# NPM
-
+# NPM, Yarn, PNPM log files
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
- HEAD
-# OS files
+# ===================================================================
+#  OS & IDE Generated Files
+# ===================================================================
+# macOS
 .DS_Store
+
+# Windows
 Thumbs.db
 ehthumbs.db
 Desktop.ini
 Icon?
 
-# IDE files
+# IDEs (VS Code, PhpStorm, etc.)
 .idea/
 .vscode/
 *.iml
 .phpstorm.meta.php
 
+# ===================================================================
+#  Optional Laravel Packages
+# ===================================================================
 # Laravel Telescope
 storage/telescope
 
 # Laravel Horizon
 storage/horizon
-
-# Compiled caches (Laravel specific)
-bootstrap/cache/*.php
-!bootstrap/cache/.gitignore
-
-# Composer
-composer.lock
-
-# IDEs
-.idea
-*.iml
-
-# OS generated
-.DS_Store
-Thumbs.db
-ehthumbs.db
-Icon?
-Desktop.ini
-
-# Optional: if you use Laravel Telescope
-storage/telescope
-
-# Optional: if you use Laravel Horizon
-storage/horizon
-
-# Optional: if you use Xdebug with PhpStorm and store debug outputs
-.phpstorm.meta.php

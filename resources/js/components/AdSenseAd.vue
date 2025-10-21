@@ -1,109 +1,147 @@
 <template>
-  <!-- Wrapper div forces minimum width -->
+  <!--
+    This wrapper div acts as a container for the ad.
+    It has a minimum width to prevent layout collapse before the ad loads.
+    The ref="adContainer" allows us to reference this element in the script.
+  -->
   <div
     ref="adContainer"
     class="adsense-wrapper"
-    style="min-width: 300px; width: 100%; display: block; overflow: hidden;">
-  </div>
+  ></div>
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue';
 
+// --- Component Properties (Props) ---
 const props = defineProps({
-  slot: {
+  /**
+   * The unique ID for the AdSense ad slot.
+   * e.g., '1234567890'
+   */
+  adSlot: {
     type: String,
     required: true
   },
-  lazy: {
+  /**
+   * The publisher ID for your AdSense account.
+   * e.g., 'ca-pub-1234567890123456'
+   */
+  adClient: {
+    type: String,
+    required: true,
+  },
+  /**
+   * If true, the ad will only load when it becomes visible in the viewport.
+   * This is highly recommended for performance.
+   */
+  isLazy: {
     type: Boolean,
-    default: true // Lazy load by default
+    default: true
   }
-})
+});
 
-const adContainer = ref(null)
-let observer = null
+// --- Template Refs & State ---
+const adContainer = ref(null);
+let observer = null;
 
+// --- Lifecycle Hooks ---
+
+/**
+ * When the component is mounted, decide whether to load the ad
+ * immediately or set up the Intersection Observer for lazy loading.
+ */
 onMounted(() => {
-  if (props.lazy) {
-    nextTick(() => {
-      observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            loadAd()
-            observer.unobserve(adContainer.value)
-          }
-        })
-      }, { rootMargin: '50px' })
-
-      if (adContainer.value) {
-        observer.observe(adContainer.value)
-      }
-    })
+  if (props.isLazy) {
+    // Use nextTick to ensure the DOM element is available
+    nextTick(setupIntersectionObserver);
   } else {
-    loadAd()
+    loadAd();
   }
-})
+});
 
+/**
+ * Before the component is unmounted, disconnect the Intersection Observer
+ * to prevent memory leaks.
+ */
 onBeforeUnmount(() => {
   if (observer && adContainer.value) {
-    observer.unobserve(adContainer.value)
+    observer.unobserve(adContainer.value);
   }
-})
+});
 
+// --- Methods ---
+
+/**
+ * Sets up an Intersection Observer to watch the ad container.
+ * When the container enters the viewport, it triggers the ad load.
+ */
+function setupIntersectionObserver() {
+  observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        loadAd();
+        // Stop observing once the ad is loaded.
+        if (adContainer.value) {
+            observer.unobserve(adContainer.value);
+        }
+      }
+    });
+  }, { rootMargin: '50px' }); // Load when the ad is 50px away from the viewport
+
+  if (adContainer.value) {
+    observer.observe(adContainer.value);
+  }
+}
+
+/**
+ * Dynamically creates and injects the AdSense <ins> and <script> tags
+ * into the DOM to load and display the ad.
+ */
 function loadAd() {
-  if (!adContainer.value) return
-
-  // Remove any previous ads
-  adContainer.value.innerHTML = ''
-
-  const ins = document.createElement('ins')
-  ins.className = 'adsbygoogle'
-  ins.style.display = 'block'
-  ins.setAttribute('data-ad-client', 'ca-pub-5874817565023470')
-  ins.setAttribute('data-ad-slot', props.slot)
-  ins.setAttribute('data-ad-format', 'auto')
-  ins.setAttribute('data-full-width-responsive', 'true')
-
-  adContainer.value.appendChild(ins)
-
-  // Only add script once per page
-  if (!window.adsbygoogle) {
-    const script = document.createElement('script')
-    script.async = true
-    script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
-    document.head.appendChild(script)
+  if (!adContainer.value) {
+    console.error("AdSense: Ad container not found.");
+    return;
   }
 
+  // Clear any previous content
+  adContainer.value.innerHTML = '';
+
+  // Create the <ins> element for the ad
+  const ins = document.createElement('ins');
+  ins.className = 'adsbygoogle';
+  ins.style.display = 'block';
+  ins.setAttribute('data-ad-client', props.adClient);
+  ins.setAttribute('data-ad-slot', props.adSlot);
+  ins.setAttribute('data-ad-format', 'auto');
+  ins.setAttribute('data-full-width-responsive', 'true');
+
+  adContainer.value.appendChild(ins);
+
+  // Load the AdSense script if it's not already on the page
+  if (!window.adsbygoogle) {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
+    script.onerror = () => console.error("AdSense: Failed to load the adsbygoogle.js script.");
+    document.head.appendChild(script);
+  }
+
+  // Push the ad request to AdSense
   try {
-    (window.adsbygoogle = window.adsbygoogle || []).push({})
+    (window.adsbygoogle = window.adsbygoogle || []).push({});
   } catch (e) {
-    console.error('AdSense load error:', e)
+    console.error('AdSense: Could not push ad request.', e);
   }
 }
 </script>
 
-
-
-
-=======
-    <div class="adsense-ad" v-if="showAd">
-      <ins class="adsbygoogle"
-           style="display:block"
-           data-ad-client="ca-pub-5874817565023470"
-           data-ad-slot="1805327372"
-           data-ad-format="auto"></ins>
-    </div>
-  </template>
-  
-  <script setup>
-  import { onMounted } from 'vue';
-  
-  const showAd = true; 
-  
-  onMounted(() => {
-    if (window.adsbygoogle) {
-      window.adsbygoogle.push({});
-    }
-  });
-  </script>
+<style scoped>
+.adsense-wrapper {
+  display: block;
+  overflow: hidden;
+  min-width: 300px;
+  width: 100%;
+  text-align: center;
+}
+</style>

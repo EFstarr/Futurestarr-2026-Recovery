@@ -1,27 +1,41 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
+
 /*
 |--------------------------------------------------------------------------
-| Web Routes Seller Dashboard
+| Blog Routes
 |--------------------------------------------------------------------------
 |
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
+| Organized blog-related routes for viewing, posting, commenting,
+| and legacy redirects. Compatible with BLOT module structure.
 |
 */
-Route::group(['prefix' => 'blog'], function () 
-{
-	 Route::get('/{blogId?}', 'BlogController@index')->name('blog.index');
-    // Route::get('/{slug?}', 'BlogController@index')->name('blog.index');
-    //Route::get('/{slug}', 'BlogController@singleDetailedRq')->name('blog.detailed');
-    Route::any('/{category}/{blogId}', 'BlogController@singleDetailedRq')->name('blog.detailed');
-    Route::any('/subscribe', 'BlogController@store')->name('blog.subscribe.store');
+
+Route::prefix('blog')->group(function () {
+    // 🎯 Blog index or detailed view fallback
+    Route::get('/', 'BlogController@index')->name('blog.index');
+
+    // 🔁 Canonical blog detail route (category + ID)
+    Route::get('/{category}/{blogId}', 'BlogController@singleDetailedRq')
+         ->where(['category' => '[A-Za-z0-9\-]+', 'blogId' => '[0-9]+'])
+         ->name('blog.detailed');
+
+    // ✉️ Blog email subscriptions
+    Route::match(['get', 'post'], '/subscribe', 'BlogController@store')
+         ->name('blog.subscribe.store');
 });
-Route::get('public/index.php/blog/{category}/{blogId}', function () 
-{
-    return redirect('/blog/{category}/{blogId}');
+
+// 🧭 Legacy redirect to clean route
+Route::get('public/index.php/blog/{category}/{blogId}', function ($category, $blogId) {
+    return redirect("/blog/{$category}/{$blogId}", 301);
 });
+
+// 💬 Blog comment submission
 Route::any('/blogComment', 'CommentController@index')->name('comment.blog');
+
+// 📝 Blog post creation UI
 Route::get('/blog-post', 'BlogController@blogPostpage')->name('blog.post');
+
+// ✅ Blog post submission (admin/creator flow)
 Route::post('/blog-post-create', 'BlogController@blogPostpageCreate')->name('blog.post-create');
