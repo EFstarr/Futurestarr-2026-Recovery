@@ -23,6 +23,7 @@
         "@fortawesome/vue-fontawesome": "^3.0.8",
         "@headlessui/vue": "^1.7.23",
         "@inertiajs/vue3": "^2.0.6",
+        "@tailwindcss/postcss": "^4.1.15",
         "@vitejs/plugin-vue": "^5.2.3",
         "animate.css": "^4.1.1",
         "body-parser": "^1.20.0",
