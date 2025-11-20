@@ -17,8 +17,8 @@ class Kernel extends HttpKernel
         \App\Http\Middleware\TrustHosts::class, // Whitelists allowed host names
 
         // --- CORS -----------------------------------------------------------
-        \Fruitcake\Cors\HandleCors::class,
-
+        // \Fruitcake\Cors\HandleCors::class, // Handled by Laravel 11+
+        
         // --- Maintenance / Size / Input Hygiene ----------------------------
         \App\Http\Middleware\PreventRequestsDuringMaintenance::class,
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
@@ -29,13 +29,8 @@ class Kernel extends HttpKernel
         // Kept disabled in dev; can be enabled in production via an environment flag.
         // \App\Http\Middleware\AddCspHeader::class,
 
-        // --- Page-Speed Optimizations (disabled by default) ----------------
-        // Enable in production with env variable LARAVEL_PAGESPEED=true
+        // --- Page-Speed Optimizations (REMOVED) ----------------
         // \RenatoMarinho\LaravelPageSpeed\Middleware\InlineCss::class,
-        // \RenatoMarinho\LaravelPageSpeed\Middleware\ElideAttributes::class,
-        // \RenatoMarinho\LaravelPageSpeed\Middleware\InsertDNSPrefetch::class,
-        // \RenatoMarinho\LaravelPageSpeed\Middleware\RemoveComments::class,
-        // \RenatoMarinho\LaravelPageSpeed\Middleware\CollapseWhitespace::class,
     ];
 
     /**
@@ -72,29 +67,31 @@ class Kernel extends HttpKernel
      */
     protected $routeMiddleware = [
         // --- Core Authentication & Authorization ---------------------------
-        'auth'             => \App\Http\Middleware\Authenticate::class,
-        'auth.basic'       => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
-        'cache.headers'    => \Illuminate\Http\Middleware\SetCacheHeaders::class,
-        'can'              => \Illuminate\Auth\Middleware\Authorize::class,
-        'guest'            => \App\Http\Middleware\RedirectIfAuthenticated::class,
+        'auth' => \App\Http\Middleware\Authenticate::class,
+        'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
+        'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
+        'can' => \Illuminate\Auth\Middleware\Authorize::class,
+        'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,
-        'signed'           => \Illuminate\Routing\Middleware\ValidateSignature::class,
-        'throttle'         => \Illuminate\Routing\Middleware\ThrottleRequests::class,
-        'verified'         => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+        'signed' => \Illuminate\Routing\Middleware\ValidateSignature::class,
+        'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
+        'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
 
         // --- Custom Application Roles --------------------------------------
-        'admin'  => \App\Http\Middleware\AdminMiddleware::class,
-        'buyer'  => \App\Http\Middleware\BuyerMiddleware::class,
+        'admin' => \App\Http\Middleware\AdminMiddleware::class,
+        'buyer' => \App\Http\Middleware\BuyerMiddleware::class,
         'seller' => \App\Http\Middleware\SellerMiddleware::class,
 
         // --- Mobile / API Tokens -------------------------------------------
         'api-access' => \App\Http\Middleware\Mobile\JwtAuthToken::class,
-        'jwt'        => \App\Http\Middleware\Mobile\JwtMiddleware::class,
-        'xss'        => \App\Http\Middleware\Mobile\XSS::class,
+        'jwt' => \App\Http\Middleware\Mobile\JwtMiddleware::class,
+        'xss' => \App\Http\Middleware\Mobile\XSS::class,
 
         // --- Miscellaneous Custom Middleware -------------------------------
-        'activity'  => \App\Http\Middleware\LastUserActivity::class,
-        'signature' => \App\Http\Middleware\VerifyRightBlogger::class,
+        'activity' => \App\Http\Middleware\LastUserActivity::class,
+        
+        // --- CORRECTED CLASS PATH ---
+        'signature' => \App\Http\Middleware\VerifyRightBloggerSignature::class,
     ];
 
     /**
@@ -112,3 +109,4 @@ class Kernel extends HttpKernel
         \Illuminate\Auth\Middleware\Authorize::class,
     ];
 }
+

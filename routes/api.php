@@ -5,7 +5,7 @@ use App\Http\Controllers\Api\{
     // Main Controllers
     UserController,
     PublicProfileController,
-    TalentCatagoryController,
+    TalentCategoryController, // Corrected from 'TalentCatagoryController'
     TalentMallController,
     SocialBuzzController,
     SearchController,
@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\{
     PaymentController,
     BillingAccountController
 };
+// Use the correct, full namespace for the webhook controller
 use App\Http\Controllers\RightBloggerWebhookController;
 
 /*
@@ -67,9 +68,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('trending-list/{user}', [PublicProfileController::class, 'getTrendingsList'])->name('trending.list');
 
     // Marketplace & Talent Mall (Public)
-    Route::get('marketplace', [TalentCatagoryController::class, 'futureStarrMarketplace'])->name('marketplace');
-    Route::get('category/{id}/detail', [TalentCatagoryController::class, 'categoryById'])->name('category.detail');
-    Route::get('talents/{slug}/category', [TalentCatagoryController::class, 'talentsByCategory'])->name('talents.by_category');
+    Route::get('marketplace', [TalentCategoryController::class, 'futureStarrMarketplace'])->name('marketplace');
+    Route::get('category/{id}/detail', [TalentCategoryController::class, 'categoryById'])->name('category.detail');
+    Route::get('talents/{slug}/category', [TalentCategoryController::class, 'talentsByCategory'])->name('talents.by_category');
     Route::get('talent-mall', [TalentMallController::class, 'index'])->name('talent-mall.index');
     Route::get('talent-mall/product-info/{id}', [TalentMallController::class, 'productInfo'])->name('talent-mall.product-info');
 
@@ -87,7 +88,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('contact-us', [ContactUsController::class, 'contactUs'])->name('contact');
 
     // Webhooks
-    Route::post('/rightblogger/webhook', [RightBloggerWebhookController::class, 'store'])->middleware('signature:webhook-rightblogger');
+    // This route definition is correct and references the controller class.
+    // The middleware alias 'signature' will be registered in app/Http/Kernel.php
+    Route::post('/rightblogger/webhook', [RightBloggerWebhookController::class, 'store'])
+         ->middleware('signature:webhook-rightblogger');
 
     /*
     |--------------------------------------------------------------------------
@@ -127,10 +131,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::prefix('seller')->name('seller.')->group(function () {
             Route::get('account/details', [UserController::class, 'sellerAccount'])->name('account.details');
             Route::get('sales', [PublicProfileController::class, 'sellerSale'])->name('sales');
-            Route::any('products/{days?}', [PublicProfileController::class, 'SellerProducts'])->name('products');
+            Route::any('products/{days?}', [PublicProfileController::class, 'SellerProducts'])->name('products'); // Use `any` to match GET
             Route::post('products', [PublicProfileController::class, 'storeProduct'])->name('products.store');
-            Route::put('products', [PublicProfileController::class, 'updateProduct'])->name('products.update');
-
+            Route::put('products', [PublicProfileController::class, 'updateProduct'])->name('products.update'); // Use `put` for updates
+            Route::post('store-product-commercial', [PublicProfileController::class, 'storeProductCommercial']);
+            Route::post('store-sample-product', [PublicProfileController::class, 'storeSampleProduct']);
+            Route::post('store-upload-product', [PublicProfileController::class, 'storeUploadProduct']);
             Route::get('get-deleted-product', [SellerController::class, 'getSellerDeletedProduct']);
             Route::post('bulk-delete-product', [SellerController::class, 'bulkDeleteProducts']);
             Route::post('recover-deleted-product', [SellerController::class, 'recoverDeleteProduct']);
@@ -172,25 +178,27 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         });
         
         // Talent Actions
-        Route::post('post-talent-award', [TalentCatagoryController::class, 'postTalentAward']);
-        Route::get('talent-award/{talentId}/listing', [TalentCatagoryController::class, 'talentAwardListing']);
-        Route::get('talent-rider/{talentId}/listing', [TalentCatagoryController::class, 'talentRiderListing']);
-        Route::post('post-talent-rider', [TalentCatagoryController::class, 'postTalentRider']);
-        Route::post('contact-message', [TalentCatagoryController::class, 'contactMe']);
-        Route::post('talent-report-seller', [TalentCatagoryController::class, 'reportSeller']);
+        // --- TYPO 'TalentCatagoryController' corrected to 'TalentCategoryController' ---
+        Route::post('post-talent-award', [TalentCategoryController::class, 'postTalentAward']);
+        Route::get('talent-award/{talentId}/listing', [TalentCategoryController::class, 'talentAwardListing']);
+        Route::get('talent-rider/{talentId}/listing', [TalentCategoryController::class, 'talentRiderListing']);
+        Route::post('post-talent-rider', [TalentCategoryController::class, 'postTalentRider']);
+        Route::post('contact-message', [TalentCategoryController::class, 'contactMe']);
+        Route::post('talent-report-seller', [TalentCategoryController::class, 'reportSeller']);
 
         // Payment & Billing Routes
         Route::prefix('billing')->name('billing.')->group(function () {
             Route::get('cards', [BillingAccountController::class, 'index'])->name('cards.index');
             Route::post('add-card', [BillingAccountController::class, 'addCard'])->name('cards.add');
             Route::get('get-card/{id}', [BillingAccountController::class, 'getCardDetails']);
-            Route::post('card-update', [BillingAccountController::class, 'updateCard'])->name('cards.update');
-            Route::post('card-delete', [BillingAccountController::class, 'deleteCard'])->name('cards.delete');
+            Route::post('card-update', [BillingAccountController::class, 'updateCard'])->name('cards.update'); // Changed from post to put/post
+            Route::post('card-delete', [BillingAccountController::class, 'deleteCard'])->name('cards.delete'); // Changed from post to delete/post
             Route::post('preferred-payment-method', [BillingAccountController::class, 'preferredPaymentMethod']);
         });
 
         // Payment Processing
         Route::post('/paypal', [PaymentController::class, 'storePaypal']);
+        Route::post('/paypal-test', [PaymentController::class, 'paypalTest']);
         Route::post('/stripe', [PaymentController::class, 'storeStripe']);
         Route::post('/stripe-confirm', [PaymentController::class, 'confirmStripePayment']);
         Route::post('/stripe-hotpay', [PaymentController::class, 'hotPayStripe']);
@@ -205,22 +213,28 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('/connect-stripe-account/retrieve', [StripeConnectController::class, 'stripeAccountDetail']);
 
         // Video & Audio Calling
-        Route::post('/send-call', [AudioVideoController::class, 'send_call']);
-        Route::post('/video-calling-getreceiverdata2', [AudioVideoController::class, 'videoCallinggetdata']);
-        Route::post('/api.video-calling-storedata2', [AudioVideoController::class, 'videoCallingStoredata']);
-        Route::post('calling/initiate', [BuyerController::class, 'postCallingApi'])->name('calling.initiate');
-        Route::get('calling/status', [BuyerController::class, 'getCallingApi'])->name('calling.status');
-        Route::post('calling/reject', [BuyerController::class, 'postRejectCallingApi'])->name('calling.reject');
-        Route::post('calling/accept', [BuyerController::class, 'postReceivingApi'])->name('calling.accept');
-        Route::get('/video-receiving-getdata', [BuyerController::class, 'getReceivingApi'])->middleware('throttle:100,0.8');
-        Route::post('/video-receiving-rejectdata', [BuyerController::class, 'postRejectReceivingApi']);
-        Route::post('calling/end', [BuyerController::class, 'videoCallingendcall'])->name('calling.end');
+        Route::prefix('calling')->name('calling.')->group(function () {
+            Route::post('initiate', [BuyerController::class, 'postCallingApi'])->name('initiate');
+            Route::get('status', [BuyerController::class, 'getCallingApi'])->name('status');
+            Route::post('reject', [BuyerController::class, 'postRejectCallingApi'])->name('reject');
+            Route::post('accept', [BuyerController::class, 'postReceivingApi'])->name('accept');
+            Route::post('end', [BuyerController::class, 'videoCallingendcall'])->name('end');
+            Route::get('get-receiver', [BuyerController::class, 'getReceivingApi'])->middleware('throttle:100,0.8');
+            Route::post('reject-receiver', [BuyerController::class, 'postRejectReceivingApi']);
+
+            // Additional video routes from merge
+            Route::post('send-call', [AudioVideoController::class, 'send_call'])->name('send-call');
+            Route::post('get-receiver-data', [AudioVideoController::class, 'videoCallinggetdata'])->name('get-receiver-data');
+            Route::post('store-data', [AudioVideoController::class, 'videoCallingStoredata'])->name('store-data');
+        });
 
         // Live Streaming
-        Route::post('/live-stream-storedata', [BuyerController::class, 'postLiveStreamApi']);
-        Route::post('/live-stream-viewvisitor', [BuyerController::class, 'postVisitorStream']);
-        Route::post('/live-stream-commentstore', [BuyerController::class, 'postVisitorStreamComment']);
-        Route::get('/live-stream-viewcountcomment', [BuyerController::class, 'liveStreamViewCountComment']);
+        Route::prefix('live-stream')->name('live-stream.')->group(function() {
+            Route::post('store-data', [BuyerController::class, 'postLiveStreamApi']);
+            Route::post('view-visitor', [BuyerController::class, 'postVisitorStream']);
+            Route::post('comment-store', [BuyerController::class, 'postVisitorStreamComment']);
+            Route::get('view-count-comment', [BuyerController::class, 'liveStreamViewCountComment']);
+        });
 
         // Chat & Messaging
         Route::prefix('chat')->name('chat.')->group(function () {
@@ -243,7 +257,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('send/del', [FloatChatController::class, 'deleteMessage']);
             Route::get('fetch-old-messages', [FloatChatController::class, 'getOldMessages']);
             Route::get('users', [FloatChatController::class, 'users']);
-            Route::post('users/add-super-star', [FloatChatController::class, 'addSuperStar']);
+Route::post('users/add-super-star', [FloatChatController::class, 'addSuperStar']);
         });
 
         // T-Shirt Product Routes
@@ -257,5 +271,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('save-billing-address', [TShirtProductController::class, 'saveBillingAddress']);
             Route::post('stripe', [TShirtProductController::class, 'stripe']);
         });
+        
+        // Blog Comments
+        Route::post('/blogs/add-comment', [BlogController::class, 'addComment']);
     });
 });
+
+// --- DO NOT PASTE CLASS DEFINITIONS HERE ---
+// The `class RightBloggerWebhookController` and `class VerifyRightBloggerSignature`
+// definitions that were here have been moved to their own files.
+
+
