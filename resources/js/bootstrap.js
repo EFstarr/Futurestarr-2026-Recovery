@@ -1,14 +1,23 @@
-// window._ = require('lodash');
+/**
+ * Load Lodash
+ * A modern JavaScript utility library.
+ */
+import _ from 'lodash';
+window._ = _;
 
 /**
- * We'll load jQuery and the Bootstrap jQuery plugin which provides support
- * for JavaScript based Bootstrap features such as modals and tabs. This
- * code may be modified to fit the specific needs of your application.
+ * Load Axios
+ * This is CRITICAL for your Vue/Inertia app to communicate with the Laravel backend.
+ * It automatically handles the CSRF token so your requests don't fail.
  */
+import axios from 'axios';
+window.axios = axios;
 
-try {
-    window.Popper = require('popper.js').default;
-    window.$ = window.jQuery = require('jquery');
+window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
-    require('bootstrap');
-} catch (e) {}
+/**
+ * NOTE: jQuery and Bootstrap are NOT imported here.
+ * * 1. Your legacy pages load them via CDN in 'talent.blade.php'.
+ * 2. Your new pages use Tailwind CSS and Vue.js.
+ * * Importing them here would double-load the libraries and break your layout.
+ */

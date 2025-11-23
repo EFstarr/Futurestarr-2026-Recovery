@@ -9,8 +9,16 @@
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Overpass:wght@100..900&display=swap" rel="stylesheet">
+        
+        <script>
+            window.SiteConfig = {
+                url: '{{ url('/') }}',
+                csrf: '{{ csrf_token() }}'
+            }
+        </script>
 
-        {{-- This loads your compiled CSS and JS --}}
+        @routes
+
         @vite(['resources/js/app-v2.js', "resources/js/Pages/{$page['component']}.vue"])
         
         @inertiaHead

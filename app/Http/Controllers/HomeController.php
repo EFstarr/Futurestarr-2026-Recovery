@@ -7,7 +7,8 @@ use App\Models\TalentCatagory;
 use App\Models\Metatags;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Inertia\Inertia; // Import Inertia
+use Illuminate\Http\JsonResponse;
+use Inertia\Inertia;
 use Inertia\Response;
 
 class HomeController extends Controller
@@ -17,36 +18,41 @@ class HomeController extends Controller
      */
     public function index(Request $request): Response
     {
-        // We use the same data fetching logic, but return an Inertia response
+        // Fetch data (cached for performance)
         $homepageData = $this->getHomepageData();
 
+        // Fetch page-specific meta tags
         $metaTags = Metatags::where('page_title', 'Home')->first();
-        $display_pop = $request->session()->pull('welcome_user');
         
-        // Get the authenticated user for the Vue frontend
-        $user = $request->user(); 
+        // Handle the "Welcome" popup session logic
+        $display_pop = $request->session()->pull('welcome_user');
 
-        // Inertia::render looks for the file in resources/js/Pages/Home.vue
+        // Render the Vue component
+        // Note: 'auth.user' is already globally available via HandleInertiaRequests,
+        // so we don't need to pass it manually here.
         return Inertia::render('Home', array_merge($homepageData, [
             'metaTags' => $metaTags,
             'display_pop' => $display_pop,
-            'users' => $user, // Pass user data to Vue
         ]));
     }
 
     /**
      * Helper for "Load More" (API)
+     * Used for legacy ajax calls or specific dynamic loading.
      */
-    public function homeMore()
+    public function homeMore(): JsonResponse
     {
+        // We reuse the same cached data method to ensure consistency
         $homepageData = $this->getHomepageData();
+        
         return response()->json([
             'html' => view('home_more', $homepageData)->render()
         ]);
     }
 
     /**
-     * Data fetching helper with Cache
+     * Data fetching helper with Cache.
+     * Caches the heavy database queries for 10 minutes to speed up the homepage.
      */
     private function getHomepageData(): array
     {
@@ -62,9 +68,10 @@ class HomeController extends Controller
                 ->limit(8)
                 ->get();
 
+            // Returns data matching the props expected by Vue (and the old Blade files)
             return [
                 'blogs' => $blogs,
-                'catagories' => $categories,
+                'catagories' => $categories, // Kept 'catagories' spelling for compatibility
             ];
         });
     }

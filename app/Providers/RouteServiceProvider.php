@@ -10,80 +10,45 @@ use Illuminate\Support\Facades\Route;
 
 class RouteServiceProvider extends ServiceProvider
 {
-    /*** The path to the "home" route for your application.** This is used by Laravel authentication to redirect users after login.** @var string*/
+    /**
+     * The path to the "home" route for your application.
+     *
+     * @var string
+     */
     public const HOME = '/';
 
-    protected $namespace = 'App\\Http\\Controllers';
-
-    /*** The controller namespace for the application.** When present, controller route declarations will automatically be prefixed with this namespace.** @var string|null */
-    // protected $namespace = 'App\\Http\\Controllers';
-
-    /*** Define your route model bindings, pattern filters, etc.** @return void */
-
+    /**
+     * Define your route model bindings, pattern filters, etc.
+     *
+     * @return void
+     */
     public function boot()
     {
         $this->configureRateLimiting();
 
-        $this->routes(function () 
-        {
-            $this->mapApiRoutes();
-            $this->mapAmpRoutes();
-            $this->mapWebRoutes();
-            
+        $this->routes(function () {
+            // Load API Routes
+            Route::prefix('api')
+                ->middleware('api')
+                ->namespace($this->namespace)
+                ->group(base_path('routes/api.php'));
+
+            // Load Web Routes
+            Route::middleware('web')
+                ->namespace($this->namespace)
+                ->group(base_path('routes/web.php'));
         });
     }
 
-    /*** Configure the rate limiters for the application.** @return void */
-    protected function configureRateLimiting()
-    {
-    
-    }
-
-
-
-    protected function mapWebRoutes()
-    {
-        Route::group([
-            'middleware' => 'web',
-            'namespace' => $this->namespace,
-        ], function ($router) 
-        {
-            require base_path('routes/admin/routes.php');
-            require base_path('routes/buyer-dashboard/routes.php');
-            require base_path('routes/seller-dashboard/routes.php');
-            require base_path('routes/talents/routes.php');
-            require base_path('routes/social-buzz/routes.php');
-            require base_path('routes/blogs/routes.php');
-            require base_path('routes/footer-pages/routes.php');
-            require base_path('routes/talent-search/routes.php');
-            require base_path('routes/contact-us/routes.php');
-            require base_path('routes/forgot-password/routes.php');
-            require base_path('routes/custom-login/routes.php');
-            require base_path('routes/web.php');
-        });        
-    }
-
     /**
-     * Define the "api" routes for the application.
-     *
-     * These routes are typically stateless.
+     * Configure the rate limiters for the application.
      *
      * @return void
      */
-    protected function mapApiRoutes()
+    protected function configureRateLimiting()
     {
-        Route::prefix('api')
-             ->middleware('api')
-             ->namespace($this->namespace)
-             ->group(base_path('routes/api.php'));
-    }
-
-    protected function mapAmpRoutes()
-    {
-       Route::name('amp.')
-            ->prefix('amp')
-            ->middleware('web')
-            ->namespace($this->namespace)
-            ->group(base_path('routes/amp.php'));
+        RateLimiter::for('api', function (Request $request) {
+            return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
+        });
     }
 }

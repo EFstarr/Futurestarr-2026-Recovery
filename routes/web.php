@@ -3,32 +3,23 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\{
-    // Core & Public
     HomeController,
     SearchController,
     ContactController,
     PublicProfileController,
     TalentMallController,
     CommonuserController,
-
-    // Authentication
     Auth\VerificationController,
     AdSenseAuthController,
-
-    // E-Commerce & Payments
     CartController,
     PaypalController,
     PaymentController,
     BillingAccountController,
-    
-    // Features
     SellerController,
     BuyerController,
     MessagesController,
     AudioVideoController,
     RidersController,
-
-    // SEO & Feeds
     RSSFeedController,
     XmlSitemapController,
     NewsXmlSitemapController,
@@ -39,13 +30,16 @@ use App\Http\Controllers\{
 | 1. Public Routes
 |--------------------------------------------------------------------------
 */
+
 // Homepage
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/home-more', [HomeController::class, 'homeMore'])->name('home.more');
 
-// Talent Mall
-Route::get('/talent-mall', [TalentMallController::class, 'index'])->name('talent.index');
-Route::get('/talent-mall/{slug}', [TalentMallController::class, 'show'])->name('talent-mall.show');
+// Talent Mall (Consolidated Group)
+Route::controller(TalentMallController::class)->prefix('talent-mall')->name('talent.')->group(function () {
+    Route::get('/', 'index')->name('index');      // Name: talent.index
+    Route::get('/{slug}', 'show')->name('show');  // Name: talent.show
+});
 
 // Unified Public Profile Route
 Route::get('/profile/{user:public_profile}', [PublicProfileController::class, 'show'])->name('public.profile.show');
@@ -60,14 +54,15 @@ Route::view('/social-buzz', 'social-buzz.index')->name('social-buzz.index');
 Route::view('/blog', 'blog.index')->name('blog.index');
 
 // Contact Form
-Route::get('/contact-us', [ContactController::class, 'index'])->name('contact-us.index');
-Route::post('/contact-us', [ContactController::class, 'store'])->name('contact.store');
+Route::controller(ContactController::class)->prefix('contact-us')->name('contact.')->group(function () {
+    Route::get('/', 'index')->name('index'); 
+    Route::post('/', 'store')->name('store'); 
+});
 
-// SEO Redirects
+// Permanent Redirects (SEO)
 Route::redirect('/home', '/', 301);
 Route::redirect('/public', '/', 301);
 Route::redirect('public/index.php/blog/{cat}/{slug}', '/blog/{cat}/{slug}', 301);
-
 
 /*
 |--------------------------------------------------------------------------
@@ -83,9 +78,10 @@ Route::middleware(['auth'])->group(function () {
 });
 
 // Google AdSense OAuth
-Route::get('/adsense/authorize', [AdSenseAuthController::class, 'redirect'])->name('adsense.auth');
-Route::get('/adsense/callback', [AdSenseAuthController::class, 'callback'])->name('adsense.callback');
-
+Route::controller(AdSenseAuthController::class)->prefix('adsense')->name('adsense.')->group(function () {
+    Route::get('/authorize', 'redirect')->name('auth');
+    Route::get('/callback', 'callback')->name('callback');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -93,47 +89,73 @@ Route::get('/adsense/callback', [AdSenseAuthController::class, 'callback'])->nam
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'verified'])->group(function () {
+    
     // Account Management
-    Route::get('/delete-account', [CommonuserController::class, 'index'])->name('user.delete-account.view');
-    Route::post('/delete-account', [CommonuserController::class, 'deleteAccount'])->name('user.delete-account.submit');
+    Route::controller(CommonuserController::class)->group(function () {
+        Route::get('/delete-account', 'index')->name('user.delete-account.view');
+        Route::post('/delete-account', 'deleteAccount')->name('user.delete-account.submit');
+    });
 
-    // Profile Interactions
+    // Profile Actions
     Route::post('/profile-visitor', [PublicProfileController::class, 'visitorProfile'])->name('profile.visitor');
     Route::post('/rider/add', [PublicProfileController::class, 'update'])->name('public.profile.rider.add');
-    
-    // Messaging
-    Route::get('/load-latest-messages', [MessagesController::class, 'getLoadLatestMessages'])->name('messages.latest');
-    Route::post('/send-message', [MessagesController::class, 'postSendMessage'])->name('messages.send');
+    Route::post('/image-upload', [SellerController::class, 'imageUpload'])->name('image.upload');
+
+    // Messaging System
+    Route::controller(MessagesController::class)->group(function () {
+        Route::get('/load-latest-messages', 'getLoadLatestMessages')->name('messages.latest');
+        Route::post('/send-message', 'postSendMessage')->name('messages.send');
+    });
 });
 
 /*
 |--------------------------------------------------------------------------
-| 4. Feature Routes (Dashboards & Video)
+| 4. Feature-Specific Routes
 |--------------------------------------------------------------------------
 */
+
 // Buyer Dashboard
 Route::prefix('buyer')->name('buyer.')->middleware(['auth', 'buyer'])->group(function () {
     Route::get('/dashboard', [BuyerController::class, 'index'])->name('dashboard');
     Route::view('/edit', 'buyer.edit')->name('edit');
-    // ... (Add other specific buyer routes here as needed)
+    Route::view('/billing-account', 'buyer.billing-account')->name('billing.account');
+    Route::view('/public-profile', 'buyer.public-profile-view')->name('public-profile-view');
+    Route::view('/change-password', 'buyer.change-password')->name('changePassword');
+    
+    // Shopping Cart
+    Route::controller(CartController::class)->group(function () {
+        Route::get('/shopping-cart', 'index')->name('cart.index');
+        Route::post('/shopping-cart', 'storeStripe')->name('cart.store');
+        Route::delete('/shopping-cart', 'deleteCartItem')->name('cart.delete');
+    });
 });
 
 // Seller Dashboard
 Route::prefix('seller')->name('seller.')->middleware(['auth', 'seller'])->group(function () {
     Route::get('/dashboard', [SellerController::class, 'index'])->name('dashboard');
-    // ... (Add other specific seller routes here as needed)
+    Route::view('/edit', 'seller.edit')->name('edit');
+    Route::view('/change-password', 'seller.change-password')->name('changePassword');
 });
 
 // Video, Audio & Live Streaming
-Route::middleware(['auth'])->group(function() {
-    Route::post('/video/call/status', [AudioVideoController::class, 'updateCallStatus'])->name('video.call.update');
-    Route::get('video-call/sender/{user}', [AudioVideoController::class, 'sendVideoCall'])->name('video.call.sender');
-    Route::get('video-call/receiver/{user}', [AudioVideoController::class, 'receiveVideoCall'])->name('video.call.receiver');
-    Route::get('audio-call/sender/{user}', [AudioVideoController::class, 'sendAudioCall'])->name('audio.call.sender');
-    Route::get('audio-call/receiver/{user}', [AudioVideoController::class, 'receiveAudioCall'])->name('audio.call.receiver');
-    Route::post('/liveviewer-comment', [PublicProfileController::class, 'visitorStreamComment'])->name('liveviewer-Comment');
-});
+Route::prefix('video')->name('video.')->middleware(['auth'])->group(function() {
+    
+    // API
+    Route::post('/call/status', [AudioVideoController::class, 'updateCallStatus'])->name('call.update');
+    
+    // Call Views
+    Route::controller(AudioVideoController::class)->group(function () {
+        Route::get('/call/sender/{user}', 'sendVideoCall')->name('call.sender');
+        Route::get('/call/receiver/{user}', 'receiveVideoCall')->name('call.receiver');
+        Route::get('/audio/sender/{user}', 'sendAudioCall')->name('audio.sender');
+        Route::get('/audio/receiver/{user}', 'receiveAudioCall')->name('audio.receiver');
+    });
 
+    // Live Streaming
+    Route::post('/liveviewer-comment', [PublicProfileController::class, 'visitorStreamComment'])->name('live.comment');
+    Route::get('/live-stream/start/{user}', [AudioVideoController::class, 'liveStreamStart'])->name('livestream.start');
+    Route::get('/live-stream/view/{user}', [AudioVideoController::class, 'liveStreamView'])->name('livestream.view');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -143,7 +165,6 @@ Route::middleware(['auth'])->group(function() {
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Admin\AdminController::class, 'index'])->name('dashboard');
 });
-
 
 /*
 |--------------------------------------------------------------------------
