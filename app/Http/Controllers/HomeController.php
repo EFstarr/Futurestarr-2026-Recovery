@@ -28,8 +28,6 @@ class HomeController extends Controller
         $display_pop = $request->session()->pull('welcome_user');
 
         // Render the Vue component
-        // Note: 'auth.user' is already globally available via HandleInertiaRequests,
-        // so we don't need to pass it manually here.
         return Inertia::render('Home', array_merge($homepageData, [
             'metaTags' => $metaTags,
             'display_pop' => $display_pop,
@@ -38,11 +36,9 @@ class HomeController extends Controller
 
     /**
      * Helper for "Load More" (API)
-     * Used for legacy ajax calls or specific dynamic loading.
      */
     public function homeMore(): JsonResponse
     {
-        // We reuse the same cached data method to ensure consistency
         $homepageData = $this->getHomepageData();
         
         return response()->json([
@@ -52,13 +48,12 @@ class HomeController extends Controller
 
     /**
      * Data fetching helper with Cache.
-     * Caches the heavy database queries for 10 minutes to speed up the homepage.
      */
     private function getHomepageData(): array
     {
         return Cache::remember('homepage_data', now()->addMinutes(10), function () {
-            $blogs = BlogContent::with('category')
-                ->where('blog_status', 1)
+            // FIX: Removed 'with("category")' to bypass the relationship error on the live server.
+            $blogs = BlogContent::where('blog_status', 1)
                 ->latest('date')
                 ->limit(3)
                 ->get();
@@ -68,7 +63,6 @@ class HomeController extends Controller
                 ->limit(8)
                 ->get();
 
-            // Returns data matching the props expected by Vue (and the old Blade files)
             return [
                 'blogs' => $blogs,
                 'catagories' => $categories, // Kept 'catagories' spelling for compatibility

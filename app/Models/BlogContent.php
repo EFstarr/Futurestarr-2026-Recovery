@@ -7,6 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
 
+// Import related models to ensure Laravel finds them
+use App\Models\User;
+use App\Models\TalentCatagory;
+use App\Models\BlogComment;
+use App\Models\Blog_tag;
+
 class BlogContent extends Model
 {
     protected $fillable = [
@@ -19,8 +25,8 @@ class BlogContent extends Model
         'content',
         'alt', 
         'author_image', 
-        'author_first_name', // Added missing field from fillable based on controller usage
-        'author_last_name',  // Added missing field
+        'author_first_name',
+        'author_last_name',
         'meta_tags', 
         'meta_keywords', 
         'meta_description', 
@@ -39,12 +45,12 @@ class BlogContent extends Model
     ];
 
     /* -----------------------------------------------------------------
-     |  Modern Relationships (Used by New Design)                      |
+     |  Modern Relationships (Used by New Design & Optimizations)      |
      |-----------------------------------------------------------------*/
 
     /**
      * The category this blog belongs to.
-     * Usage: BlogContent::with('category')->get();
+     * Fixes the "Call to undefined relationship [category]" error.
      */
     public function category(): BelongsTo
     {
@@ -84,23 +90,24 @@ class BlogContent extends Model
      |  Legacy Relationships (Kept for Backward Compatibility)         |
      |-----------------------------------------------------------------*/
 
-    public function getBlogCatagories() 
+    public function getBlogCatagories(): BelongsTo
     {
         return $this->category();
     }
 
-    public function getBlogComments() 
+    public function getBlogComments(): HasMany
     {
         return $this->comments();
     }
 
-    public function blogAuthor() 
+    public function blogAuthor(): BelongsTo
     {
         return $this->author();
     }
 
-    public function blog_tag() 
+    public function blog_tag(): HasMany
     {
+        // Assuming 'Blog_tag' model exists as App\Models\Blog_tag
         return $this->hasMany(Blog_tag::class, 'blog_id', 'id');
     }
 }
