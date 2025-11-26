@@ -1,5 +1,5 @@
 ################################################################################
-#  BUILD & DEPLOY LARAVEL – FUTURESTARR CI/CD PIPELINE (v5.1)
+#  BUILD & DEPLOY LARAVEL – FUTURESTARR CI/CD PIPELINE (v5.2)
 #  ============================================================================
 #  ✓ Hardened CI/CD stack with retry-safe operations and health monitoring.
 #  ✓ Supports modern Vite builds for the frontend.
@@ -11,7 +11,7 @@ name: Build & Deploy Laravel
 
 on:
   push:
-    branches: [ staging, main ] # Runs on pushes to staging or main
+    branches: [ staging, main ]
   workflow_dispatch:
     inputs:
       env:
@@ -19,7 +19,6 @@ on:
         required: true
         default: "staging"
 
-# Ensures only one deployment runs at a time for a given branch
 concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: true
@@ -37,6 +36,7 @@ jobs:
       BLOT_HEALTH_WEBHOOK: ${{ secrets.BLOT_HEALTH_WEBHOOK }}
       FORGE_DEPLOY_WEBHOOK_URL: ${{ secrets.FORGE_DEPLOY_WEBHOOK_URL }}
       RELEASE_DIR: ${{ github.workspace }}/release
+      ARTIFACT_NAME: futurestarr-build
 
     steps:
       - name: 'Health Ping: Workflow Started'
@@ -49,7 +49,7 @@ jobs:
       - name: 'Checkout Code'
         uses: actions/checkout@v4
 
-      - name: 'Setup PHP 8.2 with Composer'
+      - name: 'Setup PHP 8.2'
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
@@ -79,18 +79,16 @@ jobs:
       - name: 'Write .env file for build'
         run: echo "${{ secrets.ENV_CI_FILE }}" > .env
 
-      - name: 'Build Frontend Assets with Vite'
+      - name: 'Build Frontend Assets (Vite)'
         run: npm run build
 
-      - name: 'Optimize Laravel Application'
+      - name: 'Clean Application Cache'
         run: |
+          # Only CLEAR caches here. Do NOT cache config/routes in CI.
+          # Caching here breaks the app because it hardcodes /home/runner paths.
           php artisan optimize:clear
-          php artisan config:cache
-          php artisan route:cache
-          php artisan view:cache
       
-      - name: 'Prepare Release Artifact'
-        id: artifact
+      - name: 'Prepare Release Directory'
         run: |
           mkdir -p $RELEASE_DIR
           rsync -a --delete \
@@ -100,7 +98,34 @@ jobs:
             --exclude=/storage \
             --exclude=/.env \
             ./ $RELEASE_DIR/
-          echo "artifact_path=${RELEASE_DIR}" >> "$GITHUB_OUTPUT"
+
+      - name: 'Zip Build Artifact'
+        run: |
+          cd $RELEASE_DIR
+          zip -r -q ../${{ env.ARTIFACT_NAME }}.zip .
+          cd ..
+          echo "zip_path=${{ github.workspace }}/${{ env.ARTIFACT_NAME }}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: 'Upload Artifact to GitHub Actions'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ github.workspace }}/${{ env.ARTIFACT_NAME }}.zip
+          retention-days: 5
+
+      - name: 'Create GitHub Release'
+        if: github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: "Build ${{ github.run_number }} (${{ env.APP_ENV }})"
+          body: |
+            **Automated Deployment**
+            Branch: ${{ github.ref_name }}
+            Commit: ${{ github.sha }}
+          files: ${{ github.workspace }}/${{ env.ARTIFACT_NAME }}.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: 'Trigger Laravel Forge Deployment'
         if: env.APP_ENV == 'staging' && env.FORGE_DEPLOY_WEBHOOK_URL != ''

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
 
-// Import related models to ensure Laravel finds them
+// Import models
 use App\Models\User;
 use App\Models\TalentCatagory;
 use App\Models\BlogComment;
@@ -25,7 +25,7 @@ class BlogContent extends Model
         'content',
         'alt', 
         'author_image', 
-        'author_first_name',
+        'author_first_name', 
         'author_last_name',
         'meta_tags', 
         'meta_keywords', 
@@ -45,15 +45,17 @@ class BlogContent extends Model
     ];
 
     /* -----------------------------------------------------------------
-     |  Modern Relationships (Used by New Design & Optimizations)      |
+     |  Relationships
      |-----------------------------------------------------------------*/
 
     /**
      * The category this blog belongs to.
-     * Fixes the "Call to undefined relationship [category]" error.
+     * Note: We use 'cat_id' as the foreign key.
      */
     public function category(): BelongsTo
     {
+        // If you ever migrate the live server to use PostCategory, change this class.
+        // For now, we stick to TalentCatagory to match your local migrations.
         return $this->belongsTo(TalentCatagory::class, 'cat_id');
     }
 
@@ -73,13 +75,20 @@ class BlogContent extends Model
         return $this->hasMany(BlogComment::class, 'blog_id')->where('status', 1);
     }
 
+    /**
+     * Blog tags.
+     */
+    public function blog_tag(): HasMany
+    {
+        return $this->hasMany(Blog_tag::class, 'blog_id', 'id');
+    }
+
     /* -----------------------------------------------------------------
-     |  Scopes (For Cleaner Controllers)                               |
+     |  Scopes
      |-----------------------------------------------------------------*/
 
     /**
      * Scope a query to only include published blogs.
-     * Usage: BlogContent::published()->get();
      */
     public function scopePublished(Builder $query): Builder
     {
@@ -87,27 +96,21 @@ class BlogContent extends Model
     }
 
     /* -----------------------------------------------------------------
-     |  Legacy Relationships (Kept for Backward Compatibility)         |
+     |  Legacy Methods (Aliases for Backward Compatibility)
      |-----------------------------------------------------------------*/
 
-    public function getBlogCatagories(): BelongsTo
+    public function getBlogCatagories()
     {
         return $this->category();
     }
 
-    public function getBlogComments(): HasMany
+    public function getBlogComments()
     {
         return $this->comments();
     }
 
-    public function blogAuthor(): BelongsTo
+    public function blogAuthor()
     {
         return $this->author();
-    }
-
-    public function blog_tag(): HasMany
-    {
-        // Assuming 'Blog_tag' model exists as App\Models\Blog_tag
-        return $this->hasMany(Blog_tag::class, 'blog_id', 'id');
     }
 }

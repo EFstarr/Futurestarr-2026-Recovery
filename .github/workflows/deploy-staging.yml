@@ -1,10 +1,10 @@
-name: Deploy Release to Staging
+name: Deploy Release to Staging (Optimized)
 
 on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Release tag (e.g., release-20250613-203112)'
+        description: 'Release tag (e.g., build-123)'
         required: true
   release:
     types: [published]
@@ -15,18 +15,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: 🧰 Install GitHub CLI
-        run: |
-          sudo apt update -y
-          sudo apt install -y gh unzip openssh-client
-
-      - name: 📥 Download release zip from GitHub Releases
+      - name: 📥 Download Release Artifact
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
-          TAG_NAME=${{ github.event.release.tag_name || github.event.inputs.release }}
+          TAG_NAME="${{ github.event.release.tag_name || github.event.inputs.release }}"
+          echo "Downloading release: $TAG_NAME"
           gh release download "$TAG_NAME" \
-            --repo FutureStarr-Media-Dev/futurestarr \
+            --repo "${{ github.repository }}" \
             --pattern '*.zip'
 
       - name: 🔐 Set up SSH
@@ -38,46 +34,63 @@ jobs:
 
       - name: 🚀 Deploy to VPS
         run: |
-          TAG_NAME=${{ github.event.release.tag_name || github.event.inputs.release }}
-          RELEASE_NAME="$TAG_NAME"
-          ZIP_FILE="$RELEASE_NAME.zip"
-          DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
-          ENV_SOURCE="${{ secrets.ENV_PATH }}"
-          APP_PATH="${{ secrets.APP_PATH }}"
-          TMP_PATH="$APP_PATH/tmp-$RELEASE_NAME"
+          # Configuration
+          TAG_NAME="${{ github.event.release.tag_name || github.event.inputs.release }}"
+          ZIP_FILE="${TAG_NAME}.zip"
+          
+          # Secrets
+          DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}" # e.g. /var/www/futurestarr_live/public_html
+          ENV_SOURCE="${{ secrets.ENV_PATH }}"   # Path to your safe .env on server
+          
+          # 1. Upload the Zip
+          echo "📤 Uploading $ZIP_FILE to server..."
+          scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"/tmp/$ZIP_FILE"
 
-          echo "Uploading $ZIP_FILE to $DEPLOY_DIR..."
-          scp -P ${{ secrets.SSH_PORT }} "$ZIP_FILE" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:"$DEPLOY_DIR"
-
-          echo "Running remote deployment script..."
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+          # 2. Execute Remote Commands
+          echo "🔄 Running remote deployment script..."
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
             set -e
 
-            echo "🔄 Starting deployment of $RELEASE_NAME..."
+            echo "📂 Unzipping update..."
+            # Create a temp dir for extraction
+            mkdir -p /tmp/deploy-${TAG_NAME}
+            unzip -o -q "/tmp/$ZIP_FILE" -d "/tmp/deploy-${TAG_NAME}"
+
+            echo "🚀 Syncing files to $DEPLOY_DIR..."
+            # Sync files using rsync (safer/faster than cp)
+            # Excludes storage to prevent overwriting user uploads/logs
+            rsync -a --delete --no-o --no-g \
+              --exclude='storage' \
+              --exclude='.env' \
+              --exclude='.git' \
+              /tmp/deploy-${TAG_NAME}/ "$DEPLOY_DIR/"
+
+            echo "🔧 Restoring Configuration..."
             cd "$DEPLOY_DIR"
-            unzip -o -q "$ZIP_FILE" -d "$TMP_PATH"
+            cp -f "$ENV_SOURCE" .env
 
-            INNER_DIR=$(find "$TMP_PATH" -mindepth 1 -maxdepth 1 -type d)
-            cp -R "$INNER_DIR/"* "$APP_PATH/"
-            cp -f "$ENV_SOURCE" "$APP_PATH/.env"
+            echo "🔐 Fixing Permissions..."
+            # Ensure web server owns the files
+            sudo chown -R www-data:www-data "$DEPLOY_DIR"
+            # Ensure storage is writable
+            sudo chmod -R 775 "$DEPLOY_DIR/storage" "$DEPLOY_DIR/bootstrap/cache"
 
-            if [ -d "$APP_PATH/public_html" ]; then
-              rm -rf "$APP_PATH/public_html"
-            fi
-            mv "$APP_PATH/public" "$APP_PATH/public_html"
-
-            cd "$APP_PATH"
-
-            echo "🧼 Running Laravel cleanup..."
-            php artisan config:clear
+            echo "🧹 Clearing Caches..."
+            php artisan optimize:clear
             php artisan config:cache
+            php artisan route:cache
             php artisan view:cache
 
-            echo "🧪 Optional: Running migrations..."
-            php artisan migrate --force || echo '⚠️ Migration skipped or failed'
+            echo "🐘 Restarting PHP (Clear OPcache)..."
+            sudo service php8.2-fpm reload
 
-            echo "🧹 Cleaning temp..."
-            rm -rf "$TMP_PATH"
+            echo "🧪 Running Migrations..."
+            php artisan migrate --force
 
-            echo "✅ Deployment of $RELEASE_NAME to staging complete."
+            echo "🗑️ Cleaning up..."
+            rm -f "/tmp/$ZIP_FILE"
+            rm -rf "/tmp/deploy-${TAG_NAME}"
+
+            echo "✅ Deployment of $TAG_NAME Complete!"
           EOF
+          
