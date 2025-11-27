@@ -8,41 +8,59 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.2",
-        "abraham/twitteroauth": "^5.0",
-        "alexusmai/laravel-file-manager": "^3.1",
-        "braintree/braintree_php": "^6.13",
-        "darkaonline/l5-swagger": "^8.6",
-        "guzzlehttp/guzzle": "^7.8",
-        "inertiajs/inertia-laravel": "^1.0",
-        "laravel/framework": "^11.0",
-        "laravel/sanctum": "^4.0",
-        "laravel/socialite": "^5.12",
-        "laravel/tinker": "^2.9",
-        "laravel/ui": "^4.5",
-        "paypal/paypal-checkout-sdk": "^1.0",
-        "predis/predis": "^2.2",
-        "pusher/pusher-php-server": "^7.2",
-        "spatie/laravel-backup": "^8.7",
-        "spatie/laravel-html": "^3.7",
-        "spatie/laravel-responsecache": "^7.7",
-        "spatie/laravel-sitemap": "^7.0",
-        "stripe/stripe-php": "^14.0",
-        "symfony/http-client": "^7.0",
-        "symfony/mailgun-mailer": "^7.0",
-        "tightenco/ziggy": "^2.0",
-        "tymon/jwt-auth": "^2.2",
-        "vedmant/laravel-feed-reader": "^1.6"
+        "php": "^8.1",
+        "abraham/twitteroauth": "^2.0",
+        "alexusmai/laravel-file-manager": "^3.0",
+        "braintree/braintree_php": "6.3.0",
+        "darkaonline/l5-swagger": "^8.0",
+        "guzzlehttp/guzzle": "^7.2",
+        "inertiajs/inertia-laravel": "^0.6.3",
+        "laravel/framework": "^9.19",
+        "laravel/sanctum": "^3.0",
+        "laravel/socialite": "^5.5",
+        "laravel/tinker": "^2.7",
+        "laravel/ui": "^4.0",
+        "laravelcollective/html": "^6.3",
+        "madnest/madzipper": "^1.1",
+        "paypal/rest-api-sdk-php": "^1.14",
+        "predis/predis": "^2.0",
+        "pusher/pusher-php-server": "^7.0",
+        "spatie/laravel-backup": "^8.0",
+        "spatie/laravel-csp": "^2.8",
+        "spatie/laravel-image-optimizer": "^1.7",
+        "spatie/laravel-responsecache": "^7.0",
+        "spatie/laravel-sitemap": "^6.2",
+        "stripe/stripe-php": "^10.0",
+        "tightenco/ziggy": "^1.0",
+        "tymon/jwt-auth": "^1.0",
+        "unisharp/laravel-filemanager": "^2.5",
+        "vedmant/laravel-feed-reader": "^1.5"
     },
     "require-dev": {
-        "barryvdh/laravel-ide-helper": "^3.0",
-        "fakerphp/faker": "^1.23",
-        "laravel/pint": "^1.15",
-        "laravel/sail": "^1.29",
-        "mockery/mockery": "^1.6",
-        "nunomaduro/collision": "^8.1",
-        "phpunit/phpunit": "^11.0",
-        "spatie/laravel-ignition": "^2.7"
+        "fakerphp/faker": "^1.9.1",
+        "laravel/sail": "^1.0.1",
+        "laravel/vite-plugin": "^0.7.0",
+        "mockery/mockery": "^1.4.4",
+        "nunomaduro/collision": "^6.1",
+        "phpunit/phpunit": "^9.5.10",
+        "spatie/laravel-ignition": "^1.0"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true
+        },
+        "platform": {
+            "php": "8.2.0"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": []
+        }
     },
     "autoload": {
         "psr-4": {
@@ -59,31 +77,6 @@
             "Tests\\": "tests/"
         }
     },
-    "scripts": {
-        "post-autoload-dump": [
-            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
-            "@php artisan package:discover --ansi"
-        ],
-        "post-update-cmd": [
-            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
-        ],
-        "post-root-package-install": [
-            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
-        ],
-        "post-create-project-cmd": [
-            "@php artisan key:generate --ansi"
-        ]
-    },
-    "extra": {
-        "laravel": {
-            "dont-discover": []
-        }
-    },
-    "config": {
-        "optimize-autoloader": true,
-        "preferred-install": "dist",
-        "sort-packages": true
-    },
-    "minimum-stability": "stable",
+    "minimum-stability": "dev",
     "prefer-stable": true
 }
