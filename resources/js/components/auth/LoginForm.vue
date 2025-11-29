@@ -1,31 +1,27 @@
 <template>
-    <div class="flex flex-col md:flex-row bg-[#050223] text-white rounded-lg overflow-hidden w-full max-w-4xl">
-        <!-- Left: Login Form -->
-        <div class="flex-1 p-6 md:p-10">
-            <h3 class="text-white text-2xl font-bold mb-6">Login</h3>
+    <div class="flex flex-col md:flex-row bg-[#050223] text-white rounded-lg overflow-hidden w-full max-w-4xl shadow-2xl">
+        <div class="flex-1 p-8 md:p-12 flex flex-col justify-center">
+            <h3 class="text-3xl font-bold mb-8 text-center md:text-left">Login</h3>
 
-            <form @submit.prevent="submit" class="space-y-4">
-                <Alert v-if="hasErrors && errors.email" variant="error" >
-                    {{ errors.email }}
-                </Alert>
-                <!-- Email -->
-                <div class="flex items-center bg-white text-black rounded overflow-hidden">
-                      <span class="bg-[#ff503f] px-4 py-3 text-white">
-                        <font-awesome-icon icon="user" class="text-text-white"/>
+            <form @submit.prevent="submit" class="space-y-6">
+                <Alert v-if="hasErrors && errors.email" type="error" :message="errors.email" />
+
+                <div class="flex items-center bg-white text-black rounded-lg overflow-hidden shadow-sm">
+                      <span class="bg-[#ff503f] px-4 py-3 text-white flex items-center justify-center min-w-[3rem]">
+                        <font-awesome-icon icon="user" />
                       </span>
                     <input
                             v-model="form.email"
                             type="text"
-                            placeholder="User name OR Email"
+                            placeholder="Username or Email"
                             required
-                            class="w-full px-4 py-3 outline-none"
+                            class="w-full px-4 py-3 outline-none placeholder-gray-500"
                     />
                 </div>
 
-                <!-- Password -->
-                <div class="flex items-center bg-white text-black rounded overflow-hidden">
-                  <span class="bg-[#ff503f] px-4 py-3 text-white">
-                     <font-awesome-icon icon="lock" class="text-white"/>
+                <div class="flex items-center bg-white text-black rounded-lg overflow-hidden shadow-sm">
+                  <span class="bg-[#ff503f] px-4 py-3 text-white flex items-center justify-center min-w-[3rem]">
+                      <font-awesome-icon icon="lock" />
                   </span>
 
                     <input
@@ -33,60 +29,58 @@
                             v-model="form.password"
                             placeholder="Password"
                             required
-                            class="w-full px-4 py-3 outline-none"
+                            class="w-full px-4 py-3 outline-none placeholder-gray-500"
                     />
                     <button
                             type="button"
                             @click="showPassword = !showPassword"
-                            class="px-3 text-gray-500 hover:text-gray-700"
+                            class="px-4 text-gray-500 hover:text-gray-700 focus:outline-none"
                     >
-                        <i :class="showPassword ? 'fa fa-eye-slash' : 'fa fa-eye'"></i>
+                        <font-awesome-icon :icon="showPassword ? 'eye-slash' : 'eye'" />
                     </button>
                 </div>
 
-                <!-- Remember + Forgot -->
                 <div class="flex justify-between items-center text-sm">
-                    <label class="flex items-center space-x-2">
-                        <input type="checkbox" v-model="form.remember"/>
-                        <span>Remember Password</span>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                        <input type="checkbox" v-model="form.remember" class="rounded text-[#ff503f] focus:ring-[#ff503f]"/>
+                        <span class="text-gray-300">Remember Password</span>
                     </label>
 
                     <a
-                            v-if="forgotPasswordUrl"
-                            :href="forgotPasswordUrl"
-                            class="text-[#ff503f] hover:underline"
+                            v-if="route().has('password.request')"
+                            :href="route('password.request')"
+                            class="text-[#ff503f] hover:text-[#ff7b6e] transition-colors"
                     >
                         Forgot Password?
                     </a>
                 </div>
 
-                <!-- Login Button -->
                 <button
                         type="submit"
-                        class="bg-[#ff503f] hover:bg-[#e04333] text-white w-full py-3 rounded font-bold"
+                        class="bg-[#ff503f] hover:bg-[#e04333] text-white w-full py-3 rounded-lg font-bold uppercase tracking-wide transition-transform active:scale-95 shadow-lg"
+                        :disabled="form.processing"
                 >
-                    LOG IN
+                    Log In
                 </button>
             </form>
 
-            <!-- Social -->
-            <div class="mt-8 text-center">
-                <p class="mb-3">Sign In with</p>
+            <div class="mt-10 text-center">
+                <p class="mb-4 text-gray-400 text-sm">Sign In with</p>
                 <div class="flex justify-center gap-4">
-                    <a :href="route('signin_with_facebook')"
-                       class="bg-[#ff503f] text-white font-bold py-2 px-4 rounded">
-                        LOGIN WITH FACEBOOK
+                    <a v-if="route().has('social.login')" :href="route('social.login', 'facebook')"
+                       class="bg-[#3b5998] hover:bg-[#2d4373] text-white font-bold py-2 px-4 rounded flex items-center gap-2 transition-colors">
+                        <font-awesome-icon :icon="['fab', 'facebook-f']" /> Facebook
                     </a>
-                    <a :href="route('signin_with_linkedin')"
-                       class="bg-[#ff503f] text-white font-bold py-2 px-4 rounded cursor-pointer">
-                        LOGIN WITH LINKEDIN
+                    <a v-if="route().has('social.login')" :href="route('social.login', 'linkedin')"
+                       class="bg-[#0077b5] hover:bg-[#005582] text-white font-bold py-2 px-4 rounded flex items-center gap-2 transition-colors">
+                        <font-awesome-icon :icon="['fab', 'linkedin-in']" /> LinkedIn
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- Right: Image -->
-        <div class="hidden md:block flex-1">
+        <div class="hidden md:block md:w-1/2 relative">
+            <div class="absolute inset-0 bg-black/30 z-10"></div>
             <img
                     :src="news21Image"
                     alt="Login Visual"
@@ -97,30 +91,31 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
-import { router } from '@inertiajs/vue3';
-import { route } from 'ziggy-js';
+import { computed, ref, reactive } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
+import route from 'ziggy-js'; // Fixed import
 import news21Image from '@images/webp/news-21.webp';
 import Alert from '@/components/ui/Alert.vue';
-import { usePage } from '@inertiajs/vue3';
+import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
-const forgotPasswordUrl = route('password.request');
+const page = usePage();
 
-const form = ref({
-	email: '',
-	password: '',
-	remember: false
+const form = reactive({
+    email: '',
+    password: '',
+    remember: false,
+    processing: false
 });
 
 const showPassword = ref(false);
 
-const errors = computed(() => usePage().props.errors || {});
-
-const hasErrors = computed(() => {
-	return Object.keys(errors.value).length > 0
-})
+const errors = computed(() => page.props.errors || {});
+const hasErrors = computed(() => Object.keys(errors.value).length > 0);
 
 const submit = () => {
-	router.post(route('login'), form.value);
+    form.processing = true;
+    router.post(route('login'), form, {
+        onFinish: () => form.processing = false,
+    });
 };
 </script>

@@ -23,6 +23,7 @@ use App\Http\Controllers\{
     RSSFeedController,
     XmlSitemapController,
     NewsXmlSitemapController,
+    ApplePayController, // Added to fix route caching
 };
 
 /*
@@ -55,8 +56,8 @@ Route::view('/blog', 'blog.index')->name('blog.index');
 
 // Contact Form
 Route::controller(ContactController::class)->prefix('contact-us')->name('contact.')->group(function () {
-    Route::get('/', 'index')->name('index'); 
-    Route::post('/', 'store')->name('store'); 
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->name('store');
 });
 
 // Permanent Redirects (SEO)
@@ -177,10 +178,10 @@ Route::get('feed', [RSSFeedController::class, 'index']);
 
 /*
 |--------------------------------------------------------------------------
-| 7. Webhooks
+| 7. Webhooks & Verification
 |--------------------------------------------------------------------------
 */
 Route::post('/stripe-callback-status', [App\Http\Controllers\Api\PaymentController::class, 'stripeCallbackStatus']);
-Route::get('.well-known/apple-developer-merchantid-domain-association.txt', function () {
-    return response(config('services.apple_pay.domain_verification_key'))->header('Content-Type', 'text/plain');
-});
+
+// Apple Pay Verification (Uses Controller to allow Route Caching)
+Route::get('/.well-known/apple-developer-merchantid-domain-association', [ApplePayController::class, 'verify'])->name('apple-pay.verify');
