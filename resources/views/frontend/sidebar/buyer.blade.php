@@ -1,198 +1,147 @@
+{{-- resources/views/frontend/sidebar/buyer.blade.php (2026 Vite+Ziggy safe, deduped, no broken markup) --}}
+@php
+  $user = Auth::user();
+  // Hardening: avoid repeated Auth calls + avoid count() warnings
+  $userId = $user?->id;
+  $username = $user?->username ?? 'Buyer';
+
+  $viewsCount = $userId ? profileViews($userId) : 0;
+  $purchaseTotal = $userId ? buyerTotalPurchase($userId) : 0;
+
+  $ridersCount = $userId ? count(riders($userId) ?? []) : 0;
+  $followingCount = $userId ? count(following($userId) ?? []) : 0;
+
+  $publicProfileSlug = $user?->public_profile; // expected slug/token
+@endphp
+
+@push('head')
 <style>
-   .view{
-	   border: none !important;
-	   background: transparent !important;
-	   color: black !important;
-   }
+  /* NOTE: move into app-v2.css when convenient */
+  .sidebar-btn { display:flex; flex-wrap:wrap; gap:10px; }
+  .sidebar-btn .cta {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    width:100%;
+    background:#0f1d6b;
+    color:#fff;
+    padding:10px;
+    font-weight:700;
+    border-radius:6px;
+    text-decoration:none;
+  }
 
-.sidebar-btn div {
-    flex-basis: 47%;
-  
-.sidebar-btn div {
-    flex-basis: 47%;
-}
-.sidebar-btn div {
-    font-weight: 700 !important;
-    background: #fff;
-    display: block;
-    padding: 3px;
-    width: 100%;
-    color: #ff503f;
-    margin: 10px auto;
-    border: 2px solid #ff503f;
-    border-radius: 4px;
-    font-size: 12px;
-    text-decoration: none;
-}
-.sidebar-btn a {
-    font-weight: 700 !important;
-    background: #fff;
-    display: block;
-    padding: unset;
-    width: 100%;
-    color: #ff503f;
-    margin: 10px auto;
-    border: none;
-    border-radius: 4px;
-    font-weight: 500;
-    text-decoration: none;
-}
-.sidebar-btn a {
-    font-weight: 700 !important; 
-    background: #fff; 
-    display: block;
-     padding:unset; 
-     width: 100%; 
-    color: #ff503f;
-     margin: 10px auto; 
-     border: none; 
-     border-radius: 4px; 
-    text-decoration: none;
-}
-.sidebar-btn div a {
-    padding: 0!important;
-    height: 100%;
-    margin: 0!important;
-    display: flex;
-    justify-content: center!important;
-    align-items: center!important;
-}
+  .buyer-sidebar .custom-button{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    width:100%;
+    margin:10px 0;
+    padding:10px 12px;
+    border:1px solid rgba(0,0,0,.08);
+    border-radius:8px;
+    background:#fff;
+    color:#111;
+    text-decoration:none;
+    cursor:pointer;
+  }
+  .buyer-sidebar .custom-button i{ width:18px; text-align:center; color:#ff503f; }
+  .buyer-sidebar .custom-button:hover{ background:rgba(255,80,63,.06); }
 
-.sidebar-btn div:hover {
-    background: #ff503f;
-    color: #fff;
-}
-.sidebar-btn {
-    flex-wrap: wrap;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-}
+  .unread-msg{
+    background:#69d569db;
+    padding:3px 7px;
+    border-radius:999px;
+    color:#000;
+    font-size:12px;
+    margin-left:auto;
+  }
 </style>
+@endpush
 
 <div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
-  <h3 class="user-indentify"><span class="user-icon"><i class="fa fa-user" aria-hidden="true"></i></span> {{ Auth::user()->username }}</h3>
+  <h3 class="user-indentify">
+    <span class="user-icon"><i class="fa fa-user" aria-hidden="true"></i></span>
+    {{ $username }}
+  </h3>
+
   <div class="buyer-sidebar">
-
+    {{-- Views --}}
     <a class="custom-button" href="{{ route('buyer.chatMessagees') }}">
-      <i class="fa fa-eye" aria-hidden="true"></i> <span>Views  ({{ profileViews(Auth::user()->id) }})</span> 
+      <i class="fa fa-eye" aria-hidden="true"></i>
+      <span>Views ({{ $viewsCount }})</span>
     </a>
 
-<div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
-  <h3 class="user-indentify"><span class="user-icon"><i class="fa fa-user" aria-hidden="true"></i></span> {{ Auth::user()->username }}</h3>
-   <div class="buyer-sidebar">
-      {{-- <img src="{{ !empty(Auth::user()->profile_pic) && file_exists(Auth::user()->profile_pic) ? asset(Auth::user()->profile_pic) : asset('assets/images/buyer/b-acount.png') }}"> --}}
-		
-      <a class="custom-button" href="{{ route('buyer.chatMessagees') }}">
-        <i class="fa fa-eye" aria-hidden="true"></i> <span>Views  ({{ profileViews(Auth::user()->id) }})</span> 
-    </a>
-          {{-- <button class="custom-button">
-            <i class="fa fa-shopping-cart"></i> PurchasesCC (${{buyerTotalPurchase(Auth::user()->id)}})
-        </button>
-
-      <p type="button" class="custom-button" data-toggle="modal" data-target="#exampleModalLong"><img style="width: 18px !important;
-    height: 20px;
-    border-radius: 0%;
-    object-fit: contain;" alt="commercial Ads" class="hover-images" src="{{ asset('assets/images/rider-green.png') }}"> Riders ( {{ count(riders(!empty(Auth::check()) ? Auth::user()->id : '') ) }} )</p>
-
-
-      <p type="button" class="custom-button" data-toggle="modal" data-target="#user-rider"><img style="width: 18px !important;
-    height: 20px;
-    border-radius: 0%;
-    object-fit: contain;" alt="commercial Ads" class="hover-images" src="{{ asset('assets/images/rider-blue.png') }}"> Following ( {{ count(following(!empty(Auth::check()) ? Auth::user()->id : '') ) }} )</p> --}}
-
-    <a class="custom-button">
-      <i class="fa fa-shopping-cart"></i>
-      <span>Purchases (${{ buyerTotalPurchase(Auth::user()->id) }})</span>
+    {{-- Purchases (if this should be a page, add a route; otherwise keep as info) --}}
+    <a class="custom-button" href="javascript:void(0)" role="button" aria-disabled="true">
+      <i class="fa fa-shopping-cart" aria-hidden="true"></i>
+      <span>Purchases (${{ is_numeric($purchaseTotal) ? number_format((float)$purchaseTotal, 2) : $purchaseTotal }})</span>
     </a>
 
-    <a class="custom-button" data-toggle="modal" data-target="#exampleModalLong">
-      <i class="fa fa-users"></i>
-      <span>Riders ({{ count(riders(Auth::check() ? Auth::user()->id : '')) }})</span>
+    {{-- Riders / Following modals --}}
+    <a class="custom-button" href="javascript:void(0)" data-toggle="modal" data-target="#exampleModalLong">
+      <i class="fa fa-users" aria-hidden="true"></i>
+      <span>Riders ({{ $ridersCount }})</span>
     </a>
 
-    <a class="custom-button" data-toggle="modal" data-target="#user-rider">
-      <i class="fa fa-user-plus"></i>
-      <span>Following ({{ count(following(Auth::check() ? Auth::user()->id : '')) }})</span>
+    <a class="custom-button" href="javascript:void(0)" data-toggle="modal" data-target="#user-rider">
+      <i class="fa fa-user-plus" aria-hidden="true"></i>
+      <span>Following ({{ $followingCount }})</span>
     </a>
 
+    {{-- Profile Picture modal --}}
     <a class="custom-button" href="javascript:void(0)" data-toggle="modal" data-target="#profile-imageModal">
       <i class="fa fa-picture-o" aria-hidden="true"></i>
       <span>Profile Picture</span>
     </a>
 
+    {{-- Edit Account --}}
     <a class="custom-button" href="{{ route('buyer.edit') }}">
       <i class="fa fa-pencil-square" aria-hidden="true"></i>
       <span>Edit Account</span>
     </a>
 
+    {{-- Messages --}}
     <a class="custom-button" href="{{ route('buyer.chatMessagees') }}">
-      <i class="fa fa-comments"></i>
+      <i class="fa fa-comments" aria-hidden="true"></i>
       <span>Messages</span>
+      {{-- Optional: if you have unread count helper, render badge here --}}
+      {{-- <span class="unread-msg">{{ buyerUnreadCount($userId) }}</span> --}}
     </a>
 
-    <a class="custom-button" href="{{ route('buyer.profile.show') }}" alt="public-profile">
-      <i class="fa fa-id-card"></i>
+    {{-- Public Profile manager --}}
+    <a class="custom-button" href="{{ route('buyer.profile.show') }}" aria-label="Manage public profile">
+      <i class="fa fa-id-card" aria-hidden="true"></i>
       <span>Manage Public Profile</span>
     </a>
 
-    <div class="sidebar-btn">
-      <a style="background: #0f1d6b; color: white; padding: 10px; font-weight: bold; border-radius: 5px;" target="_blank" href="{{ route('buyer-public-profile', Auth::user()->public_profile ) }}">See Public Profile</a>
-    </div>
+    {{-- Public profile view (only render if token/slug exists) --}}
+    @if(!empty($publicProfileSlug))
+      <div class="sidebar-btn">
+        <a class="cta" target="_blank" rel="noopener"
+           href="{{ route('buyer-public-profile', $publicProfileSlug) }}">
+          See Public Profile
+        </a>
+      </div>
+    @endif
 
+    {{-- Livestream buttons (future-ready; keep off unless routes are live) --}}
+    {{--
+    <div class="sidebar-btn">
+      <a class="cta" target="_blank" rel="noopener" href="{{ route('livestream.live-page') }}">Go Live</a>
+      <a class="cta" target="_blank" rel="noopener" href="{{ route('livestream.live-page-view') }}">Live Video</a>
+    </div>
+    --}}
   </div>
 </div>
 
+{{-- keep includes outside of <a> tags; prior snippet had broken nesting --}}
 @include('frontend.sidebar.riders')
-  </a>
-  
-  <!-- Riders Button -->
-  <a class="custom-button" data-toggle="modal" data-target="#exampleModalLong">
-      <i class="fa fa-users"></i>
-      <span>Riders ({{ count(riders(!empty(Auth::check()) ? Auth::user()->id : '')) }})</span>
-  </a>
-  
-  <!-- Following Button -->
-  <a class="custom-button" data-toggle="modal" data-target="#user-rider">
-      <i class="fa fa-user-plus"></i>
-      <span>Following ({{ count(following(!empty(Auth::check()) ? Auth::user()->id : '')) }})</span>
-  </a>
-  
-  <!-- Profile Picture -->
-  <a class="custom-button" href="javascript:void(0)" data-toggle="modal" data-target="#profile-imageModal">
-    <i class="fa fa-picture-o" aria-hidden="true"></i>
-      <span>Profile Picture</span>
-  </a>
-  
-  <!-- Edit Account -->
-  <a class="custom-button" href="{{ route('buyer.edit') }}">
-    <i class="fa fa-pencil-square" aria-hidden="true"></i>
-      <span>Edit Account</span>
-  </a>
-  
-  <!-- Messages -->
-  <a class="custom-button" href="{{ route('buyer.chatMessagees') }}">
-      <i class="fa fa-comments"></i>
-      <span>Messages</span>
-  </a>
-  
-  <!-- Manage Public Profile -->
-  <a class="custom-button" href="{{ route('buyer.public.profile') }}" alt="public-profile">
-      <i class="fa fa-id-card"></i>
-      <span>Manage Public Profile</span>
-  </a>
 
-		<div class="sidebar-btn">
-
-
-      <!-- <a style="background: #0f1d6b;color: white;padding: 10px;font-weight: bold;border-radius: 5px;" target="_blank" href="{{ route('buyer-public-profile', Crypt::encryptString(Auth::user()->id) ) }}">See Public Profile.</a> -->
-
-      <a style="background: #0f1d6b;color: white;padding: 10px;font-weight: bold;border-radius: 5px;" target="_blank" href="{{ route('buyer-public-profile', 
-      Auth::user()->public_profile ) }}">See Public Profile</a>
-     {{--  <a style="background: #0f1d6b;color: white;padding: 10px;font-weight: bold;border-radius: 5px;" target="_blank" href="{{ route('livestream.live-page') }}">Go Live</a> --}}
-      {{-- <a style="background: #0f1d6b;color: white;padding: 10px;font-weight: bold;border-radius: 5px;" target="_blank" href="{{ route('livestream.live-page-view') }}">Live Video</a> --}} 
-      </div>
-   </div>
-</div>
-
-@include('frontend.sidebar.riders')
+{{-- REQUIRED in layouts.talent.blade.php (ONLY place @vite should exist):
+@routes
+@vite(['resources/css/app-v2.css','resources/js/app-v2.js'])
+@stack('head')
+...
+@stack('scripts')
+--}}

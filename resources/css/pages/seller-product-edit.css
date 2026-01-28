@@ -1,0 +1,26 @@
+.fs-subheader {
+  background-color: rgb(21, 24, 41);
+  min-height: 75px;
+}
+
+/* Optional: gallery preview layout */
+#fsEditGallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+#fsEditGallery .fs-preview {
+  position: relative;
+}
+
+#fsEditGallery img {
+  width: 180px;
+  height: 160px;
+  object-fit: cover;
+}
+
+#fsEditGallery video {
+  width: 180px;
+}
+

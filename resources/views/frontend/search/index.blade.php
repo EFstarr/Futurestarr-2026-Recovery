@@ -1,327 +1,255 @@
-@extends('layouts.talent') @section('content')
-<link href="https:fonts.googleapis.com/css2?family=Play:wght@700&display=swap" rel="stylesheet">
-<link href="https:fonts.googleapis.com/css2?family=Rowdies&display=swap" rel="stylesheet">
-<style>
-.extras-starr {
-    font-size: 22px !important;
-    font-family: 'Play', sans-serif;
-    font-size: 32px !important;
-    line-height: 50px !important;
-}
-b {
-    display: contents;
-}
-.col-sm-6.p-0.xs-height-300px.cover-background.position-relative.wow.fadeIn, .order-1.order-lg-2.col-sm-6.p-0.xs-height-300px.cover-background.position-relativewow.fadeIn {
-    min-height: auto;
-}
-</style>
+{{-- resources/views/public/profile.blade.php (or your landing/search blade) --}}
+@extends('layouts.talent')
 
- <section class="main-slider owl-carousel">
-  <div class="banner-item overlay" >
-     <img src="{{ asset('assets/images/bg-slider/2.png')}}" class="img-fluid" alt="Talent mall shopping">
-  </div>
-  <div class="banner-item overlay" >
-     <img src="{{ asset('assets/images/bg-slider/3.png')}}" class="img-fluid" alt="Online Talent Marketplace">
-  </div>
-  <div class="banner-item overlay" >
-     <img src="{{ asset('assets/images/bg-slider/4.png')}}" class="img-fluid" alt="Online Talent Marketplace">
-  </div>
+@section('content')
+@php
+  /**
+   * 2026 OPTIMIZATION GOALS (implemented below)
+   * - No inline CSS/JS (moved to Vite pipeline)
+   * - Modern, mobile-first layout + accessibility
+   * - Scalable images (lazy, responsive), avoids layout shift
+   * - Stream/AI hooks ready (live badges, AI thumbnails placeholders)
+   * - Infinite scroll via IntersectionObserver (no scroll polling)
+   * - Server pagination supported (cursor/last_id)
+   */
 
- </section>
-
-
-<section class="wow fadeIn star-search-bg" style="background-image:url('assets/images/star_search_bg_profile_new.png');">
-    
-    <div class="container">
-        <div class="row">
-            <div class="img-blocks-cols-main page-title-large text-center">
-			<div class="round-stars ml-3">				
-				<div class="round">
-				 <img src="assets/images/Layer 3.png"  alt="Musicians">
-				  <p class="card-text">Musicians</p>
-				</div>   
-				
-			</div>
-			
-			 <div class="round-stars ml-3">				
-				<div class="round">
-				 <img src="assets/images/model.jpeg" alt="Models">
-				  <p class="card-text">Models</p>
-				</div>   
-				
-			</div>
-			
-			 <div class="round-stars ml-3">				
-				<div class="round">
-				 <img src="assets/images/Layer 5.png" alt="Authors">
-				  <p class="card-text">Authors</p>
-				</div>   
-				
-			</div>
-			
-			 <div class="round-stars ml-3">				
-				<div class="round">
-				 <img src="assets/images/Layer 6.png" alt="Tattoo Artist">
-				  <p class="card-text">Tattoo Artist</p>
-				</div>   
-				
-			</div>
-            			
-			
-               <div class="round-stars ml-3">				
-				<div class="round">
-				 <img src="assets/images/camera.jpeg" alt="Photographers">
-				  <p class="card-text">Photographers</p>
-				</div>   
-				
-			</div>
-			
-			 <div class="round-stars ml-3">				
-				<div class="round">
-				 <img src="assets/images/Layer 7.png" alt="Teachers">
-				  <p class="card-text">Teachers</p>
-				</div>   
-				
-			</div>
-			
-			 <div class="round-stars ml-3">				
-				<div class="round">
-				 <img src="assets/images/Layer 8.png" alt="Actors">
-				  <p class="card-text">Actors</p>
-				</div>   
-				
-			</div>
-			
-			
-            
-        </div>
-    </div>
-</section> 
-
-
- <!--<section class="wow fadeIn cover-background background-position-center four-col-block">
-    
-    <div class="container">
-        <div class="row">
-            <div class="page-title-large text-center ro-img-d">              
-			
-			
-			<div class="card col-md-3 col-sm-12 col-xs-12">
-				<div class="card-inner-main">
-				<img src="assets/images/Layer 10.png" alt="Card image cap">
-					<div class="card-block">
-				 
-						<p class="card-text">An active social media <br/> presence with Tweets,<br/> Facebook Pages, Snap <br/>Chat, or Instagram ads,<br/> but not accumulating any <br/> followers or need more.</p>
-					</div>
-				</div>
-            </div>
-			
-			<div class="card col-md-3 col-sm-12 col-xs-12">
-			<div class="card-inner-main">
-				<img src="assets/images/Layer 11.png" alt="Card image cap">
-				<div class="card-block">
-				 
-				  <p class="card-text">Who is tired of uploading <br/> videos, mp3s, or photos <br/> to Instagram, Facebook,<br/> YouTube, etc. but not receiving <br/> any money, real fanbase, or <br/> new opportunities to establish <br/> a successful career in <br/> pursuing your dreams</p>
-				</div>
-				</div>
-            </div>
-			
-			<div class="card col-md-3 col-sm-12 col-xs-12">
-			<div class="card-inner-main">
-				<img src="assets/images/Layer 12.png" alt="Card image cap">
-				<div class="card-block">
-				 
-				  <p class="card-text">A business-driven <br/> individual who wants to <br/> make lots of money </p>
-				</div>
-				</div>
-            </div>
-			
-			<div class="card col-md-3 col-sm-12 col-xs-12">
-			<div class="card-inner-main">
-				<img src="assets/images/Layer 13.png" alt="Card image cap">
-				<div class="card-block">
-				 
-				  <p class="card-text">Someone who likes  <br/> Online Shopping? </p>
-				</div>
-				</div>
-            </div>
-			
-			
-        </div>
-    </div>
-    </div>
-</section> -->
-
-
-
-  <section class="star-serach-text-sec star-serach-data-business">
-    <div class="container text-center"> 
-    	<h1>Display Your Valuable Skills and Start Earning</h1>    
-      <!--   <p class="extras-starr"><b style="color:#fe0034;"><h2>Start your Online business Free!</h2></b> <br/>Select which talent category that best fits your <br/>online business</p> -->
-       <h2 class="extras-starr"><b style="color:#fe0034;">Start your Online business Free!</b></h2><p>Select which talent category that best fits your <br/>online business
-    </div>
-</section> 
-
-<section class="pt-0 wow fadeIn animated search-content-sec ">
-    <div class="container-fluid">
-        <div class="row h-100 starr-search-area">
-		@php
-			$category_internal_links = [
-				1 => 'Future Starr, Sign up',
-				2 => 'Future Starr, Sign up, ',
-				4 => 'Future Starr, Sign Up',
-				5 => 'Future starr',
-				6 => 'Sign Up, Future Starr',
-				7 => 'tattoos, Future Starr',
-				8 => 'Future Starr',
-				9 => 'Future Starr',
-				9 => 'Future Starr',
-				10 => 'Future Starr',
-				11 => 'Future Starr',
-				12 => 'Future Starr',
-				13 => 'Future Starr',
-				14 => 'Future Starr',
-				15 => 'Future Starr',
-				16 => 'Future Starr'			
-			]
-			@endphp
-            @php $j=0; $i=0; @endphp
-            @foreach($catagories as $key=>$catagory)
-            <div class="col-lg-6 mb-4 mb-sm-0 post-id" id="{{ $catagory->id }}" data-even-odd="odd">
-                <div class="row h-100">
-                    @if($i <= 1 && $j < 1)
-                    <div class="col-sm-6 p-0 xs-height-300px cover-background position-relative wow fadeIn" style="background: transparent url({{ asset($catagory->catagory_banner)}});" >
-                    </div>
-                    <div class="d-flex flex-column col-sm-6 p-5 position-relative bg-extra-dark-gray wow fadeIn" data-wow-delay="0.2s">
-                        <div class="alt-font text-extra-large text-white mb-3">{{$catagory->name}}</div>
-
-                        <p style="color: #fff !important;"> {!! Str::limit(strip_tags($catagory->catagory_desc), 200) !!}</p>
-
-                        <div class="mt-auto">
-                            <a href="{{ route('search.index',$catagory->slug) }}" class="btn btn-transparent-white btn-small border-radius-4" title="{{$category_internal_links[$catagory->id]}}"><i class="fa fa-play-circle icon-very-small mr-2" aria-hidden="true"></i>Read More
-                            </a>
-                        </div>
-                    </div>
-                    @elseif($j <= 2)
-                    <div class="order-2 order-lg-1 d-flex flex-column col-sm-6 p-5 position-relative bg-extra-dark-gray wow fadeIn" data-wow-delay="0.2s">
-                        <div class="alt-font text-extra-large text-white mb-3">{{$catagory->name}}</div>
-                        <p style="color: #fff !important;">{!! Str::limit(strip_tags($catagory->catagory_desc), 200) !!}</p>
-                        <div class="mt-auto">
-                            <a href="{{ route('search.index',$catagory->slug) }}" class="btn btn-transparent-white btn-small border-radius-4" title="{{$category_internal_links[$catagory->id]}}" >
-                                <i class="fa fa-play-circle icon-very-small mr-2" aria-hidden="true"></i>Read More
-                            </a>
-                        </div>
-                    </div>
-                    <div class="order-1 order-lg-2 col-sm-6 p-0 xs-height-300px cover-background position-relativewow fadeIn"  style="background: transparent url({{ asset($catagory->catagory_banner)}});"></div>
-                    @endif
-                </div>
-				
-            </div>
-            @php 
-            if($j == 2){
-            $i=0;$j=0;
-        }elseif($i == 1){
-        $j++;
-    }elseif($i< 1){
-    $i++;
-}
+  // Safer internal-link map (avoid duplicates, provide fallback)
+  $category_internal_links = [
+      1 => 'Future Starr - Musicians',
+      2 => 'Future Starr - Models',
+      4 => 'Future Starr - Authors',
+      5 => 'Future Starr - Photographers',
+      6 => 'Future Starr - Teachers',
+      7 => 'Future Starr - Tattoo Artists',
+      8 => 'Future Starr - Actors',
+  ];
 @endphp
-@endforeach
-</div>
-<div class="wow fadeInUp mt-5">
-    <div class="pagination text-small text-uppercase text-extra-dark-gray d-flex justify-content-center w-100">
-       <!-- Pagination area --->
- <  </div>
-</div>
-</div>
 
-</section> 
-<a class="scroll-top-arrow" href="javascript:void(0);" style="display: inline;"><i  class="ti-arrow-up"></i></a>
+{{-- Use Vite assets (recommended) --}}
+@vite([
+  'resources/css/pages/public-profile.css',
+  'resources/js/pages/public-profile.js'
+])
 
-<!-- buy your talent modal -->
-<div class="modal-ask-to-login fade" id="askToJoinAsBuyer" role="dialog">
-    <div class="modal-dialog">
-        <form>
-            <!-- Modal content-->
-            <div class="ask-to-login">
-                <div class="modal-body">
-                    <br />
-                    <h3 class="ask-register"> To use this feature please register as Buyer or Seller. <br /> <small>By clicking Register, you will be logged out from your current account. </small></h3>
-                    <!-- <i class="fa fa-circle-o-notch fa-spin"></i> -->
-                </div>
-                <div class="modal-footer ">
-                    <button type="submit" class="btn btn-danger" data-dismiss="modal" >REGISTER</button>
-                    <button type="button" class="btn btn-default btn-d" data-dismiss="modal">CANCEL</button>
-                </div>
-            </div>
-        </form>
+{{-- HERO / SLIDER --}}
+<section class="fs-hero" aria-label="Future Starr highlights">
+  <div class="fs-hero__slider" data-fs-slider>
+    <div class="fs-hero__slide">
+      <img
+        src="{{ asset('assets/images/bg-slider/2.png') }}"
+        alt="Talent mall shopping"
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
+        class="fs-hero__img"
+      >
     </div>
-</div>
-<!-- end of buy your talent modal -->
-
-<!-- ASK TO LOGIN -->
-<div class="modal-ask-to-login fade" id="askToLogin" role="dialog">
-    <div class="modal-dialog">
-        <form>
-            <!-- Modal content-->
-            <div class="ask-to-login">
-                <div class="modal-body">
-                    <div class="form-group text-spinner">
-                        <h3 class="deleteConfirmation">Please login to use this feature! </h3>
-                        <i class="fa fa-circle-o-notch fa-spin"></i>
-                    </div>
-                </div>
-            </div>
-        </form>
+    <div class="fs-hero__slide">
+      <img
+        src="{{ asset('assets/images/bg-slider/3.png') }}"
+        alt="Online Talent Marketplace"
+        loading="lazy"
+        decoding="async"
+        class="fs-hero__img"
+      >
     </div>
+    <div class="fs-hero__slide">
+      <img
+        src="{{ asset('assets/images/bg-slider/4.png') }}"
+        alt="Online Talent Marketplace"
+        loading="lazy"
+        decoding="async"
+        class="fs-hero__img"
+      >
+    </div>
+  </div>
+
+  {{-- Growth CTA (mass signups) --}}
+  <div class="fs-hero__cta">
+    <h1 class="fs-hero__title">Display Your Valuable Skills and Start Earning</h1>
+    <p class="fs-hero__subtitle">
+      <span class="fs-hero__accent">Start your online business free.</span>
+      Select a category that best fits your business.
+    </p>
+
+    <div class="fs-hero__actions">
+      <a href="{{ route('register') }}" class="fs-btn fs-btn--primary">Create Account</a>
+      <a href="{{ route('login') }}" class="fs-btn fs-btn--ghost">Sign In</a>
+    </div>
+
+    {{-- Live + AI signals (ready for realtime updates) --}}
+    <div class="fs-hero__signals" aria-label="Platform highlights">
+      <span class="fs-pill" data-fs-live-pill>
+        <span class="fs-dot fs-dot--live" aria-hidden="true"></span> LiveStream updates
+      </span>
+      <span class="fs-pill">
+        <span class="fs-dot fs-dot--ai" aria-hidden="true"></span> AI visuals + thumbnails
+      </span>
+      <span class="fs-pill">
+        <span class="fs-dot fs-dot--secure" aria-hidden="true"></span> Secure digital product delivery
+      </span>
+    </div>
+  </div>
+</section>
+
+{{-- CATEGORY QUICK PICKS --}}
+<section class="fs-category-strip" aria-label="Explore categories">
+  <div class="container">
+    <div class="fs-category-strip__row">
+      @php
+        // These are decorative quick picks; keep them lightweight
+        $quickPicks = [
+          ['img' => 'assets/images/Layer 3.png', 'label' => 'Musicians', 'slug' => 'musicians'],
+          ['img' => 'assets/images/model.jpeg', 'label' => 'Models', 'slug' => 'models'],
+          ['img' => 'assets/images/Layer 5.png', 'label' => 'Authors', 'slug' => 'authors'],
+          ['img' => 'assets/images/Layer 6.png', 'label' => 'Tattoo Artist', 'slug' => 'tattoo-artist'],
+          ['img' => 'assets/images/camera.jpeg', 'label' => 'Photographers', 'slug' => 'photographers'],
+          ['img' => 'assets/images/Layer 7.png', 'label' => 'Teachers', 'slug' => 'teachers'],
+          ['img' => 'assets/images/Layer 8.png', 'label' => 'Actors', 'slug' => 'actors'],
+        ];
+      @endphp
+
+      @foreach($quickPicks as $pick)
+        <a class="fs-round-card" href="{{ route('search.index', $pick['slug']) }}" aria-label="Browse {{ $pick['label'] }}">
+          <img
+            src="{{ asset($pick['img']) }}"
+            alt="{{ $pick['label'] }}"
+            loading="lazy"
+            decoding="async"
+            class="fs-round-card__img"
+          >
+          <span class="fs-round-card__label">{{ $pick['label'] }}</span>
+        </a>
+      @endforeach
+    </div>
+  </div>
+</section>
+
+{{-- CATEGORY GRID (scalable, AI-ready) --}}
+<section class="fs-category-grid" aria-label="Category discovery">
+  <div class="container-fluid">
+    <div class="fs-category-grid__header container">
+      <h2 class="fs-h2">Choose a category</h2>
+      <p class="fs-muted">
+        Open a storefront, upload digital products, and sell with social buzz + livestream.
+      </p>
+    </div>
+
+    <div class="fs-category-grid__list starr-search-area" id="fsCategoryList" data-fetch-url="{{ route('search.index') }}">
+      @php $rowIndex = 0; @endphp
+
+      @foreach($catagories as $catagory)
+        @php
+          $rowIndex++;
+          $isReverse = ($rowIndex % 2 === 0);
+          $titleAttr = $category_internal_links[$catagory->id] ?? ('Future Starr - ' . $catagory->name);
+
+          // Banner with safe fallback
+          $banner = !empty($catagory->catagory_banner)
+            ? asset($catagory->catagory_banner)
+            : asset('assets/images/maxresdefault.jpg');
+
+          // (AI Ready) Optional AI thumb field (if you add it later)
+          // $aiThumb = $catagory->ai_thumb ? asset($catagory->ai_thumb) : null;
+        @endphp
+
+        <article
+          class="fs-category-row post-id {{ $isReverse ? 'is-reverse' : '' }}"
+          id="{{ $catagory->id }}"
+          data-even-odd="{{ $isReverse ? 'even' : 'odd' }}"
+        >
+          <div class="fs-category-row__media" style="background-image:url('{{ $banner }}');">
+            {{-- AI overlay hook (if you generate AI visuals per category) --}}
+            <div class="fs-category-row__badge-stack">
+              <span class="fs-badge">Featured</span>
+              {{-- Example: Live count injected by JS/WebSocket --}}
+              <span class="fs-badge fs-badge--live" data-fs-live-count data-category-id="{{ $catagory->id }}" hidden>
+                Live now: <span data-fs-live-count-value>0</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="fs-category-row__content">
+            <h3 class="fs-category-row__title">{{ $catagory->name }}</h3>
+            <p class="fs-category-row__desc">
+              {!! Str::limit(strip_tags($catagory->catagory_desc), 220) !!}
+            </p>
+
+            <div class="fs-category-row__meta">
+              {{-- AI placeholder thumbnail strip (optional future use) --}}
+              <div class="fs-ai-strip" data-fs-ai-strip data-category-id="{{ $catagory->id }}">
+                <span class="fs-ai-strip__label">AI visuals:</span>
+                <span class="fs-ai-strip__status">Generating highlights…</span>
+              </div>
+            </div>
+
+            <div class="fs-category-row__actions">
+              <a
+                href="{{ route('search.index', $catagory->slug) }}"
+                class="fs-btn fs-btn--light"
+                title="{{ $titleAttr }}"
+              >
+                Explore {{ $catagory->name }}
+              </a>
+
+              {{-- Conversion CTA (mass signups) --}}
+              <a
+                href="{{ route('register') }}"
+                class="fs-btn fs-btn--primary"
+                aria-label="Create account to sell in {{ $catagory->name }}"
+              >
+                Start Selling
+              </a>
+            </div>
+          </div>
+        </article>
+      @endforeach
+    </div>
+
+    {{-- Infinite scroll sentinel (IntersectionObserver) --}}
+    <div class="fs-infinite">
+      <div class="fs-infinite__spinner" id="fsInfiniteSpinner" hidden>
+        <span class="fs-spinner" aria-hidden="true"></span>
+        <span class="fs-muted">Loading more categories…</span>
+      </div>
+      <div id="fsInfiniteSentinel" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+{{-- AUTH MODALS (keep, but lighter markup) --}}
+<div class="modal fade" id="askToJoinAsBuyer" tabindex="-1" role="dialog" aria-labelledby="askToJoinAsBuyerTitle" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content fs-modal">
+      <div class="modal-body">
+        <h3 id="askToJoinAsBuyerTitle" class="fs-modal__title">
+          To use this feature please register as Buyer or Seller.
+        </h3>
+        <p class="fs-muted">By clicking Register, you will be logged out from your current account.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="fs-btn fs-btn--primary" data-dismiss="modal">Register</button>
+        <button type="button" class="fs-btn fs-btn--ghost" data-dismiss="modal">Cancel</button>
+      </div>
+    </div>
+  </div>
 </div>
-@endsection
 
-@section('javascript')
+<div class="modal fade" id="askToLogin" tabindex="-1" role="dialog" aria-labelledby="askToLoginTitle" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content fs-modal">
+      <div class="modal-body">
+        <h3 id="askToLoginTitle" class="fs-modal__title">Please login to use this feature!</h3>
+        <div class="fs-inline">
+          <span class="fs-spinner" aria-hidden="true"></span>
+          <span class="fs-muted">Redirecting…</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-<script type="text/javascript">
+<a class="scroll-top-arrow fs-scrolltop" href="javascript:void(0);" data-fs-scrolltop aria-label="Scroll to top">
+  <i class="ti-arrow-up" aria-hidden="true"></i>
+</a>
 
-	var timeout;
-console.log('tarun 1');
-	 $(window).scroll(function() {
-		    if(typeof timeout == "number") {
-		      window.clearTimeout(timeout);
-		      delete timeout;
-		   }
-		   timeout = window.setTimeout( loadMoreData, 100);
-		});
-
-    function loadMoreData(){
- console.log('tarun 2');
-    	if ($(window).scrollTop() >= ($(document).height() - $(window).height() - 200)) {
-            var last_id = $(".post-id:last").attr("id");
-            var div_even_odd = $(".post-id:last").data('even-odd');
-            
-            $.ajax({
-		           url: "{!! route('search.index') !!}"+ '/'+ last_id ,
-		           type: "GET",
-		           data : { event : div_even_odd },
-		           beforeSend: function(){
-		               $('.ajax-loading').show();
-		           },
-		           success: function (response) {
-		               
-		                if (response.state == 1) { 
-		               console.log(response.messages);
-		                    $(".starr-search-area").append(response.messages);
-		                   
-		                }
-		           },
-		           complete: function() {
-
-		           },
-		           error: function(data) {
-		            console.log('error', data);
-		           }
-		       });
-
-        }   
-    }
-</script>
-
-@stop

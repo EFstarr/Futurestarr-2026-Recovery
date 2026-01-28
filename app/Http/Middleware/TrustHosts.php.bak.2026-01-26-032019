@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Illuminate\Http\Middleware\TrustHosts as Middleware;
+
+class TrustHosts extends Middleware
+{
+    /**
+     * Return an array of host patterns that should be trusted.
+     *
+     * This explicit allowlist prevents "Untrusted Host" exceptions by
+     * only permitting requests for the hostnames you control.
+     *
+     * Keep this list tight. Do NOT add unrelated hostnames that show up in logs.
+     *
+     * @return array|null
+     */
+    public function hosts(): array|null
+    {
+        // Core production domains
+        $hosts = [
+            '^futurestarr\.com$',
+            '^www\.futurestarr\.com$',
+        ];
+
+        // Optional: staging environment host (if you use it)
+        if (env('APP_ENV') === 'staging' || env('TRUST_STAGING', false)) {
+            $hosts[] = '^staging\.futurestarr\.com$';
+        }
+
+        // Optional: allow all subdomains of futurestarr.com (uncomment if required)
+        // $hosts[] = '^(.+\.)?futurestarr\.com$';
+
+        return $hosts;
+    }
+}

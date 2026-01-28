@@ -51,13 +51,17 @@ class HomeController extends Controller
      */
     private function getHomepageData(): array
     {
+        // Cache data for 10 minutes to reduce DB load
         return Cache::remember('homepage_data', now()->addMinutes(10), function () {
-            // FIX: Removed 'with("category")' to bypass the relationship error on the live server.
+            
+            // 1. Fetch Latest Blogs
+            // Ensure 'blog_status' is the correct column name in your DB (sometimes it is just 'status')
             $blogs = BlogContent::where('blog_status', 1)
-                ->latest('date')
+                ->orderBy('date', 'desc')
                 ->limit(3)
                 ->get();
             
+            // 2. Fetch Categories (excluding specific IDs if needed)
             $categories = TalentCatagory::whereNotIn('id', [17, 18])
                 ->inRandomOrder()
                 ->limit(8)
@@ -65,7 +69,7 @@ class HomeController extends Controller
 
             return [
                 'blogs' => $blogs,
-                'catagories' => $categories, // Kept 'catagories' spelling for compatibility
+                'catagories' => $categories, // Kept 'catagories' spelling for compatibility with Vue
             ];
         });
     }

@@ -1,566 +1,667 @@
+{{-- Social Buzz Feed (2026 re-optimized: Vite/Ziggy/Inertia-safe, 500-error hardened)
+     Key fixes:
+     - Remove raw PHP counters; use $loop->index for unique IDs.
+     - Never mutate Eloquent models inside the view.
+     - Fix accidental assignment (=) in role checks to comparisons (==).
+     - Fix invalid javascript::void(0) strings.
+     - Use Storage/public_path checks instead of file_exists on relative paths.
+     - Fix broken video poster attribute quote.
+     - Extract per-item computed values into local variables.
+     - Keep route names unchanged (Ziggy-safe).
+--}}
 
-   @if(count($socialBuzzList) >0 )
-   <?php $i = 11; 
-      $j = 11;
-      $k = 0;
-      $c= 11;
-      ?>
-   @foreach($socialBuzzList as $socialbuzzList)
-   @php
-   $socialbuzzList->comment = str_replace('https://', '', $socialbuzzList->comment);
-   $socialbuzzList->comment = str_replace('http://', '', $socialbuzzList->comment);
-   $socialbuzzList->comment = str_replace('www.', '', $socialbuzzList->comment);
-   @endphp
-   @if(empty($socialbuzzList->getUserData['role_id']))
-     @continue
-   @else
-   @if($socialbuzzList->getUserData['role_id'] == '4')
-   @php 
-   $profile_link = route('seller-public-profile', $socialbuzzList->getUserData['public_profile'] )
-   @endphp
-   @elseif($socialbuzzList->getUserData['role_id'] == '3')
-   @php 
-   $profile_link = route('buyer-public-profile', $socialbuzzList->getUserData['public_profile'] ) 
-   @endphp
-   @else
-   @php $profile_link = '#' @endphp
-   @endif
-   @endif
-   <div class="main-sec-listinhg">
+@php
+  use Illuminate\Support\Str;
+  use Illuminate\Support\Facades\Storage;
+
+  // helper closures (safe for view)
+  $isPublicFile = function (?string $path): bool {
+      if (!$path) return false;
+      // normalize "public/..." and "storage/..." and plain relative paths
+      $p = ltrim($path, '/');
+      // common cases:
+      // - "storage/xyz.jpg" => public_path("storage/xyz.jpg")
+      // - "userImage/..."   => public_path("userImage/...")
+      return file_exists(public_path($p));
+  };
+
+  $assetOrFallback = function (?string $path, string $fallback) use ($isPublicFile) {
+      return ($path && $isPublicFile($path)) ? asset(ltrim($path, '/')) : asset($fallback);
+  };
+
+  $mediaExt = function (?string $path): string {
+      if (!$path) return '';
+      return strtolower(pathinfo(parse_url($path, PHP_URL_PATH) ?? $path, PATHINFO_EXTENSION));
+  };
+@endphp
+
+@if(($socialBuzzList ?? collect())->count() > 0)
+
+  @foreach($socialBuzzList as $item)
+    @php
+      // Guard user relation
+      $user = $item->getUserData ?? null;
+      if (!$user || empty($user['role_id'])) { continue; }
+
+      $roleId = (string)($user['role_id'] ?? '');
+      $publicProfile = $user['public_profile'] ?? null;
+
+      // Profile link routing (keep names stable)
+      if ($roleId === '4') {
+          $profileLink = $publicProfile ? route('seller-public-profile', $publicProfile) : '#';
+      } elseif ($roleId === '3') {
+          $profileLink = $publicProfile ? route('buyer-public-profile', $publicProfile) : '#';
+      } else {
+          $profileLink = '#';
+      }
+
+      // Sanitize display comment without mutating the model
+      $rawComment = (string)($item->comment ?? '');
+      $stripped = str_replace(['https://', 'http://', 'www.'], '', $rawComment);
+      $commentDisplay = preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $stripped) ?: '';
+
+      // Media
+      $mediaPath = $item->product_img_path ?? null;
+      $ext = $mediaExt($mediaPath);
+
+      // User image
+      $profilePic = $user['profile_pic'] ?? null;
+      $userImg = $assetOrFallback($profilePic, 'assets/images/social-buzz/logo-listing.png');
+
+      // Per-item unique suffix (no collisions)
+      $uid = 'sb_'.$item->id.'_'.$loop->index;
+
+      // Counts (avoid repeated count() calls on null)
+      $awardsCount   = isset($item->getSocialBuzzAwards) ? $item->getSocialBuzzAwards->count() : 0;
+      $commentsCount = isset($item->getSocialBuzzComments) ? $item->getSocialBuzzComments->count() : 0;
+      $ridersCount   = isset($item->getSocialBuzzRiders) ? $item->getSocialBuzzRiders->count() : 0;
+      $viewsCount    = isset($item->getSocialBuzzViewcount) ? $item->getSocialBuzzViewcount->count() : 0;
+
+      // Purchase count (more defensive parsing)
+      $talentId = '';
+      if (!empty($item->product_link)) {
+          $parts = explode('/', trim($item->product_link));
+          // keep your legacy index behavior but guard it
+          $talentId = $parts[5] ?? '';
+      }
+      $purchaseCount = $talentId ? (int) totalPurchasePerTalent($talentId) : 0;
+
+      $canInteract = (bool)($check ?? false);
+      $isOwner = Auth::check() && Auth::id() === (int)($item->posted_by ?? 0);
+
+      // Precompute modal IDs
+      $editModalId     = "edit_social_buzz_$uid";
+      $commentModalId  = "comment_$uid";
+      $awardModalId    = "giveAward_$uid";
+      $ridersModalId   = "ridersModal_$uid";
+      $viewsModalId    = "viewsModal_$uid";
+      $reportModalId   = "reportUser_$uid";
+      $purchaseModalId = "purchaseModal_$uid";
+      $shareModalId    = "shareModal_$uid";
+    @endphp
+
+    <div class="main-sec-listinhg" data-social-buzz-id="{{ $item->id }}">
       <div class="comment-sec align-sec">
-         @if(!empty($socialbuzzList->getUserData['profile_pic']) && file_exists($socialbuzzList->getUserData['profile_pic']))
-         <a target="_blank" href="{{ $profile_link }}" alt="public-profile">
-         <img class="soc-image" src="{{ asset($socialbuzzList->getUserData['profile_pic'])}}" alt="Profile Image Future Starr">
-         </a>
-         @else
-         <img class="soc-image" src="{{ asset('assets/images/social-buzz/logo-listing.png')}}" alt="Future star favicon">
-         @endif
-         <span>{{ $socialbuzzList->getUserData['username'] ?: '' }}</span>
-         @if(Auth::check()  && Auth::user()->id == $socialbuzzList->posted_by)
-         <div class="pull-right">
-            <a class="text-danger" href="javascript::void(0);" data-toggle="modal" data-target="#edit_social_buzz<?php echo $i; ?>">
-            <i class="fa fa-pencil" title="Edit Social Buzz"></i>
+        <a target="_blank" rel="noopener" href="{{ $profileLink }}" alt="public-profile">
+          <img class="soc-image" src="{{ $userImg }}" alt="Profile Image Future Starr" loading="lazy">
+        </a>
+
+        <span>{{ $user['username'] ?? '' }}</span>
+
+        @if($isOwner)
+          <div class="pull-right">
+            <a class="text-danger" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#{{ $editModalId }}">
+              <i class="fa fa-pencil" title="Edit Social Buzz"></i>
             </a>
-         </div>
-         @endif
+          </div>
+        @endif
       </div>
+
       <div class="message-box align-sec">
-         <div class="dash-heading colorClass">
-             <?php $commentstring = preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $socialbuzzList->comment); ?>
-            <h3>{{$commentstring}}</h3>
-         </div>
-         @if(!empty($socialbuzzList->product_link))                 
-         <!--  <span>
-            <h4>Product Link:</h4>
-            <a target="_blank" href="{{$socialbuzzList->product_link}}">{{$socialbuzzList->product_link}}</a>
-            </span> -->
-         @endif
-         @if (strpos($socialbuzzList->product_img_path, '.jpg') !== false || strpos($socialbuzzList->product_img_path, '.jpeg') !== false || strpos($socialbuzzList->product_img_path, '.png') !== false || strpos($socialbuzzList->product_img_path, '.jfif') !== false) 
-         @if(!empty($socialbuzzList->product_img_path) && file_exists($socialbuzzList->product_img_path)) 
-         <img data-id="{{$socialbuzzList->id}}" class="img-fluid js-click-video" src="{{ URL::asset($socialbuzzList->product_img_path)}}" alt="Social Media Images">
-         @endif
-         @endif
-         @if(strpos($socialbuzzList->product_img_path, '.mp4') !== false)
-         <video data-id="{{$socialbuzzList->id}}" muted autoplay loop id="my-player" class="js-click-video" poster="{{asset('assets/images/music-background.png')}} style="width: 100%; height:200px;" controls>
-         <source src="{{asset($socialbuzzList->product_img_path)}}" type="video/mp4">
-         <source src="{{asset($socialbuzzList->product_img_path)}}" type="video/ogg">
-         Your browser does not support
-         HTML5 video.
-         </video>
-         @endif
-         @if(strpos($socialbuzzList->product_img_path, '.mp3') !== false)
-         <video muted autoplay loop id="my-player" poster="{{asset('assets/images/talent-mall/audio-bg.png')}}" style="width: 100%;height:200px;" controls preload="auto" autobuffer>
-            <source src="{{asset($socialbuzzList->product_img_path)}}" type="audio/mp3">
-            <source src="{{asset($socialbuzzList->product_img_path)}}" type="audio/ogg">
-            Your browser does not support
-            HTML5 video.
-         </video>
-         @endif
+        <div class="dash-heading colorClass">
+          <h3>{{ $commentDisplay }}</h3>
+        </div>
+
+        {{-- MEDIA RENDER --}}
+        @if($mediaPath)
+          @php $mediaExists = file_exists(public_path(ltrim($mediaPath, '/'))); @endphp
+
+          @if(in_array($ext, ['jpg','jpeg','png','jfif','gif'], true) && $mediaExists)
+            <img
+              data-id="{{ $item->id }}"
+              class="img-fluid js-click-video"
+              src="{{ asset(ltrim($mediaPath, '/')) }}"
+              alt="Social Buzz Image"
+              loading="lazy"
+            >
+          @elseif($ext === 'mp4' && $mediaExists)
+            <video
+              data-id="{{ $item->id }}"
+              muted
+              autoplay
+              loop
+              class="js-click-video"
+              poster="{{ asset('assets/images/music-background.png') }}"
+              style="width:100%;height:200px;"
+              controls
+              playsinline
+              preload="metadata"
+            >
+              <source src="{{ asset(ltrim($mediaPath, '/')) }}" type="video/mp4">
+              Your browser does not support HTML5 video.
+            </video>
+          @elseif(in_array($ext, ['mp3','ogg','wav'], true) && $mediaExists)
+            <audio
+              controls
+              preload="metadata"
+              style="width:100%;"
+            >
+              <source src="{{ asset(ltrim($mediaPath, '/')) }}" type="audio/{{ $ext === 'mp3' ? 'mpeg' : $ext }}">
+              Your browser does not support HTML5 audio.
+            </audio>
+          @endif
+        @endif
       </div>
+
       <div class="socail-box">
-         <ul>
-            @if($check==true)
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#giveAward<?php echo $i; ?>">
-               <li><img src="{{ asset('assets/images/social-buzz/cup.png')}}" alt="award">&nbsp;{{ count($socialbuzzList->getSocialBuzzAwards)}}&nbsp;Awards</li>
-            </a>
-            @else 
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#register_my_model">
-               <li><img src="{{ asset('assets/images/social-buzz/cup.png')}}" alt="award">&nbsp;{{ count($socialbuzzList->getSocialBuzzAwards)}}&nbsp;Awards</li>
-            </a>
-            @endif
-            @if($check==true) 
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#comment<?php echo $i; ?>">
-               <li><img src="{{ asset('assets/images/social-buzz/chat.png')}}" alt="chat">&nbsp;{{ count($socialbuzzList->getSocialBuzzComments)}}&nbsp;Comments</li>
-            </a>
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#shareModal<?php echo $i; ?>">
-               <li><img src="{{ asset('assets/images/social-buzz/share.png')}}" alt="Share"> Share</li>
-            </a>
-            @php 
-            $url = $socialbuzzList->product_link;
-            $host = explode('/',$url); 
-            $talent_id = !empty($host[5])?$host[5]:'';
-            @endphp
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#purchaseModal<?php echo $i; ?>">
-               <li><img src="{{ asset('assets/images/social-buzz/cart.png')}}" alt="Cart"> @php $count = totalPurchasePerTalent($talent_id) @endphp {{ $count}} Purchase</li>
-            </a>
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#ridersModal<?php echo $i; ?>">
-               <li><img class="riders" alt="commercial Ads" class="hover-images" src="{{ asset('assets/images/rider-green.png') }}">&nbsp;{{ count($socialbuzzList->getSocialBuzzRiders)}}&nbsp;Riders</li>
-            </a>
-             <a href="javascript:void(0);" data-toggle="modal" data-target="#viewsModal<?php echo $i; ?>">
-               <li><img class="riders" alt="commercial Ads" class="hover-images" src="{{ asset('assets/images/view.png') }}">&nbsp;{{ count($socialbuzzList->getSocialBuzzViewcount)}}&nbsp;Views</li>
-            </a>
-            @else 
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#register_my_model">
-               <li><img src="{{ asset('assets/images/social-buzz/chat.png')}}" alt="chat">&nbsp;{{ count($socialbuzzList->getSocialBuzzComments)}}&nbsp; Comments</li>
-            </a>
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#register_my_model">
-               <li><img src="{{ asset('assets/images/social-buzz/share.png')}}" alt="Share"> Share</li>
-            </a>
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#register_my_model">
-               <li><img src="{{ asset('assets/images/social-buzz/cart.png')}}" alt="Cart"> Purchase</li>
-            </a>
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#register_my_model">
-               <li><img class="riders" alt="commercial Ads" class="hover-images" src="{{ asset('assets/images/rider-green.png') }}">&nbsp;{{ count($socialbuzzList->getSocialBuzzRiders)}}&nbsp;Riders</li>
-            </a>
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#register_my_model">
-               <li><img class="riders" alt="commercial Ads" class="hover-images" src="{{ asset('assets/images/view.png') }}">&nbsp;{{ count($socialbuzzList->getSocialBuzzViewcount)}}&nbsp;Views</li>
-            </a>
-            @endif    
-         </ul>
-         <div class="report-sec">
-            @if($check==true)
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#reportUser<?php echo $i; ?>">
-            <img src="{{ asset('assets/images/social-buzz/flag.png')}}" alt="Report"> Report
-            </a>
-            @else
-            <a href="javascript:void(0);" data-toggle="modal" data-target="#register_my_model">
-            <img src="{{ asset('assets/images/social-buzz/flag.png')}}" alt="Report"> Report
-            </a>
-            @endif
-         </div>
-      </div>                 
-   </div>
-   <!-- Edit Social Buzz Modal Start-->
-   <div class="modal fade report-user" id="edit_social_buzz<?php echo $j; ?>" role="dialog" data-keyboard="false" data-backdrop="static">
-      <div class="modal-dialog">
-         <!-- Modal content-->
-         <div class="modal-content">
-            <div class="modal-header">
-               <button type="button" class="close" data-dismiss="modal">&times;</button>
-               <h4 class="modal-title">Edit Social Buzz</h4>
-            </div>
-            <div class="modal-body">
-               <div class="centered-modal-body">
-                  <form id="edit_scoial_buzz_form{{$socialbuzzList->id}}"  method="post" enctype="multipart/form-data">
-                     @csrf
-                     <input type="hidden" name="social_buzz_id" value="{{$socialbuzzList->id}}">
-                     <div class="form-group">
-                        <textarea class="form-control" name="comment" id="comment{{$socialbuzzList->id}}" required rows="3" cols="4" >{{$socialbuzzList->comment}}</textarea>
-                     </div>
-                     <div class="form-group">
-                        <select class="form-control" id="product_link{{$socialbuzzList->id}}" name="product_link">
-                           <option value="">Please choose product</option>
-                           @if(!empty($products))
-                           @foreach($products as $value)
-                           <option value="{{ url('talent-mall/product-info/'.$value->id) }}" {{ $socialbuzzList->product_link == url('talent-mall/product-info/'.$value->id) ? 'selected' : '' }}>{{ $value->title}}</option>
-                           @endforeach
-                           @else 
-                           <option value="" style="color:red;">No Product Available</option>
-                           @endif
-                        </select>
-                     </div>
-                     <div class="form-group">
-                        <input class="form-control" type="file" data-toggle="tooltip" title="Add Image(jpeg,png,jpg), Audio(Mp3),Video(Mp4 ,Max-duration: 1-30 minutes)" id="chooseFile_edit{{$socialbuzzList->id}}" name="social_buzz_file" class="mb-0 p-0 tooltip">
-                     </div>
-                     <input type="hidden" name="previous_file" value="{{$socialbuzzList->product_img_path}}">
-                     <img style="height:150px !important;width:300px !important;" id="show_image_edit{{$socialbuzzList->id}}" src="#" alt="image preview"></br>
-                     <audio id="sound_edit{{$socialbuzzList->id}}" controls></audio>
-                     <video autoplay="true" height="400" width="400" controls id="video_here1_edit{{$socialbuzzList->id}}">
-                        <source src="" id="video_here_edit{{$socialbuzzList->id}}">
-                        Your browser does not support HTML5 video.
-                     </video>
-                     <input type="submit" name="submit" value="save" id="edit_button{{$socialbuzzList->id}}" class="pi-btn">
-                     <div id="loader{{$socialbuzzList->id}}" style='display: none;'>
-                        <p>Your file is uploading
-                           <img src="{{ asset('assets/images/loading.gif')}}" width='32px' height='32px' alt="Loading Gif" loading="lazy">
-                        </p>
-                     </div>
-                  </form>
-               </div>
-            </div>
-         </div>
-         </form>
-      </div>
-   </div>
-   <!-- Edit Social Buzz Modal End-->
-  
-   <!-- Comment Modal -->
-   <div class="modal fade" id="comment<?php echo $j;?>" role="dialog" data-keyboard="false" data-backdrop="static">
-      <div class="modal-dialog">
-         <!-- Modal content-->
-         <div class="modal-content">
-            <div class="modal-header">
-               <button type="button" class="close" data-dismiss="modal">&times;</button>
-               <h4 class="modal-title">Leave a comment</h4>
-            </div>
-            <div class="modal-body">
-               <div class="centered-modal-body">
-                  <textarea class="form-control" name="comment" id="comment_txt{{$socialbuzzList->id}}"  class ="adsd" placeholder="Your Comment.. "></textarea>
-                  <div class="row">
-                     <div class="col-md-12" style="height:250px;overflow-y: scroll;">
-                        @if(count($socialbuzzList->getSocialBuzzComments) > 0)
-                        @foreach($socialbuzzList->getSocialBuzzComments as $comment)
-                        @if(empty($comment->commentBy))
-                        @continue
-                        @else
-                        @if($comment->commentBy['role_id'] = '3')
-                        @php $c_p_link=  route('buyer-public-profile', $comment->commentBy['public_profile']) @endphp
-                        @elseif($comment->commentBy['role_id'] = '4')
-                        @php $c_p_link=  route('seller-public-profile', $comment->commentBy['public_profile']) @endphp
-                        @else
-                        @php $c_p_link = javascript::void(0) @endphp
-                        @endif
-                        <div class="pop-content">
-                           <a target="_blank" href="{{ $c_p_link }}" alt="profile link">
-                           <img  class="circular img-40" src="{{ !empty($comment->commentBy['profile_pic']) && file_exists($comment->commentBy['profile_pic']) ? asset($comment->commentBy['profile_pic']) : asset('assets/images/profile.png')}}">
-                           </a>
-                           <div class="content-sec-pop">
-                              <h6>{{ $comment->commentBy['first_name'] }} {{ $comment->commentBy['last_name'] }}</h6>
-                              <span> {{$comment->post_comment}} </span>
-                           </div>
-                        </div>
-                        @endif
-                        @endforeach 
-                        @else
-                        <div class="pop-content">
-                           <p>No Comment Yet.</p>
-                        </div>
-                        @endif
-                     </div>
-                  </div>
-               </div>
-            </div>
-            <div  class="modal-footer">
-               <button class="btn btn-danger btn-d" type="button" id="social-comment" onclick="commentSave('{{$socialbuzzList->id}}')">SAVE</button>
-               <button class="btn btn-default btn-d" data-dismiss="modal" type="button">CANCEL</button>
-            </div>
-         </div>
-      </div>
-   </div>
-   <!-- Comment Modal End-->
+        <ul>
+          {{-- Awards --}}
+          <a href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#{{ $canInteract ? $awardModalId : 'register_my_model' }}">
+            <li>
+              <img src="{{ asset('assets/images/social-buzz/cup.png') }}" alt="award" loading="lazy">
+              &nbsp;{{ $awardsCount }}&nbsp;Awards
+            </li>
+          </a>
 
-   <!--- Awards Modal Start --->
-   <div class="modal fade" id="giveAward<?php echo $j;?>" role="dialog" data-keyboard="false" data-backdrop="static">
-      <div class="modal-dialog">
-         <form>
-            @csrf
-            <!-- Modal content-->
-            <div class="modal-content">
-               <div class="modal-header">
-                  <button type="button" class="close" data-dismiss="modal">&times;</button>
-                  <h5 class="pull-right">
-                     <i class="fa fa-trophy"></i>
-                     <span style="color:black">( {{ count($socialbuzzList->getSocialBuzzAwards)}} )</span>&nbsp;Awards
-                  </h5>
-                  <h4 class="modal-title"> Awards </h4>
-               </div>
-               <div class="modal-body">
-                  <div class="centered-modal-body">
-                     @if(count($socialbuzzList->alreadyAwarded) > 0)
-                     <div>
-                        <span class=emoji>&#x1F44D;</span>
-                        <h4>You have already awarded this talent.</h4>
-                     </div>
-                     @else
-                     <div>
-                        <h4>Are you sure to award this talent?</h4>
-                        <button type="button" class="btn btn-danger" onclick="addAward('{{$socialbuzzList->id}}')">SAVE</button>
-                        <button type="button" class="btn btn-default btn-d" data-dismiss="modal">CANCEL</button>  
-                     </div>
-                     @endif
-                  </div>
-                  <div class="modal-footer-awards">
-                     <div class="fanbase-background">
-                        <h5>Fan Base</h5>
-                     </div>
-                     @if(count($socialbuzzList->getSocialBuzzAwards) > 0)
-                     @foreach($socialbuzzList->getSocialBuzzAwards as $fanbase)
-                     @if(empty($fanbase->awardBy))
-                     @continue
-                     @else
-                     @if($fanbase->awardBy['role_id'] = '3')
-                     @php $a_p_link=  route('buyer-public-profile', $fanbase->awardBy['public_profile']) @endphp
-                     @elseif($fanbase->awardBy['role_id'] = '4')
-                     @php $a_p_link=  route('seller-public-profile', $fanbase->awardBy['public_profile']) @endphp
-                     @else
-                     @php $a_p_link = javascript::void(0) @endphp
-                     @endif
-                     <div class="pop-content">
-                        <a target="_blank" href="{{ $a_p_link }}" alt="profile link">
-                        <img  class="circular img-40" src="{{ !empty($fanbase->awardBy['profile_pic']) && file_exists($fanbase->awardBy['profile_pic']) ? $fanbase->awardBy['profile_pic']: asset('assets/images/profile.png') }}">
-                        </a>
-                        <div class="content-sec-pop">
-                           <h6> {{ $fanbase->awardBy['first_name'] }} {{ $fanbase->awardBy['last_name'] }} </h6>
-                        </div>
-                     </div>
-                     @endif
-                     @endforeach
-                     @else
-                     <div class="no-fanbase-data-found">
-                        <h5>No one awarded this talent yet!</h5>
-                     </div>
-                     @endif
-                  </div>
-               </div>
-            </div>
-         </form>
-      </div>
-   </div>
-   <!--- Awards Modal End --->
-   <!--- Riders Modal Start --->
-   <div class="modal fade" id="ridersModal<?php echo $j; ?>" role="dialog" data-keyboard="false" data-backdrop="static">
-      <div class="modal-dialog">
-         <form>
-            @csrf
-            <!-- Modal content-->
-            <div class="modal-content">
-               <div class="modal-header">
-                  <button type="button" class="close" data-dismiss="modal">&times;</button>
-                  <h5 class="pull-right">
-                     <!-- <i class="fa fa-bicycle"></i> -->
-                     <img class="hover-images mcycle" src="{{ asset('assets/images/rider-green.png') }}"> <!-- http://localhost:8000/assets/images/rider-green.png-->
-                     <span style="color:black">( {{ count($socialbuzzList->getSocialBuzzRiders)}} )</span>&nbsp;Riders
-                  </h5>
-                  <h4 class="modal-title"> Riders </h4>
-               </div>
-               <div class="modal-body">
-                  <div class="centered-modal-body">
-                     @if(count($socialbuzzList->selfRider) > 0)
-                     <div>
-                        <span class=emoji>&#x1F44D;</span>
-                        <h4>You are already a rider to this talent.</h4>
-                     </div>
-                     @else 
-                     <div>
-                        <h4>Are you ready to ride?</h4>
-                        <button type="button" class="btn btn-danger" onclick="addRider('{{$socialbuzzList->id}}')">SAVE</button>
-                        <button type="button" class="btn btn-default btn-d" data-dismiss="modal">CANCEL</button>
-                     </div>
-                     @endif
-                  </div>
-                  <div class="modal-footer-awards">
-                     <div class="fanbase-background">
-                        <h5>Fan Base</h5>
-                     </div>
-                     @if(count($socialbuzzList->getSocialBuzzRiders) > 0)
-                     @foreach($socialbuzzList->getSocialBuzzRiders as $fanbase)
-                     @if(empty($fanbase->rideBy))
-                     @continue
-                     @else
-                     @if($fanbase->rideBy['role_id'] = '3')
-                     @php $r_p_link=  route('buyer-public-profile', $fanbase->rideBy['public_profile']) @endphp
-                     @elseif($fanbase->rideBy['role_id'] = '4')
-                     @php $r_p_link=  route('seller-public-profile', $fanbase->rideBy['public_profile']) @endphp
-                     @else
-                     @php $a_p_link = javascript::void(0) @endphp
-                     @endif
-                     <div class="pop-content">
-                        <a target="_blank" href="{{ $r_p_link }}" alt="profile link">
-                        <img  class="circular img-40" src="{{ !empty($fanbase->rideBy['profile_pic']) && file_exists($fanbase->rideBy['profile_pic']) ? $fanbase->rideBy['profile_pic'] :asset('assets/images/profile.png')}}">
-                        </a>
-                        <div class="content-sec-pop">
-                           <h6>{{ $fanbase->rideBy['first_name'] }} {{ $fanbase->rideBy['last_name'] }}</h6>
-                        </div>
-                     </div>
-                     @endif
-                     @endforeach
-                     @else
-                     <div class="no-fanbase-data-found">
-                        <h5>No Riders yet!</h5>
-                     </div>
-                     @endif
-                  </div>
-               </div>
-            </div>
-         </form>
-      </div>
-   </div>
-   <!--- Riders Modal End --->
-   <!-- Views Modal Start -->
-                  <div class="modal fade" id="viewsModal<?php echo $j; ?>" role="dialog" data-keyboard="false" data-backdrop="static">
-                     <div class="modal-dialog">
-                        <form>
-                           @csrf
-                           <!-- Modal content-->
-                           <div class="modal-content">
-                              <div class="modal-header">
-                                 <button type="button" class="close" data-dismiss="modal">&times;</button>
-                                 <h5 class="pull-right">
-                                    <span style="color:black">( {{ count($socialbuzzList->getSocialBuzzViewcount)}} )</span>&nbsp;Views
-                                 </h5>
-                                 <h4 class="modal-title">Views</h4>
-                              </div>
-                              <div class="modal-body">
-                                 <div class="centered-modal-body">
-                                   </div>
-                                 <div class="modal-footer-awards">
-                                    @if(count($socialbuzzList->getSocialBuzzViewcount) > 0)
-                                    @foreach($socialbuzzList->getSocialBuzzViewcount as $fanbase)
-                                  
-                                    @if(empty($fanbase->viewBy))
-                                    @continue
-                                    @else
-                                    @if(Auth::check() && $fanbase->viewBy['role_id'] = '3')
-                                    @php $r_p_link=  route('buyer-public-profile', $fanbase->viewBy['public_profile']) @endphp
-                                    @elseif(Auth::check() && $fanbase->viewBy['role_id'] = '4')
-                                    @php $r_p_link=  route('seller-public-profile', $fanbase->viewBy['public_profile']) @endphp
-                                    @else
-                                    @php $r_p_link = 'javascript::void(0)' @endphp
-                                    @endif
-                                    <div class="pop-content">
-                                       <a target="_blank" href="{{ $r_p_link }}" alt="profile link">
-                                       <img  class="circular img-40" src="{{ !empty($fanbase->viewBy['profile_pic']) && file_exists($fanbase->viewBy['profile_pic']) ? asset($fanbase->viewBy['profile_pic']) :asset('assets/images/profile.png')}}">
+          {{-- Comments --}}
+          <a href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#{{ $canInteract ? $commentModalId : 'register_my_model' }}">
+            <li>
+              <img src="{{ asset('assets/images/social-buzz/chat.png') }}" alt="chat" loading="lazy">
+              &nbsp;{{ $commentsCount }}&nbsp;Comments
+            </li>
+          </a>
 
-                                       </a>
-                                       <div class="content-sec-pop">
-                                          @if(empty($fanbase->viewBy))
-                                            @continue
-                                          @else
-                                          <h6>{{ $fanbase->viewBy['first_name'] }} {{ $fanbase->viewBy['last_name'] }}</h6>
-                                          @endif
-                                       </div>
-                                    </div>
-                                    @endif
-                                    @endforeach
-                                    @else
-                                    <div class="no-fanbase-data-found">
-                                       <h5>No Views yet!</h5>
-                                    </div>
-                                    @endif
-                                   
-                                  </div>
-                              </div>
-                           </div>
-                        </form>
-                     </div>
-                  </div>
-                  <!-- Views Modal End -->
-   <!-- Report User Modal Start-->
-   <div class="modal fade report-user" id="reportUser<?php echo $j; ?>" role="dialog" data-keyboard="false" data-backdrop="static">
-      <div class="modal-dialog">
-         <form>
-            <!-- Modal content-->
-            <div class="modal-content">
-               <div class="modal-header">
-                  <button type="button" class="close" data-dismiss="modal">&times;</button>
-                  <h4 class="modal-title"> Report </h4>
-               </div>
-               <div class="modal-body">
-                  <div class="centered-modal-body">
-                     @if($socialbuzzList->report =='1')
-                     <h4>Flag this user for inappropriate behaviour</h4>
-                     <button type="button" class="btn btn-danger" onclick="reportUser('{{$socialbuzzList->id}}','{{$socialbuzzList->user_id}}')">YES</button>
-                     <button type="button" class="btn btn-default btn-d" data-dismiss="modal">CANCEL</button>
-                     @else
-                     <h4>You have already flag this user for inappropriate behaviour.</h4>
-                     @endif
-                  </div>
-               </div>
-            </div>
-         </form>
+          {{-- Share --}}
+          <a href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#{{ $canInteract ? $shareModalId : 'register_my_model' }}">
+            <li>
+              <img src="{{ asset('assets/images/social-buzz/share.png') }}" alt="Share" loading="lazy">
+              Share
+            </li>
+          </a>
+
+          {{-- Purchase --}}
+          <a href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#{{ $canInteract ? $purchaseModalId : 'register_my_model' }}">
+            <li>
+              <img src="{{ asset('assets/images/social-buzz/cart.png') }}" alt="Cart" loading="lazy">
+              {{ $canInteract ? $purchaseCount.' Purchase' : 'Purchase' }}
+            </li>
+          </a>
+
+          {{-- Riders --}}
+          <a href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#{{ $canInteract ? $ridersModalId : 'register_my_model' }}">
+            <li>
+              <img class="riders" src="{{ asset('assets/images/rider-green.png') }}" alt="Riders" loading="lazy">
+              &nbsp;{{ $ridersCount }}&nbsp;Riders
+            </li>
+          </a>
+
+          {{-- Views --}}
+          <a href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#{{ $canInteract ? $viewsModalId : 'register_my_model' }}">
+            <li>
+              <img class="riders" src="{{ asset('assets/images/view.png') }}" alt="Views" loading="lazy">
+              &nbsp;{{ $viewsCount }}&nbsp;Views
+            </li>
+          </a>
+        </ul>
+
+        <div class="report-sec">
+          <a href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#{{ $canInteract ? $reportModalId : 'register_my_model' }}">
+            <img src="{{ asset('assets/images/social-buzz/flag.png') }}" alt="Report" loading="lazy"> Report
+          </a>
+        </div>
       </div>
-   </div>
-   <!-- Report User Modal End-->
-   <!-- Purchase Modal Start-->
-   <div class="modal fade report-user" id="purchaseModal<?php echo $j; ?>" role="dialog" data-keyboard="false" data-backdrop="static">
-      <div class="modal-dialog">
-         <form>
-            <!-- Modal content-->
-            <div class="modal-content">
-               <div class="modal-header">
-                  <button type="button" class="close" data-dismiss="modal">&times;</button>
-                  <h4 class="modal-title"> Purchase </h4>
-               </div>
-               <div class="modal-body">
-                  @if(!empty($socialbuzzList->product_link))
-                  <div class="centered-modal-body">
-                     <h4>Would you like to purchase?</h4>
-                     <a id="url" class="btn btn-danger" onclick="goToPurchaseProduct('{{$socialbuzzList->product_link}}')" target="_blank">YES</a>
-                     <button type="button" class="btn btn-default btn-d" data-dismiss="modal">CANCEL</button>
-                  </div>
-                  @else
-                  <div class="centered-modal-body">
-                     <h4>No product added to purchase..Keep exploring on <b class="text-danger">Future Starr Social Buzz</b></h4>
-                  </div>
-                  @endif
-               </div>
-               <div class="modal-footer">
-                  <button type="button" class="btn btn-default btn-d" data-dismiss="modal">CANCEL</button>
-               </div>
+    </div>
+
+    {{-- ========================= MODALS (IDs now stable + unique) ========================= --}}
+
+    {{-- Edit Social Buzz --}}
+    @if($isOwner)
+      <div class="modal fade report-user" id="{{ $editModalId }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              <h4 class="modal-title">Edit Social Buzz</h4>
             </div>
-         </form>
-      </div>
-   </div>
-   <!-- Purchase Modal End-->
-   <!-- Send Message Modal End-->
-   <div class="social-buzz-modals">
-      <div class="modal fade share-modal" id="shareModal<?php echo $j; ?>" role="dialog" data-keyboard="false" data-backdrop="static">
-         <div class="modal-dialog">
-            <form #social="ngForm" (ngSubmit)="shareOnSocialMedia(social)">
-            <div class="modal-content">
-               <div class="modal-header">
-                  <button type="button" class="close" data-dismiss="modal">&times;</button>
-                  <h4 class="modal-title"> Share </h4>
-               </div>
-               <div class="modal-body">
-                  @if(!empty($socialbuzzList->product_link))
+
+            <div class="modal-body">
+              <div class="centered-modal-body">
+                <form id="edit_social_buzz_form_{{ $item->id }}" method="POST" enctype="multipart/form-data">
+                  @csrf
+                  <input type="hidden" name="social_buzz_id" value="{{ $item->id }}">
+
                   <div class="form-group">
-                     <div class="btn-group btn-icons" role="group">
-                        <br />
-                        <ul class="nav">
-                           <li class="list-item-facebook">
-                              <a href="http://www.facebook.com/sharer.php?u={{$socialbuzzList->product_link}}" target="_blank" class="social-btn-facebook btn modal-btn btn-bg customer share">
-                              <i class="fa fa-facebook"> </i>
-                              <span class="separator"></span> FACEBOOK</a>
-                           </li>
-                           <li class="list-item-instagram">
-                              <a href="https://plus.google.com/share?url={{$socialbuzzList->product_link}}" target="_blank" class="social-btn-instagram btn modal-btn btn-bg customer share">
-                              <i class="fa fa-google-plus"></i>
-                              <span class="separator"></span> GOOGLE +</a>
-                           </li>
-                           <li class="list-item-twitter">
-                              <a href="http://twitter.com/share?text=share&url={{$socialbuzzList->product_link}}
-                                 " target="_blank" class="social-btn-twitter btn modal-btn btn-bg customer share">
-                              <i class="fa fa-twitter"></i>
-                              <span class="separator"></span> TWITTER</a>
-                           </li>
-                           <li class="list-item-linkedin">
-                              <a href="http://www.linkedin.com/shareArticle?mini=true&amp;url={{$socialbuzzList->product_link}}" target="_blank" class="social-btn-linkedin btn modal-btn btn-bg customer share">
-                              <i class="fa fa-linkedin" aria-hidden="true"></i>
-                              <span class="separator"></span> LINKEDIN</a>
-                           </li>
-                        </ul>
-                     </div>
+                    <textarea class="form-control" name="comment" id="comment{{ $item->id }}" required rows="3">{{ $rawComment }}</textarea>
                   </div>
-                  @else
-                  <h4 class="text-center">No product added to share..Keep exploring on <b class="text-danger">Future Starr Social Buzz</b></h4>
-                  @endif
-               </div>
-               <div class="modal-footer">
-                  <button type="button" class="btn btn-default btn-d" data-dismiss="modal">CANCEL</button>
-               </div>
+
+                  <div class="form-group">
+                    <select class="form-control" id="product_link{{ $item->id }}" name="product_link">
+                      <option value="">Please choose product</option>
+                      @if(!empty($products))
+                        @foreach($products as $value)
+                          @php $pUrl = url('talent-mall/product-info/'.$value->id); @endphp
+                          <option value="{{ $pUrl }}" {{ ($item->product_link ?? '') === $pUrl ? 'selected' : '' }}>
+                            {{ $value->title }}
+                          </option>
+                        @endforeach
+                      @else
+                        <option value="" style="color:red;">No Product Available</option>
+                      @endif
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <input
+                      class="form-control"
+                      type="file"
+                      title="Add Image(jpeg,png,jpg), Audio(Mp3), Video(Mp4)"
+                      id="chooseFile_edit{{ $item->id }}"
+                      name="social_buzz_file"
+                    >
+                  </div>
+
+                  <input type="hidden" name="previous_file" value="{{ $mediaPath }}">
+
+                  <img style="height:150px;width:300px;display:none;" id="show_image_edit{{ $item->id }}" src="#" alt="image preview">
+                  <audio id="sound_edit{{ $item->id }}" controls style="display:none;width:100%;"></audio>
+                  <video height="400" width="400" controls id="video_here1_edit{{ $item->id }}" style="display:none;">
+                    <source src="" id="video_here_edit{{ $item->id }}">
+                    Your browser does not support HTML5 video.
+                  </video>
+
+                  <button type="submit" id="edit_button{{ $item->id }}" class="pi-btn">Save</button>
+
+                  <div id="loader{{ $item->id }}" style="display:none;">
+                    <p>
+                      Your file is uploading
+                      <img src="{{ asset('assets/images/loading.gif') }}" width="32" height="32" alt="Loading" loading="lazy">
+                    </p>
+                  </div>
+                </form>
+              </div>
             </div>
-            </form>
-         </div>
+
+          </div>
+        </div>
       </div>
-   </div>
-   <!-- Share Modal End-->
-   @php
-   $i++;
-   $j++; 
-   $k++;
-   $c++;
-   @endphp
-   @endforeach
-   @endif           
-   
+    @endif
+
+    {{-- Comment Modal --}}
+    <div class="modal fade" id="{{ $commentModalId }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h4 class="modal-title">Leave a comment</h4>
+          </div>
+
+          <div class="modal-body">
+            <div class="centered-modal-body">
+              <textarea class="form-control" id="comment_txt{{ $item->id }}" placeholder="Your Comment.."></textarea>
+
+              <div class="row">
+                <div class="col-md-12" style="height:250px;overflow-y:auto;">
+                  @if(isset($item->getSocialBuzzComments) && $item->getSocialBuzzComments->count() > 0)
+                    @foreach($item->getSocialBuzzComments as $comment)
+                      @php
+                        $cb = $comment->commentBy ?? null;
+                        if (!$cb) continue;
+
+                        $cbRole = (string)($cb['role_id'] ?? '');
+                        if ($cbRole === '3') {
+                          $cLink = !empty($cb['public_profile']) ? route('buyer-public-profile', $cb['public_profile']) : '#';
+                        } elseif ($cbRole === '4') {
+                          $cLink = !empty($cb['public_profile']) ? route('seller-public-profile', $cb['public_profile']) : '#';
+                        } else {
+                          $cLink = '#';
+                        }
+
+                        $cImg = $assetOrFallback($cb['profile_pic'] ?? null, 'assets/images/profile.png');
+                      @endphp
+
+                      <div class="pop-content">
+                        <a target="_blank" rel="noopener" href="{{ $cLink }}" alt="profile link">
+                          <img class="circular img-40" src="{{ $cImg }}" alt="Comment user" loading="lazy">
+                        </a>
+                        <div class="content-sec-pop">
+                          <h6>{{ $cb['first_name'] ?? '' }} {{ $cb['last_name'] ?? '' }}</h6>
+                          <span>{{ $comment->post_comment ?? '' }}</span>
+                        </div>
+                      </div>
+                    @endforeach
+                  @else
+                    <div class="pop-content">
+                      <p>No Comment Yet.</p>
+                    </div>
+                  @endif
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button class="btn btn-danger btn-d" type="button" onclick="commentSave('{{ $item->id }}')">SAVE</button>
+            <button class="btn btn-default btn-d" data-bs-dismiss="modal" type="button">CANCEL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {{-- Awards Modal --}}
+    <div class="modal fade" id="{{ $awardModalId }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h5 class="pull-right">
+              <i class="fa fa-trophy" aria-hidden="true"></i>
+              <span style="color:black">( {{ $awardsCount }} )</span>&nbsp;Awards
+            </h5>
+            <h4 class="modal-title">Awards</h4>
+          </div>
+
+          <div class="modal-body">
+            <div class="centered-modal-body">
+              @if(isset($item->alreadyAwarded) && $item->alreadyAwarded->count() > 0)
+                <div>
+                  <span class="emoji">&#x1F44D;</span>
+                  <h4>You have already awarded this talent.</h4>
+                </div>
+              @else
+                <div>
+                  <h4>Are you sure to award this talent?</h4>
+                  <button type="button" class="btn btn-danger" onclick="addAward('{{ $item->id }}')">SAVE</button>
+                  <button type="button" class="btn btn-default btn-d" data-bs-dismiss="modal">CANCEL</button>
+                </div>
+              @endif
+            </div>
+
+            <div class="modal-footer-awards">
+              <div class="fanbase-background">
+                <h5>Fan Base</h5>
+              </div>
+
+              @if(isset($item->getSocialBuzzAwards) && $item->getSocialBuzzAwards->count() > 0)
+                @foreach($item->getSocialBuzzAwards as $fanbase)
+                  @php
+                    $ab = $fanbase->awardBy ?? null;
+                    if (!$ab) continue;
+
+                    $abRole = (string)($ab['role_id'] ?? '');
+                    if ($abRole === '3') {
+                      $aLink = !empty($ab['public_profile']) ? route('buyer-public-profile', $ab['public_profile']) : '#';
+                    } elseif ($abRole === '4') {
+                      $aLink = !empty($ab['public_profile']) ? route('seller-public-profile', $ab['public_profile']) : '#';
+                    } else {
+                      $aLink = '#';
+                    }
+                    $aImg = $assetOrFallback($ab['profile_pic'] ?? null, 'assets/images/profile.png');
+                  @endphp
+
+                  <div class="pop-content">
+                    <a target="_blank" rel="noopener" href="{{ $aLink }}" alt="profile link">
+                      <img class="circular img-40" src="{{ $aImg }}" alt="Award user" loading="lazy">
+                    </a>
+                    <div class="content-sec-pop">
+                      <h6>{{ $ab['first_name'] ?? '' }} {{ $ab['last_name'] ?? '' }}</h6>
+                    </div>
+                  </div>
+                @endforeach
+              @else
+                <div class="no-fanbase-data-found">
+                  <h5>No one awarded this talent yet!</h5>
+                </div>
+              @endif
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    {{-- Riders Modal --}}
+    <div class="modal fade" id="{{ $ridersModalId }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h5 class="pull-right">
+              <img class="hover-images mcycle" src="{{ asset('assets/images/rider-green.png') }}" alt="Riders" loading="lazy">
+              <span style="color:black">( {{ $ridersCount }} )</span>&nbsp;Riders
+            </h5>
+            <h4 class="modal-title">Riders</h4>
+          </div>
+
+          <div class="modal-body">
+            <div class="centered-modal-body">
+              @if(isset($item->selfRider) && $item->selfRider->count() > 0)
+                <div>
+                  <span class="emoji">&#x1F44D;</span>
+                  <h4>You are already a rider to this talent.</h4>
+                </div>
+              @else
+                <div>
+                  <h4>Are you ready to ride?</h4>
+                  <button type="button" class="btn btn-danger" onclick="addRider('{{ $item->id }}')">SAVE</button>
+                  <button type="button" class="btn btn-default btn-d" data-bs-dismiss="modal">CANCEL</button>
+                </div>
+              @endif
+            </div>
+
+            <div class="modal-footer-awards">
+              <div class="fanbase-background"><h5>Fan Base</h5></div>
+
+              @if(isset($item->getSocialBuzzRiders) && $item->getSocialBuzzRiders->count() > 0)
+                @foreach($item->getSocialBuzzRiders as $fanbase)
+                  @php
+                    $rb = $fanbase->rideBy ?? null;
+                    if (!$rb) continue;
+
+                    $rbRole = (string)($rb['role_id'] ?? '');
+                    if ($rbRole === '3') {
+                      $rLink = !empty($rb['public_profile']) ? route('buyer-public-profile', $rb['public_profile']) : '#';
+                    } elseif ($rbRole === '4') {
+                      $rLink = !empty($rb['public_profile']) ? route('seller-public-profile', $rb['public_profile']) : '#';
+                    } else {
+                      $rLink = '#';
+                    }
+                    $rImg = $assetOrFallback($rb['profile_pic'] ?? null, 'assets/images/profile.png');
+                  @endphp
+
+                  <div class="pop-content">
+                    <a target="_blank" rel="noopener" href="{{ $rLink }}" alt="profile link">
+                      <img class="circular img-40" src="{{ $rImg }}" alt="Rider user" loading="lazy">
+                    </a>
+                    <div class="content-sec-pop">
+                      <h6>{{ $rb['first_name'] ?? '' }} {{ $rb['last_name'] ?? '' }}</h6>
+                    </div>
+                  </div>
+                @endforeach
+              @else
+                <div class="no-fanbase-data-found"><h5>No Riders yet!</h5></div>
+              @endif
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    {{-- Views Modal --}}
+    <div class="modal fade" id="{{ $viewsModalId }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h5 class="pull-right">
+              <span style="color:black">( {{ $viewsCount }} )</span>&nbsp;Views
+            </h5>
+            <h4 class="modal-title">Views</h4>
+          </div>
+
+          <div class="modal-body">
+            <div class="modal-footer-awards">
+              @if(isset($item->getSocialBuzzViewcount) && $item->getSocialBuzzViewcount->count() > 0)
+                @foreach($item->getSocialBuzzViewcount as $fanbase)
+                  @php
+                    $vb = $fanbase->viewBy ?? null;
+                    if (!$vb) continue;
+
+                    $vbRole = (string)($vb['role_id'] ?? '');
+                    if ($vbRole === '3') {
+                      $vLink = !empty($vb['public_profile']) ? route('buyer-public-profile', $vb['public_profile']) : '#';
+                    } elseif ($vbRole === '4') {
+                      $vLink = !empty($vb['public_profile']) ? route('seller-public-profile', $vb['public_profile']) : '#';
+                    } else {
+                      $vLink = '#';
+                    }
+                    $vImg = $assetOrFallback($vb['profile_pic'] ?? null, 'assets/images/profile.png');
+                  @endphp
+
+                  <div class="pop-content">
+                    <a target="_blank" rel="noopener" href="{{ $vLink }}" alt="profile link">
+                      <img class="circular img-40" src="{{ $vImg }}" alt="Viewer" loading="lazy">
+                    </a>
+                    <div class="content-sec-pop">
+                      <h6>{{ $vb['first_name'] ?? '' }} {{ $vb['last_name'] ?? '' }}</h6>
+                    </div>
+                  </div>
+                @endforeach
+              @else
+                <div class="no-fanbase-data-found"><h5>No Views yet!</h5></div>
+              @endif
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    {{-- Report Modal --}}
+    <div class="modal fade report-user" id="{{ $reportModalId }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h4 class="modal-title">Report</h4>
+          </div>
+          <div class="modal-body">
+            <div class="centered-modal-body">
+              @if(($item->report ?? '0') === '1')
+                <h4>Flag this user for inappropriate behaviour</h4>
+                <button type="button" class="btn btn-danger" onclick="reportUser('{{ $item->id }}','{{ $item->user_id }}')">YES</button>
+                <button type="button" class="btn btn-default btn-d" data-bs-dismiss="modal">CANCEL</button>
+              @else
+                <h4>You have already flagged this user for inappropriate behaviour.</h4>
+              @endif
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {{-- Purchase Modal --}}
+    <div class="modal fade report-user" id="{{ $purchaseModalId }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h4 class="modal-title">Purchase</h4>
+          </div>
+          <div class="modal-body">
+            @if(!empty($item->product_link))
+              <div class="centered-modal-body">
+                <h4>Would you like to purchase?</h4>
+                <a class="btn btn-danger" href="{{ $item->product_link }}" target="_blank" rel="noopener">YES</a>
+                <button type="button" class="btn btn-default btn-d" data-bs-dismiss="modal">CANCEL</button>
+              </div>
+            @else
+              <div class="centered-modal-body">
+                <h4>No product added to purchase..Keep exploring on <b class="text-danger">Future Starr Social Buzz</b></h4>
+              </div>
+            @endif
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default btn-d" data-bs-dismiss="modal">CANCEL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {{-- Share Modal --}}
+    <div class="modal fade share-modal" id="{{ $shareModalId }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h4 class="modal-title">Share</h4>
+          </div>
+
+          <div class="modal-body">
+            @if(!empty($item->product_link))
+              <div class="form-group">
+                <ul class="nav">
+                  <li class="list-item-facebook">
+                    <a href="http://www.facebook.com/sharer.php?u={{ urlencode($item->product_link) }}"
+                       target="_blank" rel="noopener"
+                       class="social-btn-facebook btn modal-btn btn-bg customer share">
+                      <i class="fa fa-facebook"></i>
+                      <span class="separator"></span> FACEBOOK
+                    </a>
+                  </li>
+
+                  <li class="list-item-instagram">
+                    {{-- If you still want Google+, replace with a supported share target; leaving legacy structure intact --}}
+                    <a href="https://plus.google.com/share?url={{ urlencode($item->product_link) }}"
+                       target="_blank" rel="noopener"
+                       class="social-btn-instagram btn modal-btn btn-bg customer share">
+                      <i class="fa fa-google-plus"></i>
+                      <span class="separator"></span> GOOGLE +
+                    </a>
+                  </li>
+
+                  <li class="list-item-twitter">
+                    <a href="http://twitter.com/share?text={{ urlencode('share') }}&url={{ urlencode($item->product_link) }}"
+                       target="_blank" rel="noopener"
+                       class="social-btn-twitter btn modal-btn btn-bg customer share">
+                      <i class="fa fa-twitter"></i>
+                      <span class="separator"></span> TWITTER
+                    </a>
+                  </li>
+
+                  <li class="list-item-linkedin">
+                    <a href="http://www.linkedin.com/shareArticle?mini=true&amp;url={{ urlencode($item->product_link) }}"
+                       target="_blank" rel="noopener"
+                       class="social-btn-linkedin btn modal-btn btn-bg customer share">
+                      <i class="fa fa-linkedin"></i>
+                      <span class="separator"></span> LINKEDIN
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            @else
+              <h4 class="text-center">No product added to share..Keep exploring on <b class="text-danger">Future Starr Social Buzz</b></h4>
+            @endif
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default btn-d" data-bs-dismiss="modal">CANCEL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  @endforeach
+
+@endif

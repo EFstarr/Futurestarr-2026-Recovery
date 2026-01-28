@@ -1,47 +1,72 @@
-<!--chat-module-->
-{{-- @if(!empty(Auth::check()) && Auth::user()->role_id != '1')
+{{-- resources/views/partials/footer-legacy.blade.php (example name)
+     2026 re-optimized: Vite(app-v2) + module loader + null-safe site_config + no inline jQuery boots
+--}}
 
-<div style="display:block;" style="" class="round hollow text-center" id="open-chat-window">
-   <a  href="javascript:void(0);"> 
-         <!-- <i class="fa fa-commenting-o" aria-hidden="true"></i> -->
-      <img alt="profileImage" src="{{ !empty(Auth::user()->profile_pic) && file_exists(Auth::user()->profile_pic) ? asset(Auth::user()->profile_pic): url('assets/images/star-logo.png') }}">
-      <span><i  class="fa fa-star text-success" aria-hidden="true"></i></span>
-   </a>
-</div>
+@php
+  // Null-safe (prevents 500s if site_config() returns null on fresh DB)
+  $site_config = $site_config ?? site_config();
+@endphp
 
-@include('chat-module')
+{{-- =================================================================== --}}
+{{-- CHAT (Blade) --}}
+{{-- =================================================================== --}}
+@auth
+  @if((string)Auth::user()->role_id !== '1')
+    <div
+      class="chat-toggle-button"
+      id="open-chat-window"
+      data-module="chat"
+      aria-label="Open chat"
+    >
+      <a href="javascript:void(0);" rel="nofollow">
+        <img
+          loading="lazy"
+          decoding="async"
+          alt="My Profile"
+          src="{{ asset(!empty(Auth::user()->profile_pic) && file_exists(Auth::user()->profile_pic) ? Auth::user()->profile_pic : 'assets/images/star-logo.png') }}"
+        >
+        <span><i class="fa fa-star text-success" aria-hidden="true"></i></span>
+      </a>
+    </div>
 
-@include('chat-box')
+    @include('chat-module')
+    @include('chat-box')
+  @endif
+@endauth
 
-@endif --}}
-<!-- chat box code-->
-
-<!--footer-->
-<footer style="background-color:#151829;">
-  <div class=" container footer-s">
+{{-- =================================================================== --}}
+{{-- FOOTER --}}
+{{-- =================================================================== --}}
+<footer class="footer-main" style="background-color:#151829;">
+  <div class="container footer-s">
     <div class="row footer">
 
       <div class="col-sm-3">
         <h4 class="footer-s">Quick Links</h4>
-        <p><a href="/">Home</a></p>
-        <p><a href="{{ route('about-us') }}">About Us</a></p>
-        <p><a href="{{ route('search.index') }}">Starr Search</a></p>
-        <p><a href="{{ route('talent.index') }}">Talent Mall</a></p>
-        <p><a href="{{ route('blog.index') }}">Blog</a></p>
-        <p><a href="{{ route('contact-us.index') }}" style="color:#777;font-size:13px;">Contact Us</a></p>
+        <ul class="footer-links">
+          <li><a href="/">Home</a></li>
+          <li><a href="{{ route('about-us') }}">About Us</a></li>
+          <li><a href="{{ route('search.index') }}">Starr Search</a></li>
+          <li><a href="{{ route('talent.index') }}">Talent Mall</a></li>
+          <li><a href="{{ route('blog.index') }}">Blog</a></li>
+          <li><a href="{{ route('contact-us.index') }}">Contact Us</a></li>
+        </ul>
       </div>
 
       <div class="col-sm-3">
         <h4 class="footer-s">Terms & Privacy</h4>
-        <p><a href="{{ route('privacy-policy') }}">Privacy Policy</a></p>
-        <p><a href="{{ route('term-conditions') }}">Terms and Conditions</a></p>
-        <p><a href="{{ route('refund-policy') }}">Refund Policy</a></p>
+        <ul class="footer-links">
+          <li><a href="{{ route('privacy-policy') }}">Privacy Policy</a></li>
+          <li><a href="{{ route('term-conditions') }}">Terms and Conditions</a></li>
+          <li><a href="{{ route('refund-policy') }}">Refund Policy</a></li>
+        </ul>
       </div>
 
-      <div class="footer-s col-sm-3">
-        <h4>Contact us</h4>
-          @php $site_config = site_config() @endphp
-          <p>{!!  $site_config->address !!}</p>
+      <div class="col-sm-3">
+        <h4>Contact Us</h4>
+        <ul class="footer-links">
+          <li>{!! optional($site_config)->address ?? 'N/A' !!}</li>
+        </ul>
       </div>
 
       <div class="col-sm-3">
@@ -49,87 +74,65 @@
         <div class="footer-box">
           <ul class="social-icon">
             <li>
-              <a data-toggle="tooltip" title="Facebook" href="{{ $site_config->facebook }}" target="_blank"><i
-                  class="fa fa-facebook"></i></a>
+              <a data-toggle="tooltip" title="Facebook" href="{{ optional($site_config)->facebook }}" target="_blank" rel="noopener">
+                <i class="fa fa-facebook"></i>
+              </a>
             </li>
             <li>
-              <a data-toggle="tooltip" title="Twitter" href="{{ $site_config->twitter }}" target="_blank"><i
-                  class="fa fa-twitter"></i></a>
-              </li>
+              <a data-toggle="tooltip" title="Twitter" href="{{ optional($site_config)->twitter }}" target="_blank" rel="noopener">
+                <i class="fa fa-twitter"></i>
+              </a>
+            </li>
             <li>
-              <a data-toggle="tooltip" title="LinkedIn" href="{{ $site_config->linkedin }}" target="_blank"><i
-                  class="fa fa-linkedin"></i></a>
+              <a data-toggle="tooltip" title="LinkedIn" href="{{ optional($site_config)->linkedin }}" target="_blank" rel="noopener">
+                <i class="fa fa-linkedin"></i>
+              </a>
             </li>
           </ul>
         </div>
       </div>
+
     </div>
-    <br>
+
     <div class="row">
       <div class="col-sm-12 footer-m">
-        <p style="">© {{date('Y')}}, FutureStarr, All Rights Reserved</p>
+        <p>© {{ date('Y') }}, FutureStarr, All Rights Reserved</p>
       </div>
     </div>
   </div>
 </footer>
 
+{{-- =================================================================== --}}
+{{-- VITE (app-v2) --}}
+{{-- =================================================================== --}}
+@vite(['resources/js/app-v2.js'])
 
+{{-- =================================================================== --}}
+{{-- PAGE MODULE FLAGS (NO INLINE BOOTS) --}}
+{{-- These flags tell app-v2.js which modules to boot. --}}
+{{-- =================================================================== --}}
 
+{{-- Flash toastr (replaces inline PHP/JS session toastr) --}}
+<div
+  data-module="flash-toastr"
+  data-flash='@json([
+    "success" => session("success"),
+    "error"   => session("error"),
+    "warning" => session("warning"),
+    "info"    => session("info"),
+  ], JSON_UNESCAPED_SLASHES)'
+></div>
 
+{{-- Buyer login check (role 3 only) --}}
+@auth
+  @if((string)Auth::user()->role_id === '3')
+    <div
+      data-module="buyer-login-check"
+      data-check-url="{{ route('buyer.checkUserlogin') }}"
+    ></div>
+  @endif
+@endauth
 
-<!-- <script src="https://js.pusher.com/4.1/pusher.min.js"></script>
-<script src="{{ asset('assets/js/pusher.min.js') }}"></script>
-<script src="{{ asset('assets/js/chat.js') }}"></script>  -->
-
-
-<script>
-   <?php if(Session::has('success')) { ?>
-     toastr.success("<?php echo Session::get('success') ?>","");
-   <?php } else if(Session::has('error')) { ?>
-     toastr.error("<?php echo Session::get('error') ?>");
-   <?php } else if(Session::has('warning')) { ?>
-     toastr.warning("<?php echo Session::get('warning') ?>");
-   <?php } else if(Session::has('info')) { ?>
-     toastr.info("<?php echo Session::get('info') ?>");
-   <?php }?>
- </script>
-
-@if(Auth::user() && Auth::user()->role_id =='3')
-<script>
-  jQuery(document).ready(function(){
-     var url = '{!! route('buyer.checkUserlogin') !!}';
-     jQuery.ajax({
-        type: "GET",
-        url: url,
-        data: {
-              "_token": "{{ csrf_token() }}",
-        },
-        success: function(response){
-            if(response.checkUserlogin != null) {
-                 jQuery("#account_change_modal").modal('show');
-            }
-        },
-        error: function(data){
-          if(data) {
-            toastr.error('Bad Request.');
-          }
-        }
-    });
-});
-</script>
-@endif
-
-
-
-
-<!--<script defer src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/js/toastr.min.js"></script>-->
-	<script src="https://futurestarr.com/public/assets/js/toastr.min.js"></script>
-
-
-<script defer src="{{ asset('assets/prod/js/main.min.js') }}"></script>
-<!--<script defer  src="https://futurestarr.b-cdn.net/main.min.js"></script>-->
-<script defer src="{{ asset('assets/js/more_scripts.js') }}"></script>
-<!--<script defer  src="https://futurestarr.b-cdn.net/more_scripts.js"></script>-->
-
-<script defer src="{{ asset('assets/js/stun_server.json') }}" type="application/json"></script>
+{{-- Optional: if any page still needs the legacy stun JSON, keep it as a resource (NOT a script) --}}
+<link rel="preload" as="fetch" href="{{ asset('assets/js/stun_server.json') }}" crossorigin>
 

@@ -2,58 +2,85 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
-use App\Http\Controllers\ZohoController;
-use Illuminate\Http\Request;
-use zcrmsdk\crm\setup\restclient\ZCRMRestClient;
-use zcrmsdk\crm\crud\ZCRMRecord;
-use zcrmsdk\crm\crud\ZCRMInventoryLineItem;
-use zcrmsdk\crm\crud\ZCRMTax;
-use App\Models\SelectValue;
-use App\Models\Profession;
-use App\Models\Specialty;
 use App\Models\BlogContent;
-use Illuminate\Support\Facades\Crypt;
-use Carbon\Carbon;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 
 class NewsXmlSitemapController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
+    public function index(): Response
+    {
+        $cacheKey = 'sitemap:news:xml:v2';
+        $ttlSeconds = 900; // 15 min
 
-    /**
-     * Show the application dashboard.
-     *
-     * @return \Illuminate\Contracts\Support\Renderable
-     */
-    public function index()
-    { 
-      $blogs = BlogContent::where('cat_id', [18])->orderBy('id', 'DESC')->get();
+        $xml = Cache::remember($cacheKey, $ttlSeconds, function (): string {
+            $writer = new \XMLWriter();
+            $writer->openMemory();
+            $writer->startDocument('1.0', 'UTF-8');
 
-      header("Content-type: application/xml");
-      echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-      xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">' . PHP_EOL;
+            $writer->startElement('urlset');
+            $writer->writeAttribute('xmlns', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+            $writer->writeAttribute('xmlns:news', 'http://www.google.com/schemas/sitemap-news/0.9');
 
-     foreach($blogs as $blog)
-     {
-        $canonical_url = $blog->canonical_url;
-        $canonical_url = preg_replace('/News/', 'news', $canonical_url, 1);
-      $blog->title = preg_replace('/[^A-Za-z0-9\- ]/', '', $blog->title);
-       echo '<url>' . PHP_EOL;
-         echo '<loc>'.$canonical_url.'</loc>' . PHP_EOL;
-         echo '<news:news>' . PHP_EOL;
-           echo '<news:publication>' . PHP_EOL;
-             echo '<news:name>Future Starr</news:name>' . PHP_EOL;
-             echo '<news:language>en</news:language>' . PHP_EOL;
-           echo '</news:publication>' . PHP_EOL;
-           echo '<news:publication_date>'.($blog->date).'</news:publication_date>' . PHP_EOL;
-           echo '<news:title>'.($blog->title).'</news:title>' . PHP_EOL;
-         echo '</news:news>' . PHP_EOL;
-       echo '</url>' . PHP_EOL;
-     }
-     echo '</urlset>' . PHP_EOL;    
-   }
- }
+            $minDate = now()->subDays(2);
+
+            BlogContent::query()
+                ->select(['id', 'canonical_url', 'title', 'date', 'updated_at', 'cat_id'])
+                ->whereIn('cat_id', [18])
+                ->whereNotNull('canonical_url')
+                ->where('canonical_url', '!=', '')
+                ->where(function ($q) use ($minDate) {
+                    $q->whereNotNull('date')->where('date', '>=', $minDate)
+                      ->orWhere('updated_at', '>=', $minDate);
+                })
+                ->orderByDesc('id')
+                ->chunkById(200, function ($rows) use ($writer) {
+                    foreach ($rows as $row) {
+                        $loc = trim((string) $row->canonical_url);
+                        if ($loc === '') continue;
+
+                        $loc = preg_replace('/News/', 'news', $loc, 1);
+
+                        $title = trim((string) $row->title);
+                        $title = preg_replace('/[\x00-\x1F\x7F]/u', '', $title) ?? $title;
+
+                        $pubDate = $row->date
+                            ? Carbon::parse($row->date)->toAtomString()
+                            : ($row->updated_at ? Carbon::parse($row->updated_at)->toAtomString() : now()->toAtomString());
+
+                        $writer->startElement('url');
+                        $writer->writeElement('loc', $loc);
+
+                        $writer->startElement('news:news');
+
+                        $writer->startElement('news:publication');
+                        $writer->writeElement('news:name', 'Future Starr');
+                        $writer->writeElement('news:language', 'en');
+                        $writer->endElement(); // news:publication
+
+                        $writer->writeElement('news:publication_date', $pubDate);
+                        $writer->writeElement('news:title', $title !== '' ? mb_substr($title, 0, 300) : 'Future Starr News');
+
+                        $writer->endElement(); // news:news
+                        $writer->endElement(); // url
+                    }
+                });
+
+            $writer->endElement(); // urlset
+            $writer->endDocument();
+
+            return $writer->outputMemory();
+        });
+
+        // write static file too
+        $path = public_path('news-sitemap.xml');
+        $tmp = $path . '.tmp';
+        File::put($tmp, $xml);
+        @chmod($tmp, 0644);
+        @rename($tmp, $path);
+
+        return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+}

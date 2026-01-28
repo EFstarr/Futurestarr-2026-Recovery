@@ -1,21 +1,41 @@
-# 🌐 FutureStarr – Enterprise Talent Network Platform
+# 🌐 FutureStarr — Enterprise Talent Network Platform
 
-## 🤖 BLOT AI Autopilot
+## ⚙️ FutureStarr Platform Operations
 
-**Command:** `php artisan blot:run`
+FutureStarr is a modern, scalable talent-commerce platform built to support creators, digital products, live interactions, and marketplace growth at scale.  
+This repository represents the **active Laravel + Vite + Inertia + Vue (app-v2)** codebase currently undergoing stabilization and modernization.
 
-**Description:**  
-BLOT AI Autopilot – 10,000+ AI engineers working simultaneously 24/7 to auto-fix bugs, test code, enhance architecture, build new modules, deploy commits, and notify stakeholders.  
-It continuously optimizes FutureStarr’s full-stack infrastructure, scales mobile & web, and auto-generates next-gen business logic.
+---
 
-**Key Capabilities:**
-- 🔁 Log scanning & diagnostics
-- 🛠 Auto-fix Laravel + PHP errors
-- 🚀 GitHub staging commits
-- 🧠 Future roadmap expansion (AppStoreDeploy, GooglePayModule)
-- 📨 Alerts via email: estandley2013@yahoo.com
-- 📈 Enterprise vision: Compete with Netflix, Spotify, TikTok, and generate $1 trillion/day
+## 🧩 Platform Purpose
 
-## 💡 How to Use
+FutureStarr enables creators to:
+- Publish and sell digital products (music, video, writing, photography)
+- Build public talent profiles
+- Engage fans through content, livestreams, and social discovery
+- Monetize directly without traditional gatekeepers
+
+---
+
+## 🛠️ Core Stack (2026)
+
+- **Backend:** Laravel (Production-hardened)
+- **Frontend:** Vite + Inertia + Vue (app-v2)
+- **Realtime:** WebSockets / WebRTC (modularized)
+- **Database:** MySQL
+- **Caching:** File (Redis optional)
+- **Mail:** SMTP (Brevo)
+- **Hosting:** Vultr (Linux)
+- **Auth:** Session + JWT (API)
+
+---
+
+## 🚀 Operational Commands
+
+### Standard maintenance
 ```bash
-php artisan blot:run
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+

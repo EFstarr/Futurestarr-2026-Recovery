@@ -1,0 +1,143 @@
+set -euo pipefail
+cd /var/www/futurestarr_live/public_html
+
+FILE="app/Http/Controllers/NewsXmlSitemapController.php"
+cp -a "$FILE" "$FILE.bak.$(date +%F_%H%M%S)"
+
+cat > "$FILE" <<'PHP'
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BlogContent;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
+
+class NewsXmlSitemapController extends Controller
+{
+    /**
+     * Google News sitemap: /news-sitemap.xml
+     * - Avoids ->get() on entire dataset (OOM)
+     * - Streams XML via XMLWriter
+     * - Caches XML + atomic write
+     * - Filters to last 48 hours by default (safe + typical for news sitemaps)
+     */
+    public function index(): Response
+    {
+        $cacheKey = 'sitemap:news:xml:v2';
+        $ttlSeconds = 900; // 15 minutes
+
+        $xml = Cache::remember($cacheKey, $ttlSeconds, function (): string {
+            $writer = new \XMLWriter();
+            $writer->openMemory();
+            $writer->startDocument('1.0', 'UTF-8');
+
+            $writer->startElement('urlset');
+            $writer->writeAttribute('xmlns', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+            $writer->writeAttribute('xmlns:news', 'http://www.google.com/schemas/sitemap-news/0.9');
+
+            $since = now()->subHours(48);
+
+            BlogContent::query()
+                ->select(['id', 'canonical_url', 'slug', 'title', 'date', 'created_at', 'updated_at', 'cat_id'])
+                ->where('cat_id', 18)
+                ->where(function ($q) {
+                    $q->whereNotNull('canonical_url')->where('canonical_url', '!=', '')
+                      ->orWhere(function ($q2) {
+                          $q2->whereNotNull('slug')->where('slug', '!=', '');
+                      });
+                })
+                ->where(function ($q) use ($since) {
+                    // Prefer a real date column if present; otherwise fall back to created_at
+                    $q->whereNotNull('date')->where('date', '>=', $since)
+                      ->orWhere(function ($q2) use ($since) {
+                          $q2->whereNull('date')->where('created_at', '>=', $since);
+                      });
+                })
+                ->orderByDesc('id')
+                ->chunkById(250, function ($rows) use ($writer) {
+                    foreach ($rows as $row) {
+                        $loc = $this->resolveLoc($row);
+                        if (!$loc) {
+                            continue;
+                        }
+
+                        $title = $this->cleanTitle((string) ($row->title ?? ''));
+                        if ($title === '') {
+                            continue;
+                        }
+
+                        $pubDate = $row->date
+                            ? Carbon::parse($row->date)->toAtomString()
+                            : ($row->created_at ? Carbon::parse($row->created_at)->toAtomString() : now()->toAtomString());
+
+                        $writer->startElement('url');
+                        $writer->writeElement('loc', $loc);
+
+                        $writer->startElement('news:news');
+
+                        $writer->startElement('news:publication');
+                        $writer->writeElement('news:name', 'Future Starr');
+                        $writer->writeElement('news:language', 'en');
+                        $writer->endElement(); // news:publication
+
+                        $writer->writeElement('news:publication_date', $pubDate);
+                        $writer->writeElement('news:title', $title);
+
+                        $writer->endElement(); // news:news
+                        $writer->endElement(); // url
+                    }
+                });
+
+            $writer->endElement(); // urlset
+            $writer->endDocument();
+
+            return $writer->outputMemory();
+        });
+
+        // Atomic write to /public/news-sitemap.xml
+        $path = public_path('news-sitemap.xml');
+        $tmp = $path . '.tmp';
+
+        File::put($tmp, $xml);
+        @chmod($tmp, 0644);
+        @rename($tmp, $path);
+
+        return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
+    private function resolveLoc($row): ?string
+    {
+        $canonical = trim((string) ($row->canonical_url ?? ''));
+        if ($canonical !== '') {
+            // Normalize first "News" segment to "news" if present (legacy behavior)
+            $canonical = preg_replace('/News/', 'news', $canonical, 1);
+            return $canonical;
+        }
+
+        $slug = trim((string) ($row->slug ?? ''));
+        if ($slug === '') {
+            return null;
+        }
+
+        return url('/blog/news/' . ltrim($slug, '/'));
+    }
+
+    private function cleanTitle(string $title): string
+    {
+        $title = trim($title);
+        if ($title === '') return '';
+
+        // Remove control chars; keep punctuation safe for XMLWriter (it will escape as needed)
+        $title = preg_replace('/[\x00-\x1F\x7F]/u', '', $title) ?? $title;
+
+        // Optional: keep it reasonably short
+        return mb_substr($title, 0, 300);
+    }
+}
+PHP
+
+php -l "$FILE"
+

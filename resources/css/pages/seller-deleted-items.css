@@ -1,0 +1,18 @@
+.fs-subheader {
+  background-color: rgb(21, 24, 41);
+  min-height: 75px;
+}
+
+.fs-action-link[disabled] {
+  opacity: 0.45;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+.fs-table .img-sec img {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+

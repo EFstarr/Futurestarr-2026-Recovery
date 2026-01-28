@@ -1,406 +1,456 @@
 <?php
 
 namespace App\Http\Controllers;
-use Illuminate\Http\Request;
+
 use App\Models\BlogContent;
-use App\Models\TalentCatagory;
-use App\Models\BlogComment;
-use App\Models\Metatags;
 use App\Models\BlogLink;
 use App\Models\BlogSubscription;
-use Auth;
-use Carbon\Carbon;
-use Response;
-use Session;
+use App\Models\Metatags;
+use App\Models\TalentCatagory;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class BlogController extends Controller
 {
     /**
-     * Display as listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
+     * Blog index (category optional)
+     * Goals (2026):
+     * - 500-safe null handling
+     * - fewer queries (no loops)
+     * - stable SEO meta selection per category
+     * - pagination stable
      */
-
-    public function index($cat_id = '' , Request $request) 
+    public function index(string $cat_slug = null, Request $request)
     {
-    
-        $category_id = $cat_id;
-        $talentCategories = TalentCatagory::select('id', 'name', 'slug', 'catagory_image_path')->get();
-        // return $talentCategories;
-        $blogs = array();
-        $catid = TalentCatagory::where('slug', $category_id)->first();
+        // Always available for sidebar nav
+        $talentCategories = TalentCatagory::query()
+            ->select(['id', 'name', 'slug', 'catagory_image_path'])
+            ->orderBy('name')
+            ->get();
 
-            if(!empty($talentCategories)) 
-            {
-                 $first_record =  $talentCategories->first();
-                $where_condtiton = ['cat_id' => $first_record['id'], 'blog_status' => 1];
-                 $blogs = BlogContent::with('getBlogCatagories')->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')->where($where_condtiton)->orderBy('id', 'desc')->paginate(10);
-                 $categoryName = isset($blogs[0]->getBlogCatagories['name'])?$blogs[0]->getBlogCatagories['name']:'';
-                 $metaTags =  Metatags::where('page_title','=','Blog')->first();
+        if ($talentCategories->isEmpty()) {
+            // Hard fail-safe: blog page still loads even if categories missing
+            $metaTags = Metatags::query()->where('page_title', 'Blog')->first();
+            $blogs = BlogContent::query()
+                ->where('blog_status', 1)
+                ->latest('id')
+                ->paginate(10);
+
+            $latestBlog = BlogContent::query()
+                ->where('blog_status', 1)
+                ->latest('id')
+                ->first();
+
+            return view('frontend.blog.index', compact('blogs', 'talentCategories', 'metaTags', 'latestBlog'))
+                ->with('catid', null);
+        }
+
+        // Resolve category by slug (preferred) or fallback to first category
+        $cat = null;
+        if (!empty($cat_slug)) {
+            $cat = TalentCatagory::query()->where('slug', $cat_slug)->first();
+            if (!$cat) {
+                Session::flash('info', 'Sorry No such category available.');
+                return redirect()->route('blog.index');
             }
-            if($category_id) 
-            {
-                if(!$catid)
-                {
-                   Session::flash('info', 'Sorry No such category available.');
-                    return redirect( route('blog.index') );
-                }
-                  $where_condtiton = ['cat_id' => $catid['id'] , 'blog_status' => 1];
-                  $blogs = BlogContent::with('getBlogCatagories')->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')->where($where_condtiton)->orderBy('id', 'desc')->paginate(10);
-                  $categoryName =  TalentCatagory::where('slug','=', $category_id)->pluck('name')->first();
-                  $whereArr =  ['type'=>'blog_category','page_title'=>$categoryName];
-                  $metaTags =  Metatags::where($whereArr)->first();
-            } 
-            $latestBlog = BlogContent::with('getBlogCatagories')->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status')->where('blog_status', 1)->latest('id')->first();
+        } else {
+            $cat = $talentCategories->first();
+        }
 
-            return view('frontend.blog.index', compact('blogs', 'talentCategories','metaTags', 'latestBlog','catid'));
+        // Blog list for category
+        $blogs = BlogContent::query()
+            ->with('getBlogCatagories')
+            ->select([
+                'id', 'cat_id', 'title', 'slug', 'canonical_url',
+                'blog_img', 'author_first_name', 'author_last_name',
+                'blog_video', 'alt', 'author_image',
+                'meta_tags', 'meta_keywords', 'meta_description',
+                'blog_status', 'date',
+            ])
+            ->where([
+                'cat_id' => $cat->id,
+                'blog_status' => 1,
+            ])
+            ->latest('id')
+            ->paginate(10);
+
+        // Meta tags: category override else default Blog page meta
+        $metaTags = Metatags::query()
+            ->where([
+                'type' => 'blog_category',
+                'page_title' => $cat->name,
+            ])
+            ->first();
+
+        if (!$metaTags) {
+            $metaTags = Metatags::query()->where('page_title', 'Blog')->first();
+        }
+
+        $latestBlog = BlogContent::query()
+            ->with('getBlogCatagories')
+            ->select([
+                'id', 'cat_id', 'title', 'slug', 'canonical_url',
+                'blog_img', 'author_first_name', 'author_last_name',
+                'blog_video', 'alt', 'author_image',
+                'meta_tags', 'meta_keywords', 'meta_description',
+                'blog_status',
+            ])
+            ->where('blog_status', 1)
+            ->latest('id')
+            ->first();
+
+        // Preserve existing variable name used by the view
+        $catid = $cat;
+
+        return view('frontend.blog.index', compact('blogs', 'talentCategories', 'metaTags', 'latestBlog', 'catid'));
     }
 
-    /*** Show the form for creating a new resource.* @return \Illuminate\Http\Response*/
-    public function create()
-    {
-        //
-    }
-
-    /*** Store a newly created resource in storage.** @param  \Illuminate\Http\Request  $request* @return \Illuminate\Http\Response*/
+    /**
+     * Subscribe (AJAX)
+     * Goals (2026):
+     * - Laravel validation (no manual required checks)
+     * - consistent JSON responses + status codes
+     */
     public function store(Request $request)
     {
-        if($request->ajax()) 
-        {
-            $post = $request->all();
-            
-          if($post['first_name'] =='' || $post['last_name'] =='' || $post['email'] =='') 
-            {
-                $response = ['error' => 'Validation error. All fields are required.','status'=>'validation'];
-                 return Response::json($response);
-            }
-            $check_exist = BlogSubscription::where('email', '=',$post['email'])->first();
-            if(!empty($check_exist)) 
-            {
-                 $response = ['info' => 'You are already subscribed with Future Starr!'];
-                 return Response::json($response);
-            }
-            $table_array = ['first_name' => $post['first_name'], 'last_name' =>$post['last_name'], 'email' => $post['email']];
-            
-            $inserted = BlogSubscription::create($table_array)->id;
-            if(!empty($inserted) ) 
-            {
-               $response = ['success' => 'Thank you for subscribing with Future Starr!'];
-                   return Response::json($response);
-
-             } 
-             else 
-             {
-                   $response = ['error' => 'Technical error.'];
-                   return Response::json($response);
-             }
-        } 
-        else 
-        {
-            $response = ['error' => 'No direct script access allowed.'];
-            return Response::json($response);
+        if (!$request->ajax()) {
+            return response()->json(['error' => 'No direct script access allowed.'], 400);
         }
+
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:80'],
+            'last_name'  => ['required', 'string', 'max:80'],
+            'email'      => ['required', 'email', 'max:255'],
+        ]);
+
+        $exists = BlogSubscription::query()
+            ->where('email', $validated['email'])
+            ->exists();
+
+        if ($exists) {
+            return response()->json(['info' => 'You are already subscribed with Future Starr!'], 200);
+        }
+
+        BlogSubscription::query()->create([
+            'first_name' => $validated['first_name'],
+            'last_name'  => $validated['last_name'],
+            'email'      => $validated['email'],
+        ]);
+
+        return response()->json(['success' => 'Thank you for subscribing with Future Starr!'], 201);
     }
 
-    /*** Display the specified resource.** @param  int  $id* @return \Illuminate\Http\Response*/
-    public function show($id)
+    /**
+     * Blog detail (category slug + blog slug)
+     * Goals (2026):
+     * - 500-safe slug/category validation
+     * - SEO-safe heading cleanup without breaking HTML
+     * - canonical + og metadata prepared for view
+     */
+    public function singleDetailedRq(string $cat_slug = null, string $blog_slug = null, Request $request)
     {
-        //
-    }
+        if (empty($blog_slug) || !is_string($blog_slug)) {
+            return redirect()->route('blog.index');
+        }
 
-    /*** Show the form for editing the specified resource.** @param  int  $id* @return \Illuminate\Http\Response*/
-    public function edit($id)
-    {
-        //
-    }
+        $talentCategories = TalentCatagory::query()->orderBy('name')->get();
 
-    /*** Update the specified resource in storage.** @param  \Illuminate\Http\Request  $request* @param  int  $id* @return \Illuminate\Http\Response*/
-    public function update(Request $request, $id)
-    {
-        //
-    }
+        $blogData = BlogContent::query()
+            ->with(['getBlogCatagories', 'getBlogComments'])
+            ->where('slug', $blog_slug)
+            ->first();
 
-    /*** Remove the specified resource from storage.** @param  int  $id* @return \Illuminate\Http\Response*/
-    public function destroy($id)
-    {
-        //
-    }
+        if (!$blogData) {
+            Session::flash('info', 'Sorry No such blog available.');
+            return redirect()->route('blog.index');
+        }
 
-    /*** Single Blog Data Based Upon Blog Id** @param  int  $id* @return \Illuminate\Http\Response*/
+        // Validate category slug against blog category unless "detailed" override is used
+        $category = TalentCatagory::query()->where('id', $blogData->cat_id)->first();
+        if (!$category) {
+            Session::flash('info', 'Sorry No such blog available.');
+            return redirect()->route('blog.index');
+        }
 
-    public function singleDetailedRq($cat_slug = '', $blog_slug = '' ,Request $request) 
-    {
+        $isDetailedOverride = ($cat_slug === 'detailed');
+        if (!$isDetailedOverride && $cat_slug && $category->slug !== $cat_slug) {
+            Session::flash('info', 'Sorry No such blog available in this category.');
+            return redirect()->route('blog.index');
+        }
 
-        if(!empty($blog_slug) && is_string($blog_slug)) 
-        {
-             $talentCategories = [];
-             $blogData = [];
-             $relatedBlogs = [];
-             $metaTags = [];
-             $tag_array = [];
-            
-             $talentCategories = TalentCatagory::all();
+        $relatedBlogs = BlogContent::query()
+            ->select([
+                'id', 'cat_id', 'title', 'slug', 'canonical_url',
+                'blog_img', 'author_first_name', 'author_last_name',
+                'blog_video', 'alt', 'author_image',
+                'meta_tags', 'meta_keywords', 'meta_description',
+                'blog_status', 'date',
+            ])
+            ->where([
+                'cat_id' => $blogData->cat_id,
+                'blog_status' => 1,
+            ])
+            ->where('id', '!=', $blogData->id)
+            ->inRandomOrder()
+            ->take(15)
+            ->get();
 
+        // Normalize content for SEO + HTTPS
+        $content = (string) $blogData->content;
 
-             $blogCondition = ['slug' => $blog_slug];
-             $blogData = BlogContent::with(['getBlogCatagories', 'getBlogComments'])->where($blogCondition)->first();
+        // Prevent multiple H1s by converting incoming H1 -> H2
+        $content = str_replace(['<h1', '</h1'], ['<h2', '</h2'], $content);
 
-             if(!empty($blogData)) 
-             {
-                    $slug_cat_id = '';
-                   foreach ($talentCategories as $allcats) {
-                     if(strtolower(str_replace(' ', '-', $allcats['name'])) == strtolower($cat_slug)){
-                        $slug_cat_id = $allcats['id'];
-                     }
-                   }
-                 $category_id = $blogData['cat_id'];
-                 if($category_id == $slug_cat_id || $cat_slug == 'detailed' ){
-                   $relatedBlogCond = ['cat_id' => $category_id, 'blog_status' => 1];
-                   $relatedBlogs = BlogContent::where($relatedBlogCond)->select('id', 'cat_id', 'title', 'slug', 'canonical_url', 'blog_img', 'author_first_name', 'author_last_name', 'blog_video', 'alt', 'author_image', 'meta_tags', 'meta_keywords', 'meta_description', 'blog_status', 'date')->where('id',  '!=',  $blogData['id'])->inRandomOrder()->take(15)->get();
+        // Force https & www normalization (keeps existing behavior)
+        $content = str_replace('http://futurestarr', 'https://www.futurestarr', $content);
+        $content = str_replace('http://www.futurestarr', 'https://www.futurestarr', $content);
 
-                   $metaTags['title'] = $blogData['title'];
-                   $metaTags['title'] = strlen($metaTags['title']) > 45 ? substr($metaTags['title'],0,45)."..." : $metaTags['title'];
-                   $metaTags['og_image'] = env('APP_URL') .'/'. $blogData['blog_img'];
-                   
-                   $tag_array = ['meta_tags' => $blogData['meta_tags'], 'meta_keywords' => $blogData['meta_keywords'], 'meta_description' => $blogData['meta_description'] ];
+        // Remove duplicate headings (500-safe)
+        $content = $this->removeDuplicateHeadings($content);
 
-                   $check = Auth::check();
-                   $categoryName = TalentCatagory::where('id', $category_id)->pluck('name')->first();
-                   $catog['cat']  = $categoryName;
-                   $blogData->content = str_replace('<h1', '<h2', $blogData->content);
-                   $blogData->content = str_replace('</h1', '</h2', $blogData->content);
-                   $blogData->content = str_replace('http://futurestarr', 'https://www.futurestarr', $blogData->content);
-                   $blogData->content = str_replace('http://www.futurestarr', 'https://www.futurestarr', $blogData->content);
+        // Remove heading that repeats the title (SEO cleanup)
+        $title = (string) $blogData->title;
+        if ($title !== '') {
+            $lower = mb_strtolower($content);
+            $needle = mb_strtolower('>' . $title);
+            $pos = mb_stripos($lower, $needle);
 
-                   $blogData->content = $this->removeDuplicateHeadings($blogData->content);
-                   
-                   //// check same headings for SEO
-                   $itavail = strpos(strtolower($blogData->content), strtolower('>'.$blogData->title));
-                   // dd(strtolower('>'.$blogData->title));
-                   if($itavail !== false)
-                    {
-                        
-                        $isHeading = $blogData->content[($itavail-2)];
-                        
-                        if($isHeading == "h")
-                        {   
-                           $isHeading .= $blogData->content[($itavail-1)];
-                           $blogData->content = str_replace('<'.$isHeading.'>'.$blogData->title.'</'.$isHeading.'>', '', $blogData->content);
-                        }
+            if ($pos !== false && $pos >= 2) {
+                // Rough check "h1/h2/..." just before the title
+                $maybeH = $content[$pos - 2] ?? '';
+                if ($maybeH === 'h') {
+                    $maybeTagNum = $content[$pos - 1] ?? '';
+                    if (in_array($maybeTagNum, ['1','2','3','4','5','6'], true)) {
+                        $tag = 'h' . $maybeTagNum;
+                        $content = str_replace("<{$tag}>{$title}</{$tag}>", '', $content);
                     }
-                    $tag_array['meta_description'] = strlen($tag_array['meta_description']) > 45 ? substr($tag_array['meta_description'],0,45)."..." : $tag_array['meta_description'];
-                   return view('frontend.blog.detailed', compact('blogData', 'talentCategories', 'check', 'relatedBlogs','tag_array', 'metaTags' ,'catog'));
-                 }
-                 else
-                 {
-                    Session::flash('info', 'Sorry No such blog available in this category.');
-                    return redirect( route('blog.index') );
-                 }
-             } 
-             else 
-             {
-                Session::flash('info', 'Sorry No such blog available.');
-                return redirect( route('blog.index') );
-             }
-        } 
-        else 
-        {
-            return redirect( route('blog.index') );
+                }
+            }
         }
+
+        $blogData->content = $content;
+
+        // Meta payload for view
+        $metaTags = [
+            'title' => Str::limit((string) $blogData->title, 45, '...'),
+            'og_image' => rtrim(config('app.url'), '/') . '/' . ltrim((string) $blogData->blog_img, '/'),
+        ];
+
+        $tag_array = [
+            'meta_tags' => (string) $blogData->meta_tags,
+            'meta_keywords' => (string) $blogData->meta_keywords,
+            'meta_description' => Str::limit((string) $blogData->meta_description, 45, '...'),
+        ];
+
+        $check = Auth::check();
+
+        // Preserve existing variable name used by view
+        $catog = ['cat' => $category->name];
+
+        return view('frontend.blog.detailed', compact(
+            'blogData',
+            'talentCategories',
+            'check',
+            'relatedBlogs',
+            'tag_array',
+            'metaTags',
+            'catog'
+        ));
     }
+
     public function addBlogLinks(Request $request)
     {
         $validated = $request->validate([
-            'anchor' => 'required',
-            'website' => 'required',
-            'link' => 'required',
-            'term' => 'required',
-            'blog_id' => 'required',
+            'anchor'  => ['required', 'string', 'max:255'],
+            'website' => ['required', 'string', 'max:255'],
+            'link'    => ['required', 'string', 'max:2048'],
+            'term'    => ['required', 'string', 'max:255'],
+            'blog_id' => ['required', 'integer'],
         ]);
-        if (Auth::check()) 
-        {
-            $bl = new BlogLink;
-            $bl->blog_id = $request->blog_id;
-            $bl->user_id = Auth::id();
-            $bl->anchor = $request->anchor;
-            $bl->website = $request->website;
-            $bl->link = $request->link;
-            $bl->save();
-            return response()->json(['status' => true, 'success' => true]); 
+
+        if (!Auth::check()) {
+            return response()->json(['status' => false, 'info' => true], 401);
         }
-        else
-        {
-            return response()->json(['status' => false, 'info' => true]);
-        }
+
+        BlogLink::query()->create([
+            'blog_id' => $validated['blog_id'],
+            'user_id' => Auth::id(),
+            'anchor'  => $validated['anchor'],
+            'website' => $validated['website'],
+            'link'    => $validated['link'],
+        ]);
+
+        return response()->json(['status' => true, 'success' => true], 201);
     }
+
     public function blogPostpage()
     {
-        $talent_categories = [];
-        $talent_categories = TalentCatagory::all();
-        return view('frontend.blog.blog_post',compact('talent_categories'));
+        $talent_categories = TalentCatagory::query()->orderBy('name')->get();
+        return view('frontend.blog.blog_post', compact('talent_categories'));
     }
+
+    /**
+     * Create blog post (admin/author)
+     * Goals (2026):
+     * - validate input
+     * - safe uploads via Storage
+     * - canonical URL uses category slug (not category name with spaces)
+     * - avoid logging user out on success (removes surprising behavior)
+     *
+     * NOTE: If you must keep logout behavior for workflow, re-add it explicitly.
+     */
     public function blogPostpageCreate(Request $request)
     {
-         if($request->has('feature_image')) 
-        { 
-            $file = $request->file('feature_image');
-        
-            $extension = $file->extension();
-            $file_name = md5($file->getClientOriginalName()). '.' .$extension;
+        $validated = $request->validate([
+            'category'          => ['required', 'integer', 'exists:talent_catagories,id'],
+            'title'             => ['required', 'string', 'max:180'],
+            'content'           => ['required', 'string'],
+            'author_first_name' => ['required', 'string', 'max:80'],
+            'author_last_name'  => ['required', 'string', 'max:80'],
+            'meta-tags'         => ['nullable', 'string', 'max:255'],
+            'alt-tags'          => ['nullable', 'string', 'max:255'],
+            'meta-keywords'     => ['nullable', 'string', 'max:255'],
+            'meta-description'  => ['nullable', 'string', 'max:300'],
+            'feature_image'     => ['nullable', 'image', 'max:5120'], // 5MB
+            'encode_image'      => ['nullable', 'string'],
+            'draft'             => ['nullable'],
+        ]);
 
-            $path_name = 'blog-media/'.$file_name;
-            $file->move('blog-media/', $file_name);
-        } 
-        else 
-        {
-            $path_name = 'blog-media/default-ad-banner.png';
+        $category = TalentCatagory::query()->select(['id','name','slug'])->find($validated['category']);
+        if (!$category) {
+            Session::flash('error', 'Invalid category.');
+            return redirect()->route('blog.post');
         }
- 
-          $image_data = $request['encode_image'];
-          if(!empty($image_data)) 
-          {
-                $image_array_1 = explode(";", $image_data);
-                $image_array_2 = explode(",", $image_array_1[1]);
-                $data = base64_decode($image_array_2[1]);
-                $image_name = time().$request['author_first_name']. '.png';
-                $upload_path = public_path('blog-media/' . $image_name);
-                file_put_contents($upload_path, $data);
-                $_author_path_name = 'blog-media/' . $image_name;
-          } 
-          else 
-          {
-            $_author_path_name = asset('assets/images/default-ad-banner.png');
-          }
-          
-          $category_name = TalentCatagory::where('id', $request->category)->pluck('name')->first();
-          $blog_array = [
 
-            'cat_id' => $request['category'],
-            'title' => $request['title'],
-            'slug' => \Str::slug($request['title'], '-'),
-            'canonical_url' => route('blog.index'). '/'. $category_name. '/' .\Str::slug($request['title'], '-'),
-            'blog_img' => $path_name,
-            'blog_video' => '',
-            'content' => $request['content'],
-            'author_image' => $_author_path_name,
-            'author_first_name' => $request['author_first_name'],
-            'author_last_name' => $request['author_last_name'],
-            'meta_tags' => $request['meta-tags'],
-            'alt'=> $request['alt-tags'],
-            'meta_keywords' => $request['meta-keywords'],
-            'meta_description' => $request['meta-description'],
-            'blog_status' => ($request->has('draft')) ? 0 : 1 ,
-            'date' => Carbon::now(),
-            'created_by' => Auth::user()->id
-        ];
-
-        $created  = BlogContent::insert($blog_array);
-
-        if(!empty($created)) 
-        {
-            Auth::logout();
-            Session::flash('success' , 'Blog created successfully.');
-            return redirect( route('blog.index') );
-        } 
-        else 
-        {
-            Session::flash('error' , 'Technical error.');
-            return redirect( route('blog.post') );
+        // Feature image upload (public disk recommended)
+        $featurePath = 'blog-media/default-ad-banner.png';
+        if ($request->hasFile('feature_image')) {
+            $featurePath = $request->file('feature_image')->store('blog-media', 'public');
+            $featurePath = 'storage/' . $featurePath;
         }
+
+        // Optional author image from base64 (store in public disk)
+        $authorPath = 'assets/images/default-ad-banner.png';
+        $encoded = $request->input('encode_image');
+        if (is_string($encoded) && str_contains($encoded, 'base64,')) {
+            try {
+                [$meta, $data] = explode('base64,', $encoded, 2);
+                $raw = base64_decode($data, true);
+
+                if ($raw !== false) {
+                    $name = time() . '_' . Str::slug($validated['author_first_name']) . '.png';
+                    $stored = 'blog-media/' . $name;
+
+                    Storage::disk('public')->put($stored, $raw);
+                    $authorPath = 'storage/' . $stored;
+                }
+            } catch (\Throwable $e) {
+                // fail-safe: keep default author image
+            }
+        }
+
+        $slug = Str::slug($validated['title'], '-');
+
+        // Canonical uses category slug + blog slug (stable SEO; no spaces)
+        $canonical = route('blog.index');
+        $canonical = rtrim($canonical, '/') . '/' . $category->slug . '/' . $slug;
+
+        $blog = BlogContent::query()->create([
+            'cat_id'           => $category->id,
+            'title'            => $validated['title'],
+            'slug'             => $slug,
+            'canonical_url'    => $canonical,
+            'blog_img'         => $featurePath,
+            'blog_video'       => '',
+            'content'          => $validated['content'],
+            'author_image'     => $authorPath,
+            'author_first_name'=> $validated['author_first_name'],
+            'author_last_name' => $validated['author_last_name'],
+            'meta_tags'        => $validated['meta-tags'] ?? '',
+            'alt'              => $validated['alt-tags'] ?? '',
+            'meta_keywords'    => $validated['meta-keywords'] ?? '',
+            'meta_description' => $validated['meta-description'] ?? '',
+            'blog_status'      => $request->has('draft') ? 0 : 1,
+            'date'             => CarbonImmutable::now(),
+            'created_by'       => Auth::id() ?: null,
+        ]);
+
+        if ($blog) {
+            Session::flash('success', 'Blog created successfully.');
+            return redirect()->route('blog.index');
+        }
+
+        Session::flash('error', 'Technical error.');
+        return redirect()->route('blog.post');
     }
 
-    public function removeDuplicateHeadings($htmlContent)
+    /**
+     * SEO helper: remove duplicate headings while preserving HTML.
+     * 500-safe: never throws; returns original on parse failure.
+     */
+    public function removeDuplicateHeadings(string $htmlContent): string
     {
-        // Create a new DOMDocument instance and load the HTML content
-        $xml = simplexml_load_string('<root>' . trim($htmlContent) . '</root>', 'SimpleXMLElement', LIBXML_NOERROR | LIBXML_NOWARNING);
-        if ($xml) {
-            $figures = $xml->xpath('//figure');
+        $htmlContent = trim($htmlContent);
+        if ($htmlContent === '') return $htmlContent;
 
-            if($figures)
-            {
-                 return $htmlContent;
-            }
-            // Do something with the parsed XML
-
-            $dom = new \DOMDocument();
-            $dom->loadHTML($htmlContent);
-            
-            // Loop through each heading element and keep track of the text content
-            $headings = [];
-            foreach ($dom->getElementsByTagName('h1') as $heading) {
-                $text = trim($heading->textContent);
-                if (in_array($text, $headings)) {
-                    // If the text content has already been seen, remove the heading element
-                    $heading->parentNode->removeChild($heading);
-                } else {
-                    // Otherwise, add the text content to the list of seen headings
-                    $headings[] = $text;
-                }
-            }
-            foreach ($dom->getElementsByTagName('h2') as $heading) {
-                $text = trim($heading->textContent);
-                if (in_array($text, $headings)) {
-                    $heading->parentNode->removeChild($heading);
-                } else {
-                    $headings[] = $text;
-                }
-            }
-
-            foreach ($dom->getElementsByTagName('h3') as $heading) {
-                $text = trim($heading->textContent);
-                if (in_array($text, $headings)) {
-                    $heading->parentNode->removeChild($heading);
-                } else {
-                    $headings[] = $text;
-                }
-            }
-
-            foreach ($dom->getElementsByTagName('h4') as $heading) {
-                $text = trim($heading->textContent);
-                if (in_array($text, $headings)) {
-                    $heading->parentNode->removeChild($heading);
-                } else {
-                    $headings[] = $text;
-                }
-            }
-
-            foreach ($dom->getElementsByTagName('h5') as $heading) {
-                $text = trim($heading->textContent);
-                if (in_array($text, $headings)) {
-                    $heading->parentNode->removeChild($heading);
-                } else {
-                    $headings[] = $text;
-                }
-            }
-
-            foreach ($dom->getElementsByTagName('h6') as $heading) {
-                $text = trim($heading->textContent);
-                if (in_array($text, $headings)) {
-                    $heading->parentNode->removeChild($heading);
-                } else {
-                    $headings[] = $text;
-                }
-            }
-            // Repeat for h3 to h6 elements
-            // Return the modified HTML content
-            $body = $dom->getElementsByTagName('body')->item(0);
-            $bodyChildren = $body->childNodes;
-
-            // Remove the <html> and <body> tags from the document
-            $dom->removeChild($dom->doctype);
-            $dom->replaceChild($body, $dom->getElementsByTagName('html')->item(0));
-            $dom->appendChild($body);
-
-            // Get the inner HTML of the <body> element
-            $innerHtml = '';
-            foreach ($bodyChildren as $child) {
-                $innerHtml .= $dom->saveHTML($child);
-            }
-            // dd($innerHtml);
-            return $innerHtml;
-        }else{
+        // If content includes <figure>, keep as-is (preserves your legacy rule)
+        if (stripos($htmlContent, '<figure') !== false) {
             return $htmlContent;
         }
 
+        libxml_use_internal_errors(true);
+
+        try {
+            $dom = new \DOMDocument('1.0', 'UTF-8');
+
+            // Wrap in container to safely parse fragments
+            $wrapped = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>'
+                . $htmlContent
+                . '</body></html>';
+
+            $dom->loadHTML($wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+
+            $seen = [];
+
+            for ($i = 1; $i <= 6; $i++) {
+                $nodes = $dom->getElementsByTagName('h' . $i);
+
+                // DOMNodeList is live; iterate backwards when removing
+                for ($n = $nodes->length - 1; $n >= 0; $n--) {
+                    $heading = $nodes->item($n);
+                    if (!$heading) continue;
+
+                    $text = trim($heading->textContent ?? '');
+                    if ($text === '') continue;
+
+                    $key = mb_strtolower($text);
+
+                    if (isset($seen[$key])) {
+                        $heading->parentNode?->removeChild($heading);
+                    } else {
+                        $seen[$key] = true;
+                    }
+                }
+            }
+
+            // Extract body innerHTML
+            $body = $dom->getElementsByTagName('body')->item(0);
+            if (!$body) return $htmlContent;
+
+            $out = '';
+            foreach ($body->childNodes as $child) {
+                $out .= $dom->saveHTML($child);
+            }
+
+            return $out ?: $htmlContent;
+        } catch (\Throwable $e) {
+            return $htmlContent;
+        } finally {
+            libxml_clear_errors();
+        }
     }
 }

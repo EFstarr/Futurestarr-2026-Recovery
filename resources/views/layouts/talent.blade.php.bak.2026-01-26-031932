@@ -1,0 +1,182 @@
+{{-- resources/views/layouts/talent.blade.php --}}
+@php
+    $segment  = request()->segment(1);
+    $segment2 = request()->segment(2);
+
+    $bodyClass = $segment ?: 'home';
+
+    $secondclass = '';
+    if ($segment === 'talent-mall' && $segment2) $secondclass = ' product-data-page';
+    elseif ($segment === 'blog' && $segment2) $secondclass = ' blog-detail-page';
+    elseif ($segment === 'star-search' && $segment2) $secondclass = ' star-search-detail-page';
+
+    // Prevent undefined-variable 500s
+    $metaTags = $metaTags ?? [];
+
+    $gaId  = config('services.google.analytics_id');
+    $gtmId = config('services.google.gtm_id');
+
+    $recaptchaKey = config('services.recaptcha.site_key');
+@endphp
+
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="site-url" content="{{ url('/') }}">
+
+    {{-- Robots / canonical (pages may override via stacks) --}}
+    <meta name="robots" content="@yield('meta_robots', 'index,follow')">
+    <link rel="canonical" href="@yield('canonical', url()->current())">
+
+    <title>@yield('title', data_get($metaTags, 'title', 'Future Starr'))</title>
+
+    {{-- Basic SEO meta (safe defaults) --}}
+    <meta name="title" content="{{ data_get($metaTags, 'title', '') }}">
+    <meta name="description" content="{{ data_get($metaTags, 'description', '') }}">
+    <meta name="keywords" content="{{ data_get($metaTags, 'keywords', '') }}">
+
+    {{-- OpenGraph/Twitter defaults (pages can override) --}}
+    <meta property="og:title" content="{{ data_get($metaTags, 'title', 'Future Starr') }}">
+    <meta property="og:description" content="{{ data_get($metaTags, 'description', 'Sell your Talent Free - Make Sales and Be your Own Boss!') }}">
+    <meta property="og:image" content="{{ data_get($metaTags, 'og_image', asset('assets/images/futurestarrlogo.jpg')) }}">
+    <meta property="og:url" content="{{ request()->url() }}">
+    <meta property="og:site_name" content="FutureStarr">
+    <meta property="og:type" content="website">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ data_get($metaTags, 'title', 'Future Starr') }}">
+    <meta name="twitter:description" content="{{ data_get($metaTags, 'description', 'Future Starr promotes promising talent from around the world.') }}">
+    <meta name="twitter:image" content="{{ data_get($metaTags, 'og_image', asset('assets/images/futurestarrlogo.jpg')) }}">
+
+    {{-- Verification --}}
+    <meta name="google-site-verification" content="oyw7CbWFqAYVXogBH2hIOFvTZD58CIU3xqatT70VVe0">
+    <meta name="seobility" content="525cf60fddc61098d6209176d70a48ce">
+
+    {{-- Ziggy routes for client-side usage --}}
+    @routes
+
+    {{-- Single Vite entry for CSS + JS. Keep this as the canonical entrypoint. --}}
+    @vite(['resources/css/app-v2.css','resources/js/app-v2.js'])
+
+    {{-- Legacy CSS (temporary - migrate into app-v2.css over time) --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Overpass:wght@100..900&display=swap" rel="stylesheet">
+
+    <link href="{{ url('assets/css/et-line-icons.css') }}" rel="stylesheet">
+    <link href="{{ url('assets/css/video_call.css') }}" rel="stylesheet">
+    <link href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="{{ asset('assets/prod/css/main.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/custom-styles.css') }}" rel="stylesheet">
+
+    {{-- RSS --}}
+    <link rel="alternate" type="application/rss+xml" title="Future Starr Feed" href="{{ url('/feed') }}">
+
+    {{-- Flash payload (consumed by resources/js/app-v2/modules/flash-toastr.js) --}}
+    @php
+        $flashType = session('success') ? 'success'
+            : (session('error') ? 'error'
+            : (session('warning') ? 'warning'
+            : (session('info') ? 'info' : null)));
+
+        $flashMsg = session('success')
+            ?? session('error')
+            ?? session('warning')
+            ?? session('info');
+    @endphp
+    @if($flashType && $flashMsg)
+        <meta name="fs-flash" content='@json(["type" => $flashType, "message" => $flashMsg])'>
+    @endif
+
+    {{-- App meta for JS modules (null-safe strings) --}}
+    <meta name="fs-user-id" content="{{ auth()->check() ? (string) auth()->id() : '' }}">
+    <meta name="fs-role-id" content="{{ auth()->check() ? (string) (auth()->user()->role_id ?? '') : '' }}">
+    <meta name="fs-pusher-app-key" content="{{ config('constants.pusher.app_key') }}">
+    <meta name="fs-pusher-cluster" content="{{ config('constants.pusher.cluster') }}">
+
+    {{-- Ads (kept for now) --}}
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5874817565023470" crossorigin="anonymous"></script>
+
+    {{-- GTM (defer to config) --}}
+    @if(!empty($gtmId))
+        <script>
+            (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start': new Date().getTime(),event:'gtm.js'});
+              var f=d.getElementsByTagName(s)[0], j=d.createElement(s), dl=l!='dataLayer'?'&l='+l:'';
+              j.async=true; j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl; f.parentNode.insertBefore(j,f);
+            })(window,document,'script','dataLayer', @json($gtmId));
+        </script>
+    @endif
+
+    {{-- GA / gtag --}}
+    @if(!empty($gaId))
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ $gaId }}"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){ dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', @json($gaId));
+        </script>
+    @endif
+
+    @stack('styles')
+    @stack('head')
+
+    {{-- Legacy head hook (temporary) --}}
+    @yield('head_script')
+</head>
+
+<body class="{{ $bodyClass }}{{ $secondclass }} @auth is_logged_in @endauth" data-layout="talent">
+
+    {{-- GTM noscript (if configured) --}}
+    @if(!empty($gtmId))
+        <noscript>
+            <iframe src="https://www.googletagmanager.com/ns.html?id={{ $gtmId }}" height="0" width="0" style="display:none;visibility:hidden"></iframe>
+        </noscript>
+    @endif
+
+    {{-- Backward-compat hidden inputs (temporary; prefer data_* or meta tags for JS) --}}
+    <div style="display:none">
+        @auth
+            <input type="hidden" id="current_user" value="{{ auth()->id() }}">
+        @endauth
+        <input type="hidden" id="pusher_app_key" value="{{ config('constants.pusher.app_key') }}">
+        <input type="hidden" id="pusher_cluster" value="{{ config('constants.pusher.cluster') }}">
+    </div>
+
+    @include('layouts.talent.header')
+
+    <main>
+        @yield('content')
+    </main>
+
+    @include('layouts.talent.footer')
+
+    {{-- Legacy global scripts kept temporarily while modules are migrated to app-v2.
+         Plan: move these into code-split modules and remove duplicates to avoid double-loading. --}}
+    <script src="https://code.jquery.com/jquery-3.4.1.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
+
+    <script src="{{ asset('js/lightslider.js') }}"></script>
+
+    @if(!empty($recaptchaKey))
+        <script src="https://www.google.com/recaptcha/api.js?render={{ $recaptchaKey }}"></script>
+    @endif
+
+    <script src="https://js.stripe.com/v2/"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@9"></script>
+    <script src="{{ asset('assets/js/wow.min.js') }}"></script>
+    <script src="{{ asset('assets/js/owl.carousel.min.js') }}"></script>
+    <script src="{{ asset('assets/lightbox.js') }}"></script>
+    <script src="{{ asset('assets/prod/js/main.min.js') }}"></script>
+    <script src="{{ asset('assets/js/more_scripts.js') }}"></script>
+
+    {{-- Page-level JS hooks (prefer @stack('scripts') for deferred scripts) --}}
+    @yield('javascript')
+    @yield('front_page_script')
+    @stack('scripts')
+</body>
+</html>

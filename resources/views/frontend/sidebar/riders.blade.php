@@ -1,316 +1,288 @@
-@php  $riders = riders(!empty(Auth::check()) ? Auth::user()->id : '')  @endphp
- <!-- Modal -->
- <div class="modal fade riders-list" id="exampleModal" data-bs-backdrop="static"  tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-	<div class="modal-dialog">
-	  <div class="modal-content">
-		<div class="modal-header">
-		  <h5 class="modal-title" id="exampleModalLabel">Riders ({{ count($riders) }})</h5>
-		  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-		</div>
-		<div class="modal-body">
-			<div class="container">		 
-				<div class="row">
-					@if(count($riders) > 0)
-			           @foreach($riders as $value)
+{{-- resources/views/frontend/sidebar/riders.blade.php (RE-OPTIMIZED 2026: Vite/Ziggy/Inertia safe) --}}
+@php
+  $viewerId = Auth::check() ? Auth::id() : null;
 
-	                    @if($value->role == 'seller')
+  $riders = $viewerId ? riders($viewerId) : collect();
+  $following = $viewerId ? following($viewerId) : collect();
 
-	                          @php $profile_link = route('seller-public-profile', $value->public_profile ) @endphp
+  /**
+   * Safe avatar resolver (prevents file_exists() bugs + broken relative paths)
+   */
+  $avatarUrl = function ($user) {
+      $default = asset('assets/images/buyer/b-acount.png');
 
-	                       @elseif($value->role == 'buyer')
+      $pic = $user->profile_pic ?? null;
+      if (!$pic) return $default;
 
-	                          @php $profile_link = route('buyer-public-profile', $value->public_profile ) @endphp
+      $abs = public_path($pic);
+      return is_file($abs) ? asset($pic) : $default;
+  };
 
-	                       @else 
-	                          @php $profile_link = 'javascript:void(0)' @endphp
-	                    @endif
+  /**
+   * Safe public profile route resolver
+   */
+  $publicProfileUrl = function ($user) {
+      $public = $user->public_profile ?? null;
+      if (!$public) return 'javascript:void(0)';
 
-						<div class="rider-main-block pop-bg">
-							<div class="avatar-seller-rider">
-							    <a href="{{ $profile_link }}" target="_blank"> 
-								   <img class="rounded-circle" width="50px" src="{{ !empty($value->profile_pic) && file_exists($value->profile_pic) ? asset($value->profile_pic) : url('assets/images/star-logo.png') }}" this.src='/assets/images/buyer/b-acount.png'>
-								</a> 
-							</div>
-							<div class="name-seller-rider">
-							  <p class="popup-name" href="#">
-								<p>{{ $value->first_name ?: ''}}&nbsp;{{ $value->last_name ?: ''}}</p>
-							  </p>
-							</div>
-							<div class="seller-buyer seller">
-							  <p class="popup-name" style="color: white;font-weight: bold;font-size:16px;text-transform: uppercase;" href="javascript:void(0)">{{ $value->role }}</p>
-							</div>
-							<div class="following-btn">
-							  <a style="background:green;" type="button" class="btn btn-info" href="javascript:void(0)">Followers</a>
-							</div>
-						</div>
-						
-			   @endforeach
-			   @else 
-			   <div class="mb-5">
-				<img src="/assets/images/No_data.png" alt="No Data">
-				<h4 class="text-center text-danger">No Riders yet!</h4>
-			   </div>
-			        
-               @endif
-     
-		  </div>
-		</div>
-		{{-- <div class="modal-footer">
-		  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-		  <button type="button" class="btn btn-primary">Save changes</button>
-		</div> --}}
-	  </div>
-	</div>
-  </div>
-         </div>
+      return match ($user->role ?? null) {
+          'seller' => route('seller-public-profile', $public),
+          'buyer'  => route('buyer-public-profile', $public),
+          default  => 'javascript:void(0)',
+      };
+  };
+@endphp
 
+@push('head')
+<style>
+  /* NOTE: move into app-v2.css when convenient */
+  .modal-body{ overflow:auto; }
 
-{{-- //////////// FOLLOWING MODAL START /////////////////// --}}
+  .rider-main-block{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  .rider-main-block > div{ margin:0; }
 
+  .avatar-seller-rider{ width:70px; flex:0 0 70px; }
+  .avatar-seller-rider img{
+    width:50px; height:50px;
+    border-radius:999px;
+    object-fit:cover;
+    display:block;
+  }
 
-@php  $following = following(!empty(Auth::check()) ? Auth::user()->id : '')  @endphp
+  .name-seller-rider{ flex:1 1 auto; min-width: 0; }
+  .name-seller-rider p{ margin:0; color:#fff; font-weight:700; text-transform:uppercase; }
 
-  <!-- Following Modal -->
-  <div class="modal fade" id="followingmodal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="followingmodalLabel" aria-hidden="true">
-	<div class="modal-dialog">
-	  <div class="modal-content">
-		<div class="modal-header">
-		  <h5 class="modal-title" id="followingmodalLabel">Following ({{ count($following) }})</h5>
-		  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-		</div>
-		<div class="modal-body">
-		    <div class="row">
-				@if(count($following) > 0 )
-					 @foreach($following as $value)
-	 
-						 @if($value->role == 'seller')
-							   @php $profile_link = route('seller-public-profile', $value->public_profile ) @endphp
-	 
-							@elseif($value->role == 'buyer')
-	 
-							   @php $profile_link = route('buyer-public-profile', $value->public_profile ) @endphp
-							   
-							@else 
-							   @php $profile_link = 'javascript:void(0)' @endphp
-						 @endif
-						 <div class="rider-main-block pop-bg">
-							 <div class="avatar-seller-rider">
-								 <a href="{{ $profile_link }}" target="_blank"> 
-									 <img class="rounded-circle" width="50px" src="{{ !empty($value->profile_pic) && file_exists($value->profile_pic) ? asset($value->profile_pic) : url('assets/images/star-logo.png') }}" data-holder-rendered="true">
-								 </a> 
-							 </div>
-							 <div class="name-seller-rider">
-							   <p class="popup-name" href="#">
-										  <p>{{ $value->first_name ?: ''}}&nbsp;{{ $value->last_name ?: ''}}</p>
-										 </p>
-							 </div>
-							 <div class="seller-buyer buyer">
-							   <p type="text" style="color: white; text-transform: uppercase; font-weight: bold;" href="#">{{ $value->role }}</p>
-							 </div>
-							 <div class="following-btn">
-							   <a style="background:green;" type="button" class="btn btn-info" href="javascript:void(0)" id="un-follow-{{ Crypt::encryptString($value->user_id)}}" data-toggle="tooltip" data-placement="top" title="unfollow" data-url="{{ route('unfollow.user', [Crypt::encryptString($value->user_id), Crypt::encryptString(Auth::user()->id ) ] ) }}">Following</a>
-							 </div>
-						 </div>
-					 @endforeach
-					 @else
-					 <div class="mb-5">
-						<img src="/assets/images/No_data.png" alt="No Data">
-						<h4 class="text-center text-danger">You are not following anyone yet!</h4>
-					   </div>
-				 @endif
-		  
-			   </div>
-		</div>
-		{{-- <div class="modal-footer">
-		  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-		  <button type="button" class="btn btn-primary">Understood</button>
-		</div> --}}
-	  </div>
-	</div>
-  </div>
+  .seller-buyer{ width:120px; text-align:center; }
+  .seller-buyer p{ margin:0; color:#fff !important; font-weight:700; text-transform:uppercase; }
 
+  .following-btn{ width:150px; text-align:right; }
 
+  .pop-bg{
+    background:#2C3150;
+    border:1px solid #2C3150;
+    border-radius:8px;
+    padding:10px;
+  }
 
+  .riders-list a.btn.btn-info{
+    background:#21a6bb;
+    border:none;
+    padding:10px 18px !important;
+  }
 
+  @media (max-width:960px){
+    .rider-main-block{ flex-wrap:wrap; }
+    .seller-buyer, .following-btn{ width:48%; text-align:left; }
+    .following-btn{ text-align:right; }
+  }
+  @media (max-width:450px){
+    .seller-buyer, .following-btn{ width:100%; text-align:left; }
+    .avatar-seller-rider{ width:70px; }
+  }
+</style>
+@endpush
 
-
-
-
-
-
-<div class="modal fade riders-list" id="user-rider" tabindex="-1" role="dialog" >
-   <div class="modal-dialog" role="document">
-      <div class="modal-content" style="height:500px !important;">
-         <div class="modal-header">
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-            X
-            </button>
-            <h4 class="modal-title">Following ({{ count($following) }})</h4>
-         </div>
-         <div class="modal-body">
-		 
-		  <div class="container">		 
-		  <div class="row">
-		   @if(count($following) > 0 )
-                @foreach($following as $value)
-
-                    @if($value->role == 'seller')
-                          @php $profile_link = route('seller-public-profile', $value->public_profile ) @endphp
-
-                       @elseif($value->role == 'buyer')
-
-                          @php $profile_link = route('buyer-public-profile', $value->public_profile ) @endphp
-                          
-                       @else 
-                          @php $profile_link = 'javascript:void(0)' @endphp
-                    @endif
-					<div class="rider-main-block pop-bg">
-						<div class="avatar-seller-rider">
-						    <a href="{{ $profile_link }}" target="_blank"> 
-								<img class="rounded-circle" width="50px" src="{{ !empty($value->profile_pic) && file_exists($value->profile_pic) ? asset($value->profile_pic) : url('assets/images/star-logo.png') }}" data-holder-rendered="true">
-							</a> 
-						</div>
-						<div class="name-seller-rider">
-						  <p class="popup-name" href="#">
-									 <p>{{ $value->first_name ?: ''}}&nbsp;{{ $value->last_name ?: ''}}</p>
-									</p>
-						</div>
-						<div class="seller-buyer buyer">
-						  <p type="text" style="color: white; text-transform: uppercase; font-weight: bold;" href="#">{{ $value->role }}</p>
-						</div>
-						<div class="following-btn">
-						  <a style="background:green;" type="button" class="btn btn-info" href="javascript:void(0)" id="un-follow-{{ Crypt::encryptString($value->user_id)}}" data-toggle="tooltip" data-placement="top" title="unfollow" data-url="{{ route('unfollow.user', [Crypt::encryptString($value->user_id), Crypt::encryptString(Auth::user()->id ) ] ) }}">Following</a>
-						</div>
-					</div>
-			    @endforeach
-			    @else
-			    <h4 style="padding-left: 6pc; padding-top: 10pc; font-size: 40px;" class="text-danger text-center">You are not following anyone yet!</h4>
-            @endif
-     
-		  </div>
-		</div>
-         </div>
-         <div class="modal-footer">
-            <!-- <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-               <button type="button" class="btn btn-primary">Save changes</button> -->
-         </div>
+{{-- =========================
+     Riders Modal (Bootstrap 5)
+     ========================= --}}
+<div class="modal fade riders-list" id="exampleModal" data-bs-backdrop="static" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="exampleModalLabel">Riders ({{ $riders->count() }})</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-   </div>
+
+      <div class="modal-body">
+        <div class="container">
+          <div class="row">
+            @if($riders->count())
+              @foreach($riders as $value)
+                @php
+                  $profileLink = $publicProfileUrl($value);
+                  $img = $avatarUrl($value);
+                @endphp
+
+                <div class="rider-main-block pop-bg">
+                  <div class="avatar-seller-rider">
+                    <a href="{{ $profileLink }}" target="_blank" rel="noopener">
+                      <img src="{{ $img }}" alt="User avatar" loading="lazy" decoding="async">
+                    </a>
+                  </div>
+
+                  <div class="name-seller-rider">
+                    <p>{{ ($value->first_name ?? '').' '.($value->last_name ?? '') }}</p>
+                  </div>
+
+                  <div class="seller-buyer seller">
+                    <p>{{ $value->role ?? '' }}</p>
+                  </div>
+
+                  <div class="following-btn">
+                    <a style="background:green;" type="button" class="btn btn-info" href="javascript:void(0)">Followers</a>
+                  </div>
+                </div>
+              @endforeach
+            @else
+              <div class="mb-5 text-center" style="width:100%;">
+                <img src="{{ asset('assets/images/No_data.png') }}" alt="No Data">
+                <h4 class="text-center text-danger">No Riders yet!</h4>
+              </div>
+            @endif
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
+{{-- =========================
+     Following Modal (Bootstrap 5)
+     Use THIS ONE going forward.
+     ========================= --}}
+<div class="modal fade riders-list" id="followingmodal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="followingmodalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="followingmodalLabel">Following ({{ $following->count() }})</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
 
+      <div class="modal-body">
+        <div class="container">
+          <div class="row">
+            @if($following->count())
+              @foreach($following as $value)
+                @php
+                  $profileLink = $publicProfileUrl($value);
+                  $img = $avatarUrl($value);
 
-		 
-<style>
-.modal-body{overflow:auto;}
-   .rider-main-block {
-    width: 100%;
-    max-width: 100%;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;margin-bottom:5px
-}
+                  // Use encrypted ids exactly once; avoid repeating inline crypto in multiple places
+                  $followedEnc = Crypt::encryptString($value->user_id);
+                  $viewerEnc = $viewerId ? Crypt::encryptString($viewerId) : null;
 
-.rider-main-block>div {
-    margin: 0px 0 0 10px;
-}
-.rider-main-block>div:first-child{margin-left:0}
+                  $unfollowUrl = $viewerEnc
+                      ? route('unfollow.user', [$followedEnc, $viewerEnc])
+                      : 'javascript:void(0)';
+                @endphp
 
-.following-btn {
-    width: 150px;
-}
+                <div class="rider-main-block pop-bg">
+                  <div class="avatar-seller-rider">
+                    <a href="{{ $profileLink }}" target="_blank" rel="noopener">
+                      <img src="{{ $img }}" alt="User avatar" loading="lazy" decoding="async">
+                    </a>
+                  </div>
 
-.seller-buyer {
-    width: 114px;
-}
+                  <div class="name-seller-rider">
+                    <p>{{ ($value->first_name ?? '').' '.($value->last_name ?? '') }}</p>
+                  </div>
 
-.avatar-seller-rider {
-    width: 10%;
-}
+                  <div class="seller-buyer buyer">
+                    <p>{{ $value->role ?? '' }}</p>
+                  </div>
 
-.name-seller-rider {
-    width: calc(100% - 30%);
-}
+                  <div class="following-btn">
+                    <a
+                      style="background:green;"
+                      type="button"
+                      class="btn btn-info js-unfollow"
+                      href="javascript:void(0)"
+                      id="un-follow-{{ $followedEnc }}"
+                      data-url="{{ $unfollowUrl }}"
+                      title="unfollow"
+                    >Following</a>
+                  </div>
+                </div>
+              @endforeach
+            @else
+              <div class="mb-5 text-center" style="width:100%;">
+                <img src="{{ asset('assets/images/No_data.png') }}" alt="No Data">
+                <h4 class="text-center text-danger">You are not following anyone yet!</h4>
+              </div>
+            @endif
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-@media screen and (max-width:960px){
-	.rider-main-block{flex-wrap:wrap}
-	.following-btn,.seller-buyer{width:50%;margin:5px 0 5px 0!important}
-	.following-btn{text-align: right;}
-	.name-seller-rider{width: calc(100% - 17%);}
-}
-@media screen and (max-width:450px){
-	.following-btn {text-align: left;}
-	.following-btn, .seller-buyer {width: 100%;}
-	.avatar-seller-rider{width: 100px}
-	.name-seller-rider{width:100%}
-}
-	.pop-bg{
-		background:#2C3150;
-		border-radius: 5px;
-		border: 1px solid #2C3150;
-		padding:10px;
-	}
-	.pop-bg-red{
-		background:#1F7280;
-		border-radius: 5px;
-		border: 1px solid #1F7280;
-		padding:10px;
-	}
-	.riders-list a.btn.btn-info {
-		background: #21a6bb;
-		padding: 10px 35px 10px 35px !important;
-	}
-	.pop-bg-red a.btn.btn-info {
-		background: #2C3150 !important;
-		padding: 10px 35px 10px 35px !important;
-	}
-	.riders-list p{
-		margin-top: 10px;
-		text-transform: uppercase;
-	}
-	@media only screen and (min-width: 320px) and (max-width: 767px) {
-		.riders-list a.btn.btn-info {
-			background: #21a6bb;
-			padding: 10px 35px 10px 35px !important;			
-		}
-		
-	.pop-bg-red a.btn.btn-info {
-			background: #2C3150 !important;
-			padding: 10px 35px 10px 35px !important;			
-		}
-	.buyer{
-			text-align:left;
-			padding-bottom:0px;
-		}
-	.seller{
-			text-align:left;
-		}
-	}
+{{-- =========================
+     LEGACY Bootstrap 3 modal (DUPLICATE)
+     Recommendation: delete after confirming no callers use #user-rider.
+     If you MUST keep temporarily, keep it but do not add new features to it.
+     ========================= --}}
+{{-- <div class="modal fade riders-list" id="user-rider" tabindex="-1" role="dialog"> ... </div> --}}
 
-   .fa.fa-motorcycle{
-	   font-weight: bold;
-	   font-size: 16px;
-	   color: green !important;
-   }
-   .riders-list a.btn.btn-info {
-		background: #21a6bb;   
-   }
-   .riders-list p{
-	   color:white !important;
-	   font-weight:bold !important;
-   }
-   .riders-list .list-group-item{
-	   background: #2c3150;
-	   color: white !important;
-	   font-weight: bold;
-	   margin: 5px !important;
-   }
-   .avatar-seller-rider img.rounded-circle {
-    height: 50px;
-    object-fit: cover;
-}
-</style>
+@push('scripts')
+<script>
+/**
+ * Vite-friendly: no jQuery required.
+ * If legacy pages still load jQuery, this still works.
+ */
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.js-unfollow');
+  if (!btn) return;
 
+  const url = btn.getAttribute('data-url');
+  if (!url || url === 'javascript:void(0)') return;
 
+  try {
+    btn.setAttribute('aria-busy', 'true');
 
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({})
+    });
+
+    // If your route expects GET, change method above. Prefer POST for state changes.
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) throw data;
+
+    // Minimal UX: remove the block from DOM
+    const card = btn.closest('.rider-main-block');
+    if (card) card.remove();
+
+    // Optional: update modal title count
+    const title = document.querySelector('#followingmodalLabel');
+    if (title) {
+      const match = title.textContent.match(/\((\d+)\)/);
+      if (match) {
+        const n = Math.max(0, parseInt(match[1], 10) - 1);
+        title.textContent = `Following (${n})`;
+      }
+    }
+
+    // If toastr exists, use it; otherwise silent.
+    if (window.toastr) toastr.success(data?.message || 'Unfollowed.');
+  } catch (err) {
+    if (window.toastr) toastr.error(err?.message || 'Unable to unfollow right now.');
+  } finally {
+    btn.removeAttribute('aria-busy');
+  }
+});
+</script>
+@endpush
+
+{{-- IMPORTANT:
+ - No @vite in this partial. layouts.talent must load app-v2 and include:
+   <meta name="csrf-token" content="{{ csrf_token() }}">
+   @routes
+   @vite(['resources/css/app-v2.css','resources/js/app-v2.js'])
+ - This refactor removes repeated file_exists() pitfalls that can cause 500s.
+ - It also removes duplicate following modal (#user-rider) from the “source of truth”.
+--}}

@@ -1,194 +1,288 @@
-<!DOCTYPE html>
-<html>
-    <head>
+{{-- resources/views/.../call-accept.blade.php --}}
+@extends('layouts.talent')
 
-        <style>
-#video-call-div 
-{
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    display: none;
-}
+@section('title', 'Call | Future Starr')
 
-#local-video 
-{
-    position: absolute;
-    top: 0;
-    left: 0;
-    margin: 16px;
-    border-radius: 16px;
-    max-width: 20%;
-    max-height: 20%;
-    background: #ffffff;
-}
+@section('content')
+<section class="min-h-[70vh] flex items-center justify-center py-10">
+    <div class="container">
+        <div class="max-w-xl mx-auto bg-white/90 backdrop-blur rounded-2xl shadow-sm border border-gray-100 p-6">
 
-#remote-video 
-{
-    background: #000000;
-    width: 100%;
-    height: 100%;
-}
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-xl font-extrabold text-gray-900">Incoming Call</h1>
+                    <p class="text-sm text-gray-600 mt-1">Tap accept to join audio.</p>
+                </div>
 
-.call-action-div 
-{
-    position: absolute;
-    left: 45%;
-    bottom: 32px;
-}
-
-button 
-{
-    cursor: pointer;
-}
-        </style>
-
-
-    </head>
-    <body>
-        <div>
-            <button onclick="joinCall()" class="btn btn-successs">Call Accept</button>
-            <input placeholder="Enter username..."
-                    type="hidden"
-                    id="username-input" value="{{$id}}" /><br>
-        </div>
-        <div id="video-call-div">
-            <video style="display: none;" muted id="local-video" autoplay></video>
-            <video style="display: none;" id="remote-video" autoplay></video>
-            <div style="font-size: 80px; text-align: center; background-color:white; height: 250px;">
-              <div style="padding-top: 30px;">
-                <img style="height: 85px; width: 85px; border-radius: 50%;" src="https://www.futurestarr.com/userImage/ca06cfae4b68b98f7cd860fc8abb83a3.jpg" id="audio_callthisuser">
-                <span style="display: block;font-size: 20px;" id="audio_callthisusername">{{$full_name}}</span>
-              </div>
-              
-           </div>
-           <div class="call-action-div" style="bottom: 40px;">
-              <span class="mute-audio" style="margin-right: 20px;margin-left: 15px;padding: 10px 18px 10px 18px;" onclick="muteAudio()"><i class="fa fa-microphone-slash" aria-hidden="true"></i></span> 
-              <span onclick="callCancelBtn()"><i class="fa fa-phone"></i></span>
+                <button
+                    id="join-call-btn"
+                    type="button"
+                    class="inline-flex items-center justify-center rounded-full px-5 py-2.5 font-bold text-sm
+                           bg-emerald-600 text-white hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                >
+                    Accept
+                </button>
             </div>
-           
+
+            {{-- Server-provided identities --}}
+            <input type="hidden" id="username-input" value="{{ $id ?? '' }}">
+            <input type="hidden" id="callee-name" value="{{ $full_name ?? '' }}">
+            <input type="hidden" id="callee-avatar" value="{{ $avatar_url ?? '' }}">
+
+            {{-- CALL UI --}}
+            <div id="video-call-div" class="hidden mt-6">
+                {{-- local/remote hidden (audio-only) --}}
+                <video id="local-video" class="hidden" muted autoplay playsinline></video>
+                <video id="remote-video" class="hidden" autoplay playsinline></video>
+
+                <div class="rounded-2xl border border-gray-200 bg-gray-50 p-6 text-center">
+                    <div class="flex flex-col items-center justify-center">
+                        <img
+                            id="audio_callthisuser"
+                            class="h-20 w-20 rounded-full object-cover border border-gray-200 shadow-sm"
+                            src="{{ $avatar_url ?? 'https://www.futurestarr.com/assets/images/star-logo.png' }}"
+                            alt="Caller"
+                            onerror="this.src='/assets/images/star-logo.png'"
+                        >
+                        <span id="audio_callthisusername" class="mt-3 text-base font-bold text-gray-900">
+                            {{ $full_name ?? 'Caller' }}
+                        </span>
+                        <span id="call-status" class="mt-1 text-sm text-gray-600">Connecting…</span>
+                    </div>
+
+                    <div class="mt-6 flex items-center justify-center gap-4">
+                        <button
+                            id="mute-audio-btn"
+                            type="button"
+                            class="inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-bold
+                                   border border-gray-200 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200"
+                            aria-pressed="false"
+                        >
+                            Mute
+                        </button>
+
+                        <button
+                            id="hangup-btn"
+                            type="button"
+                            class="inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-bold
+                                   bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-200"
+                        >
+                            Hang up
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-xs text-gray-500 mt-5">
+                Tip: If audio permission is blocked, allow microphone access and retry.
+            </p>
         </div>
-    
-        <script>
-            const webSocket = new WebSocket("wss://futurestarr.com:3002")
+    </div>
+</section>
+@endsection
 
-webSocket.onmessage = (event) => {
-    handleSignallingData(JSON.parse(event.data)) }
+@push('scripts')
+<script>
+/**
+ * 2026 SAFE NOTES
+ * - No inline <style> or full HTML doc inside a Blade view
+ * - Avoid deprecated WebRTC APIs: use getUserMedia + addTrack/ontrack
+ * - WebSocket guarded + clean shutdown to prevent leaks
+ * - Audio-only call: video not requested
+ */
 
-function handleSignallingData(data) 
-{
-    switch (data.type) 
-    {
-        case "offer":peerConn.setRemoteDescription(data.offer)
-             createAndSendAnswer()
-             break
+(() => {
+  // ---------- Config ----------
+  const WS_URL = "wss://futurestarr.com:3002";
+  const ICE_SERVERS = [{ urls: [
+    "stun:stun.l.google.com:19302",
+    "stun:stun1.l.google.com:19302",
+    "stun:stun2.l.google.com:19302",
+  ]}];
+
+  // ---------- Elements ----------
+  const joinBtn = document.getElementById('join-call-btn');
+  const wrap = document.getElementById('video-call-div');
+  const usernameInput = document.getElementById('username-input');
+  const localVideo = document.getElementById('local-video');
+  const remoteVideo = document.getElementById('remote-video');
+  const statusEl = document.getElementById('call-status');
+  const muteBtn = document.getElementById('mute-audio-btn');
+  const hangupBtn = document.getElementById('hangup-btn');
+
+  // ---------- State ----------
+  let ws = null;
+  let pc = null;
+  let localStream = null;
+  let username = (usernameInput?.value || "").toString().trim();
+  let isMuted = false;
+  let hasJoined = false;
+
+  function setStatus(text) {
+    if (statusEl) statusEl.textContent = text;
+  }
+
+  function safeSend(payload) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ ...payload, username }));
+  }
+
+  function ensureUIJoined() {
+    if (!wrap) return;
+    wrap.classList.remove('hidden');
+  }
+
+  async function initWebSocket() {
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+
+    ws = new WebSocket(WS_URL);
+
+    ws.onopen = () => {
+      setStatus("Connected. Joining…");
+      safeSend({ type: "join_call" });
+    };
+
+    ws.onmessage = (event) => {
+      let data;
+      try { data = JSON.parse(event.data); } catch { return; }
+      if (!data || !data.type) return;
+
+      switch (data.type) {
+        case "offer":
+          if (!pc) return;
+          pc.setRemoteDescription(data.offer)
+            .then(() => pc.createAnswer())
+            .then((answer) => pc.setLocalDescription(answer).then(() => answer))
+            .then((answer) => safeSend({ type: "send_answer", answer }))
+            .catch((e) => console.error("offer/answer error:", e));
+          break;
+
         case "candidate":
-             peerConn.addIceCandidate(data.candidate)
+          if (!pc || !data.candidate) return;
+          pc.addIceCandidate(data.candidate).catch(() => {});
+          break;
+
+        case "hangup":
+          // Optional: if your signalling server emits this
+          cleanup("Call ended");
+          break;
+      }
+    };
+
+    ws.onerror = () => setStatus("Connection error");
+    ws.onclose = () => {
+      // If the user is still on the page and joined, show status
+      if (hasJoined) setStatus("Disconnected");
+    };
+  }
+
+  async function initPeer() {
+    pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+
+    pc.onicecandidate = (e) => {
+      if (!e.candidate) return;
+      safeSend({ type: "send_candidate", candidate: e.candidate });
+    };
+
+    pc.onconnectionstatechange = () => {
+      const s = pc.connectionState;
+      if (s === "connected") setStatus("Live");
+      if (s === "failed") setStatus("Connection failed");
+      if (s === "disconnected") setStatus("Disconnected");
+      if (s === "closed") setStatus("Closed");
+    };
+
+    pc.ontrack = (event) => {
+      // Audio-only: remote stream will contain audio track(s)
+      const [stream] = event.streams || [];
+      if (stream && remoteVideo) remoteVideo.srcObject = stream;
+    };
+  }
+
+  async function initMedia() {
+    // Audio-only
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    if (localVideo) localVideo.srcObject = localStream;
+
+    // addTrack (modern) instead of addStream (deprecated)
+    localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
+  }
+
+  async function joinCall() {
+    if (hasJoined) return;
+    if (!username) {
+      setStatus("Missing call id");
+      return;
     }
-}
 
-function createAndSendAnswer () 
-{
-    peerConn.createAnswer((answer) => {
-        peerConn.setLocalDescription(answer)
-        sendData({
-            type: "send_answer",
-            answer: answer
-        })
-    }, error => {
-        console.log(error)
-    })
-}
+    hasJoined = true;
+    ensureUIJoined();
+    setStatus("Requesting microphone…");
 
-function sendData(data) 
-{
-    data.username = username
-    webSocket.send(JSON.stringify(data))
-}
+    try {
+      await initWebSocket();
+      await initPeer();
+      await initMedia();
+      setStatus("Connecting…");
+      // join_call already sent on ws open; if ws is already open, ensure we sent it:
+      safeSend({ type: "join_call" });
+    } catch (e) {
+      console.error(e);
+      setStatus("Mic permission denied or unavailable");
+      cleanup("Unable to start call");
+    }
+  }
 
-let localStream
-let peerConn
-let username
+  function toggleMute() {
+    if (!localStream) return;
+    const track = localStream.getAudioTracks()[0];
+    if (!track) return;
 
-function joinCall() 
-{
-    username = document.getElementById("username-input").value
+    isMuted = !isMuted;
+    track.enabled = !isMuted;
 
-    document.getElementById("video-call-div")
-    .style.display = "inline"
+    if (muteBtn) {
+      muteBtn.textContent = isMuted ? "Unmute" : "Mute";
+      muteBtn.setAttribute("aria-pressed", isMuted ? "true" : "false");
+    }
+  }
 
-    navigator.getUserMedia({
-        video: false,
-        audio: true
-    }, (stream) => {
-        localStream = stream
-        document.getElementById("local-video").srcObject = localStream
+  function cleanup(message) {
+    try { safeSend({ type: "hangup" }); } catch {}
+    if (message) setStatus(message);
 
-        let configuration = {
-            iceServers: [
-                {
-                    "urls": ["stun:stun.l.google.com:19302", 
-                    "stun:stun1.l.google.com:19302", 
-                    "stun:stun2.l.google.com:19302"]
-                }
-            ]
-        }
-        peerConn = new RTCPeerConnection(configuration)
-        peerConn.addStream(localStream)
+    if (pc) {
+      try { pc.getSenders().forEach(s => s.track && s.track.stop()); } catch {}
+      try { pc.close(); } catch {}
+      pc = null;
+    }
 
-        peerConn.onaddstream = (e) => {
-            document.getElementById("remote-video")
-            .srcObject = e.stream }
+    if (localStream) {
+      try { localStream.getTracks().forEach(t => t.stop()); } catch {}
+      localStream = null;
+    }
 
-        peerConn.onicecandidate = ((e) => {
-            if (e.candidate == null)
-                return
-            
-            sendData({
-                type: "send_candidate",
-                candidate: e.candidate
-            })
-        })
+    if (ws) {
+      try { ws.close(); } catch {}
+      ws = null;
+    }
 
-        sendData({ type: "join_call" })
+    hasJoined = false;
+  }
 
-           // Android.onPeerConnected()
+  // ---------- Events ----------
+  joinBtn?.addEventListener('click', joinCall);
+  muteBtn?.addEventListener('click', toggleMute);
+  hangupBtn?.addEventListener('click', () => cleanup("Call ended"));
 
-    }, (error) => {
-        console.log(error)
-    })
-}
+  // Auto-join (kept from your original intent, but safe)
+  window.setTimeout(() => {
+    // Only auto-join if the button exists and we have a username token
+    if (joinBtn && username) joinCall();
+  }, 600);
 
-function endCall()
-{
-  // Stream Disconnect code
-    peerConn.removeStream(localStream);
-    peerConn.close();
-    console.log('End Call')
-  // Stream Disconnect code
-}
-
-let isAudio = true
-// function muteAudio() 
-// {
-//     isAudio = !isAudio
-//     localStream.getAudioTracks()[0].enabled = isAudio
-// }
-
-let isVideo = true
-function muteVideo() 
-{
-    isVideo = !isVideo
-    localStream.getVideoTracks()[0].enabled = isVideo
-}
-setTimeout(function(){
-    console.log("hi");
-    joinCall()
-}, 1000);
-
+  // Prevent leaks if user navigates away
+  window.addEventListener('beforeunload', () => cleanup());
+})();
 </script>
-</body>
-
-</html>
+@endpush

@@ -1,140 +1,97 @@
-@extends('layouts.talent') @section('content')
-<!-- banner start -->
+@extends('layouts.talent')
 
-<style>
-.navbar{
-	background:#151829 !important;
-}
-.about-us-container {
-    background-color: #fff !important;
-    padding-top: 40px !important;
-    padding-bottom: 0px !important;
-    margin-top: 115px !important;
-    margin-bottom: 35px !important;
-    width: 50% !important;
-    box-shadow: -1px 3px 24px -9px #333 !important;
-}
-.star-search-banner {
-    width: 95% !important;
-}
-.thx h2{
-	text-align:center;
-	margin-top: 50px;
-	font-family: 'Overpass', sans-serif;
-    font-weight: bold;
-	
-}
-.about-body{
-	text-align:center;
-	font-size: 18.5px !important;
-	font-family: 'Overpass', sans-serif;
-}
-.lg{
-	margin-top: 50px;
-}
+@section('title', 'Payment Failed | FutureStarr')
 
-@media only screen and (min-width: 320px) and  (max-width: 567px) {
-	.about-us-container {
-    width: 80% !important;
-}
-.star-search-banner {
-    width: 100%;
-    /* min-height: 170px; */
-}
-}
+@section('content')
+@vite([
+  'resources/css/pages/payment-failed.css',
+  'resources/js/pages/payment-failed.js'
+])
 
+<section class="fs-payment-failed">
+  <div class="container fs-card">
+    <div class="row">
+      <div class="col-sm-12 fs-banner">
+        <img
+          class="fs-banner-img"
+          src="{{ asset('assets/images/cart/talentmall-payment-error.png') }}"
+          alt="Payment failed"
+          loading="eager"
+          decoding="async"
+        >
+      </div>
 
-</style>
+      <div class="col-sm-12 fs-body">
+        <div class="fs-body-inner">
+          <h1 class="fs-title">Oops!</h1>
+          <p class="fs-text">Your payment has failed. Please try again.</p>
 
-  <div class="container about-us-container">
-  <div class="row">
-    <div style="z-index:1;" class="col-sm-12">
-      <img class="star-search-banner" src="assets/images/cart/talentmall-payment-error.png"  alt="futurestarr artists"/>
-    </div>
-    <div style="padding:0px;background: linear-gradient(0deg, #848484, #ffffff);
-    margin-top: -29px;
-    z-index: 0;" class="col-sm-12">
-      <div class="col-sm-12 thx">
-        <h2>0oops!</h2>
-        <p class="about-body">
-         your payment has failed. Please try again.
-        </p>
-        <p class="about-body lg">
-		 <img  src="assets/images/flo.png" width="350px"  alt="futurestarr artists"/>
-        </p>
-       
+          <div class="fs-actions">
+            <a class="btn btn-danger" href="{{ url()->previous() }}">Try Again</a>
+            <a class="btn btn-default" href="{{ url('/') }}">Back to Home</a>
+
+            @guest
+              <button class="btn btn-outline-dark" type="button" data-toggle="modal" data-target="#register_my_model">
+                Register Free
+              </button>
+            @endguest
+          </div>
+
+          <div class="fs-logo">
+            <img
+              src="{{ asset('assets/images/flo.png') }}"
+              width="350"
+              alt="FutureStarr"
+              loading="lazy"
+              decoding="async"
+            >
+          </div>
+        </div>
       </div>
 
     </div>
   </div>
-</div>
-<div class="container">
-   <!-- Modal -->
-   <div id="register_my_model" class="modal  modal-m" role="dialog">
-      <div class="modal-dialog">
-         <!-- Modal content-->
-         <div class="modal-content">
-            <div class="modal-header mob-cls" style="padding:5px;">
-               <button type="button" class="close" data-dismiss="modal">&times;</button>
-            </div>
-            <div class="modal-body" style=" position: relative; padding-top: 0px; padding-left: 15px; padding-right: 15px;padding-bottom: 0px;">
-               <div class="row">
-                  <div class="col-sm-5 text-center login-back" style="background-color:#fff;">
-                     <h4 style="color:#ff503f;font-weight: 600;margin: 54px 0 0 0;">
-                        Awe, looks like you have not 
-                     </h4>
-                     <h4 style="color:#ff503f;font-weight: 600;text-align: center;">signed up for Future Starr.</h4>
-                     <p style="margin: 34px 0 0 0; text-align: center;"><b>No worries, click the Register</b></p>
-                     <p style="text-align: center;"><b>button and sign up now for FREE!</b></p>
-                     <a routerLink="/register" class="btn btn-danger" style="margin-bottom: 30px;" (click)="model_toggle()">Register</a>
-                  </div>
-                  <div class="col-sm-7 text-center login-back-img" style="height: auto;background-image:url({{ asset('assets/images/new_pop_up.jpg')}});background-size:cover;background-position:left;">
-                     <button type="button" class="close desk-cls" data-dismiss="modal">&times;</button>
-                     <br><br><br><br><br><br>
-                     <p style="color:#fff;"></p>
-                     <h3 style="color:#fff;"></h3>
-                     <p style="color:#fff;"></p>
-                     <br><br>  <br><br><br><br><br>
-                  </div>
-               </div>
-            </div>
-         </div>
-      </div>
-   </div>
-</div>
+</section>
 
-<div class="container">
-   <!-- Modal -->
-   <div id="register_my_model1" class="modal  modal-m" role="dialog">
-      <div class="modal-dialog">
-         <!-- Modal content-->
-         <div class="modal-content">
-            <div class="modal-header mob-cls" style="padding:5px;">
-               <button type="button" class="close" data-dismiss="modal">&times;</button>
+@guest
+  {{-- Single modal only (duplicate removed). Keep Bootstrap markup. --}}
+  <div class="modal modal-m fade" id="register_my_model" tabindex="-1" role="dialog" aria-labelledby="registerTitle" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+
+        <div class="modal-header mob-cls" style="padding:5px;">
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="modal-body" style="position: relative; padding-top: 0; padding-left: 15px; padding-right: 15px; padding-bottom: 0;">
+          <div class="row">
+
+            <div class="col-sm-5 text-center login-back" style="background-color:#fff;">
+              <h4 id="registerTitle" style="color:#ff503f;font-weight: 600;margin: 54px 0 0 0;">
+                Looks like you have not signed up for FutureStarr.
+              </h4>
+
+              <p style="margin: 34px 0 0 0; text-align: center;"><b>No worries — click Register and sign up FREE.</b></p>
+
+              <a href="{{ route('register') }}" class="btn btn-danger" style="margin-bottom: 30px;">
+                Register
+              </a>
             </div>
-            <div class="modal-body" style=" position: relative; padding-top: 0px; padding-left: 15px; padding-right: 15px;padding-bottom: 0px;">
-               <div class="row">
-                  <div class="col-sm-5 text-center login-back" style="background-color:#fff;">
-                     <h4 style="color:#ff503f;font-weight: 600;margin: 54px 0 0 0;">
-                        Awe, looks like you have not 
-                     </h4>
-                     <h4 style="color:#ff503f;font-weight: 600;text-align: center;">signed up for Future Starr.</h4>
-                     <p style="margin: 34px 0 0 0; text-align: center;"><b>No worries, click the Register</b></p>
-                     <p style="text-align: center;"><b>button and sign up now for FREE!</b></p>
-                     <a routerLink="/register" class="btn btn-danger" style="margin-bottom: 30px;" (click)="model_toggle()">Register</a>
-                  </div>
-                  <div class="col-sm-7 text-center login-back-img" style="height: auto;background-image:url({{ asset('assets/images/new_pop_up.jpg')}});background-size:cover;background-position:left;">
-                     <button type="button" class="close desk-cls" data-dismiss="modal">&times;</button>
-                     <br><br><br><br><br><br>
-                     <p style="color:#fff;"></p>
-                     <h3 style="color:#fff;"></h3>
-                     <p style="color:#fff;"></p>
-                     <br><br>  <br><br><br><br><br>
-                  </div>
-               </div>
+
+            <div
+              class="col-sm-7 text-center login-back-img"
+              style="height:auto;background-image:url('{{ asset('assets/images/new_pop_up.jpg') }}');background-size:cover;background-position:left;"
+            >
+              <button type="button" class="close desk-cls" data-dismiss="modal" aria-label="Close">&times;</button>
+              <br><br><br><br><br><br>
+              <br><br><br><br><br><br>
             </div>
-         </div>
+
+          </div>
+        </div>
+
       </div>
-   </div>
-</div>
+    </div>
+  </div>
+@endguest
 @endsection

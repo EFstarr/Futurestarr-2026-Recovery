@@ -1,0 +1,540 @@
+set -euo pipefail
+cd /var/www/futurestarr_live/public_html
+
+FILE="app/Http/Controllers/Api/TalentCategoryController.php"
+cp -a "$FILE" "$FILE.bak.$(date +%F_%H%M%S)"
+
+cat > "$FILE" <<'PHP'
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Models\BuyerContacts;
+use App\Models\BuyerProducts;
+use App\Models\ContactUs;
+use App\Models\PurchasedProduct;
+use App\Models\SellerReport;
+use App\Models\TalentAwards;
+use App\Models\TalentCatagory;
+use App\Models\TalentRiders;
+use App\Models\Talents;
+use App\Models\UserCarts;
+use App\Traits\MailsendTrait;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Validator;
+
+class TalentCategoryController extends ApiController
+{
+    use MailsendTrait;
+
+    /** Category listing (id + name) */
+    public function category(Request $request)
+    {
+        try {
+            $categories = TalentCatagory::query()->select(['id', 'name'])->get();
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Category listing!',
+                'data' => $categories,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Marketplace categories (random 8, excluding ids 17/18) */
+    public function futureStarrMarketplace(Request $request)
+    {
+        try {
+            $rows = TalentCatagory::query()
+                ->whereNotIn('id', [17, 18])
+                ->inRandomOrder()
+                ->limit(8)
+                ->get();
+
+            $data = [];
+            foreach ($rows as $category) {
+                $data[] = [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'slug' => $category->slug,
+                    'catagory_image_path' => $category->catagory_image_path ? 'assets/' . ltrim($category->catagory_image_path, '/') : null,
+                    'catagory_desc' => Str::limit(strip_tags((string) $category->catagory_desc), 200),
+                ];
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Future starr marketplace listing!',
+                'file_url' => env('APP_FILE_URL', 'https://futurestarr.com'),
+                'data' => $data,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Single category by id */
+    public function categoryById(Request $request, $id = '')
+    {
+        $category = TalentCatagory::query()->where('id', $id)->first();
+
+        return response()->json([
+            'status' => 'success',
+            'status_code' => $this->getStatusCode(),
+            'message' => 'Category info!',
+            'file_url' => env('APP_FILE_URL', 'https://futurestarr.com'),
+            'data' => $category,
+        ]);
+    }
+
+    /** Talents listing by category slug */
+    public function talentsByCategory(Request $request, $slug = '')
+    {
+        try {
+            $talents = [];
+
+            $category = TalentCatagory::query()->where('slug', $slug)->first();
+            if ($category) {
+                $condition = [
+                    'talent_category_id' => $category->id,
+                    'approved' => 1,
+                    'active' => 'Active',
+                    'delete_flag' => '0',
+                ];
+
+                $talents = Talents::with(['user', 'commercialMedia', 'sampleMedia'])
+                    ->where($condition)
+                    ->get();
+            }
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Talent listing by category',
+                'file_url' => env('APP_FILE_URL', 'https://futurestarr.com'),
+                'data' => $talents,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Single product info (talent by slug) */
+    public function productByCategory(Request $request, $id = '')
+    {
+        try {
+            $condition = ['slug' => $id, 'approved' => 1, 'active' => 'Active'];
+
+            $talent = Talents::withCount(['getTalentRiders', 'getTalentAwards', 'getDownloads', 'talentComments'])
+                ->with([
+                    'commercialMedia',
+                    'sampleMedia',
+                    'productMedia',
+                    'talentComments',
+                    'getUserData',
+                    'getTalentAwards',
+                    'getTalentRiders',
+                    'getDownloads',
+                    'alreadyAwarded',
+                    'selfRider',
+                ])
+                ->where($condition)
+                ->first();
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Product information!',
+                'file_url' => env('APP_FILE_URL', 'https://futurestarr.com'),
+                'data' => $talent,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Post talent award */
+    public function postTalentAward(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'talent_id' => ['required'],
+                'user_id' => ['required'],
+            ]);
+
+            if ($validator->fails()) {
+                return $this->respondValidationError('Fields Validation Failed.', $validator->errors());
+            }
+
+            $check = TalentAwards::where([
+                'user_id' => $request->user_id,
+                'talent_id' => $request->talent_id,
+            ])->first();
+
+            if ($check) {
+                return $this->respond([
+                    'status' => 'success',
+                    'status_code' => $this->getStatusCode(),
+                    'message' => 'Already awarded this talent.',
+                ]);
+            }
+
+            TalentAwards::create([
+                'user_id' => $request->user_id,
+                'talent_id' => $request->talent_id,
+                'awards' => 1,
+            ]);
+
+            // keep legacy denormalized award count if column exists
+            $awardCount = TalentAwards::where('talent_id', $request->talent_id)->count();
+            $talent = Talents::find($request->talent_id);
+            if ($talent) {
+                $talent->award = $awardCount;
+                $talent->save();
+            }
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Award Added Successfully.',
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Award listing */
+    public function talentAwardListing($id = '')
+    {
+        try {
+            $list = TalentAwards::with(['awardBy'])->where('talent_id', $id)->get();
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Talent Awards!',
+                'file_url' => env('APP_FILE_URL', 'https://futurestarr.com'),
+                'data' => $list,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Post rider */
+    public function postTalentRider(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'talent_id' => ['required'],
+                'user_id' => ['required'],
+            ]);
+
+            if ($validator->fails()) {
+                return $this->respondValidationError('Fields Validation Failed.', $validator->errors());
+            }
+
+            $exists = TalentRiders::where([
+                'user_id' => $request->user_id,
+                'talent_id' => $request->talent_id,
+            ])->first();
+
+            if ($exists) {
+                return $this->respond([
+                    'status' => 'success',
+                    'status_code' => $this->getStatusCode(),
+                    'message' => 'You are already a rider .',
+                ]);
+            }
+
+            $talentBy = Talents::where('id', $request->talent_id)->pluck('user_id')->first();
+
+            TalentRiders::create([
+                'user_id' => $request->user_id,
+                'talent_id' => $request->talent_id,
+                'talent_by' => $talentBy,
+                'rider' => '1',
+            ]);
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Rider Added Successfully.',
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Rider listing */
+    public function talentRiderListing($id = '')
+    {
+        try {
+            $list = TalentRiders::with(['rideBy'])->where('talent_id', $id)->get();
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Talent Riders!',
+                'file_url' => env('APP_FILE_URL', 'https://futurestarr.com'),
+                'data' => $list,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Contact Me from product info */
+    public function contactMe(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'title' => ['required'],
+                'message' => ['required'],
+                'talent_id' => ['required'],
+                'user_id' => ['required'],
+            ]);
+
+            if ($validator->fails()) {
+                return $this->respondValidationError('Fields Validation Failed.', $validator->errors());
+            }
+
+            BuyerContacts::create([
+                'msg_title' => $request->title,
+                'message' => $request->message,
+                'user_id' => $request->user_id,
+                'talent_id' => $request->talent_id,
+                'created_by' => $request->user_id,
+                'updated_by' => $request->user_id,
+            ]);
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Message sent successfully!',
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Contact Us */
+    public function contactus(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'name' => ['required', 'string', 'max:50'],
+                'phone' => ['required', 'numeric'],
+                'email' => ['required'],
+                'message' => ['required'],
+                'g-recaptcha-response' => ['required'],
+            ]);
+
+            if ($validator->fails()) {
+                return $this->respondValidationError('Fields Validation Failed.', $validator->errors());
+            }
+
+            ContactUs::create([
+                'name' => $request->name,
+                'phone' => $request->phone,
+                'email' => $request->email,
+                'message' => $request->message,
+            ]);
+
+            $this->sendConfirmationMail($request->email, $request->name);
+            $this->sendContactRequestMailToAdmin('custserv@futurestarr.com', 'Futurestarr', $request);
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Message sent successfully!',
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Report Seller */
+    public function reportSeller(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'talent_id' => ['required'],
+                'user_id' => ['required'],
+                'comment' => ['required'],
+            ]);
+
+            if ($validator->fails()) {
+                return $this->respondValidationError('Fields Validation Failed.', $validator->errors());
+            }
+
+            $check = SellerReport::where([
+                'talent_id' => $request->talent_id,
+                'user_id' => $request->user_id,
+            ])->first();
+
+            if ($check) {
+                return $this->respond([
+                    'status' => 'success',
+                    'status_code' => $this->getStatusCode(),
+                    'message' => 'You have already reported this seller.',
+                ]);
+            }
+
+            SellerReport::create([
+                'talent_id' => $request->talent_id,
+                'user_id' => $request->user_id,
+                'comment' => $request->comment,
+            ]);
+
+            // notify admin + seller (best-effort; keep non-fatal)
+            try {
+                $reporter = \App\User::find($request->user_id);
+                $reportName = $reporter ? trim(($reporter->first_name ?? '') . ' ' . ($reporter->last_name ?? '')) : '';
+                $reportEmail = $reporter->email ?? null;
+
+                $talent = Talents::with(['getUserData'])->find($request->talent_id);
+                $sellerEmail = $talent?->getUserData?->email ?? null;
+                $sellerName = $talent && $talent->getUserData
+                    ? trim(($talent->getUserData->first_name ?? '') . ' ' . ($talent->getUserData->last_name ?? ''))
+                    : '';
+
+                if ($sellerEmail) {
+                    $this->sendSellerReportMailToAdmin(
+                        $sellerEmail,
+                        $sellerName,
+                        $request->comment,
+                        $reportName,
+                        $reportEmail
+                    );
+                }
+            } catch (\Throwable $ignored) {
+                // do not break API response
+            }
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Seller Reported Successfully!.',
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+
+    /** Add to cart */
+    public function addtoCart(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'talent_id' => ['required'],
+                'user_id' => ['required'],
+            ]);
+
+            if ($validator->fails()) {
+                return $this->respondValidationError('Fields Validation Failed.', $validator->errors());
+            }
+
+            $talent = Talents::find($request->talent_id);
+            if (!$talent) {
+                return $this->respondWithError('Talent not found.');
+            }
+
+            $title = $talent->title;
+            $amount = $talent->price;
+
+            $alreadyPurchased = BuyerProducts::where([
+                'buyer_id' => $request->user_id,
+                'talent_id' => $request->talent_id,
+                'active' => 1,
+            ])->count();
+
+            if ($alreadyPurchased) {
+                return $this->respond([
+                    'status' => 'Info',
+                    'status_code' => $this->getStatusCode(),
+                    'message' => 'You have already purchased this product.',
+                ]);
+            }
+
+            // ensure open cart exists
+            $cart = UserCarts::where([
+                'status_id' => 1,
+                'user_id' => $request->user_id,
+                'active' => 0,
+            ])->where('status_id', '<>', '3')->first();
+
+            if (!$cart) {
+                $cart = UserCarts::create([
+                    'user_id' => $request->user_id,
+                    'title' => 'cart_' . $request->user_id,
+                    'quantity' => 1,
+                    'total_amount' => $amount,
+                    'created_by' => $request->user_id,
+                    'updated_by' => $request->user_id,
+                ]);
+            }
+
+            // prevent duplicates in cart
+            $exists = PurchasedProduct::where([
+                'talent_id' => $request->talent_id,
+                'user_id' => $request->user_id,
+                'delete_flag' => 0,
+            ])->count();
+
+            if ($exists) {
+                return $this->respond([
+                    'status' => 'Info',
+                    'status_code' => $this->getStatusCode(),
+                    'message' => 'Product already in the cart.',
+                ]);
+            }
+
+            PurchasedProduct::create([
+                'user_id' => $request->user_id,
+                'cart_id' => $cart->id,
+                'talent_id' => $request->talent_id,
+                'title' => $title,
+                'unit_price' => $amount,
+                'quantity' => 1,
+                'total_amount' => $amount,
+            ]);
+
+            // recompute cart totals
+            $items = PurchasedProduct::where([
+                'user_id' => $request->user_id,
+                'delete_flag' => '0',
+            ])->get();
+
+            $updateArray = [
+                'quantity' => (int) $items->sum('quantity'),
+                'total_amount' => (float) $items->sum('total_amount'),
+                'updated_at' => Carbon::now(),
+            ];
+
+            UserCarts::where([
+                'id' => $cart->id,
+                'user_id' => $request->user_id,
+                'active' => 0,
+            ])->where('status_id', '<>', 3)->update($updateArray);
+
+            return $this->respond([
+                'status' => 'success',
+                'status_code' => $this->getStatusCode(),
+                'message' => 'Product added to cart.',
+            ]);
+        } catch (\Throwable $e) {
+            return $this->respondWithError($e->getMessage());
+        }
+    }
+}
+PHP
+
+php -l "$FILE"
+

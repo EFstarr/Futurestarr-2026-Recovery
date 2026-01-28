@@ -3,48 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contact;
-use App\Mail\ContactFormMail;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
-use App\Http\Requests\StoreContactRequest;
+use Illuminate\Http\Request;
 
 class ContactController extends Controller
 {
     /**
-     * Display the contact form view.
-     * This fixes the 'Method index does not exist' error.
+     * Store Contact Us form submission
+     * (minimal + safe; adjust validation/redirect to match your UI later)
      */
-    public function index(): View
+    public function store(Request $request)
     {
-        return view('contact-us');
-    }
+        $data = $request->validate([
+            'name'    => ['required', 'string', 'max:255'],
+            'email'   => ['required', 'email', 'max:255'],
+            'subject' => ['nullable', 'string', 'max:255'],
+            'message' => ['required', 'string'],
+        ]);
 
-    /**
-     * Store a new contact form submission.
-     *
-     * @param StoreContactRequest $request
-     * @return RedirectResponse
-     */
-    public function store(StoreContactRequest $request): RedirectResponse
-    {
-        try {
-            // Validation is automatically handled by StoreContactRequest.
-            // 1. Save the message to your database (this is best practice)
-            $contact = Contact::create($request->validated());
+        Contact::create($data);
 
-            // 2. Send the email using a modern Mailable class
-            Mail::to('custserv@futurestarr.com')->send(new ContactFormMail($contact));
-
-            return back()->with('success', 'Thank you for contacting us! We will get back to you shortly.');
-
-        } catch (\Exception $e) {
-            // Log the error for debugging
-            Log::error('Contact form submission error: ' . $e->getMessage());
-
-            // Return a user-friendly error message
-            return back()->withInput()->withErrors('Oops! Something went wrong. Please try again later.');
-        }
+        return back()->with('success', 'Message sent successfully.');
     }
 }

@@ -1,21 +1,36 @@
 <?php
 
-use App\Http\Controllers\HomeController;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Response;
+
+// Top-level controllers (adjust namespaces if needed)
+use App\Http\Controllers\{
+    HomeController,
+    CartController,
+    PaymentController,
+    SellerController,
+    CommonuserController,
+    RidersController,
+    ChatMessageController,
+    MessagesController,
+    BillingAccountController,
+    PublicProfileController,
+    BlogController,
+    SocialBuzzController,
+    ContactController,
+    TalentMallController
+};
 
 /*
 |--------------------------------------------------------------------------
-| Web Routes
+| Utility & Maintenance Routes
 |--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
 */
 
 Route::get('/clear', function () {
     Artisan::call('cache:clear');
-    return "Cache is cleared";
+    return 'Cache is cleared';
 });
 
 Route::get('/home', function () {
@@ -26,66 +41,184 @@ Route::get('/sitemap', function () {
     return Response::view('sitemap')->header('Content-Type', 'application/xml');
 });
 
-Route::group(['as' => 'social.'], function () {
+/*
+|--------------------------------------------------------------------------
+| Public Routes
+|--------------------------------------------------------------------------
+*/
 
-    Route::get('/', 'HomeController@index')->name('home');
-    Route::get('/old', 'HomeController@oldhomepage')->name('old');
-    Route::post('/search-chat-users', 'HomeController@searchChatUsers')->name('search-chat-users');
+// Homepage and legacy homepage
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/old', [HomeController::class, 'oldhomepage'])->name('old');
 
-    Route::get('/approve-talent/{id}', 'HomeController@approveTalent')->name('approve.talent');
-    Route::get('/admin-talent-preview/{id}', 'HomeController@viewTalentForAdmin')->name('admin.talent.preview');
+// Global search (chat users)
+Route::post('/search-chat-users', [HomeController::class, 'searchChatUsers'])
+    ->name('social.search-chat-users');
 
-    Route::group(['prefix' => 'buyer', 'middleware' => ['auth', 'buyer']], function () {
-        Route::get('/shopping-cart', 'CartController@index')->name('cart.index');
-        Route::get('/update-card', 'CartController@updateCard')->name('update.card');
-        Route::post('/update-card', 'CartController@updateCard')->name('update.card.post');
-        Route::post('/shopping-cart-hot', 'CartController@stripeHotpay')->name('cart.index.hot');
-        Route::post('/shopping-cart-ps', 'CartController@stripePaymentSelectpay')->name('cart.index.ps');
-        Route::post('/shopping-cart', 'CartController@storeStripe')->name('cart.index.post');
-        Route::post('/deleteCartItem', 'CartController@deleteCartItem')->name('cart.delete-item');
+// Blog index (for header link)
+Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+
+// Social Buzz landing (for header link)
+Route::get('/social-buzz/{catId?}', [SocialBuzzController::class, 'index'])
+    ->name('social-buzz.index');
+
+// Talent Mall (for header link)
+Route::controller(TalentMallController::class)
+    ->prefix('talent-mall')
+    ->name('talent.')
+    ->group(function () {
+        Route::get('/', 'index')->name('index');      // route('talent.index')
+        Route::get('/{slug}', 'show')->name('show');  // route('talent.show')
     });
 
-    Route::post('paypal', ['as' => 'addmoney.paypal', 'uses' => 'PaymentController@postPaymentWithpaypal']);
-    Route::get('paypal', ['as' => 'payment.status', 'uses' => 'PaymentController@getPaymentStatus']);
-    Route::post('pay-with-stripe', ['as' => 'pay-with-stripe', 'uses' => 'PaymentController@payWithStripe']);
-
-    Route::get('paypal-payment-cancel', ['as' => 'payment.cancel', 'uses' => 'PaymentController@paymentCancel']);
-    Route::get('paypal-payment-success', ['as' => 'payment.success', 'uses' => 'PaymentController@paymentSuccess']);
-
-    Route::post('/image-upload', 'SellerController@imageUpload')->name('image-upload');
-
-    Route::get('/delete-account/', 'CommonuserController@index')->name('user.delete-account');
-    Route::post('/post-delete-account/', 'CommonuserController@deleteAccount')->name('delete-account');
-
-    Route::group(['prefix' => 'riders', 'middleware' => ['auth']], function () {
-        Route::get('/', 'RidersController@index')->name('riders.index');
+// Contact Us (for header/footer link)
+Route::controller(ContactController::class)
+    ->prefix('contact-us')
+    ->name('contact-us.')
+    ->group(function () {
+        Route::get('/', 'index')->name('index');   // route('contact-us.index')
+        Route::post('/', 'store')->name('store');
     });
 
-    Route::post('/checkout', 'CartController@afterpayment')->name('checkout.credit-card');
-
-    Route::get('buyer-seller/chat-message/{id}', 'ChatMessageController@chat');
-    Route::get('buyer-seller/refresh-message/{lmi}/{rec}', 'ChatMessageController@refreshMessage');
-    Route::post('buyer-seller/chat-message', 'ChatMessageController@sendMessage');
-    Route::get('buyer-seller/inbox-message/{cond}', 'ChatMessageController@getInboxMessage');
-    Route::get('buyer-seller/getalluser', 'ChatMessageController@getAllUser');
-    Route::get('buyer-seller/getallreaduser', 'ChatMessageController@getAllReadMsg');
-    Route::get('buyer-seller/getallunreaduser', 'ChatMessageController@getAllUnreadMsg');
-    Route::get('buyer-seller/delete-message/{id}', 'ChatMessageController@deleteInboxMessage');
-    Route::post('buyer-seller/check-delete-message', 'ChatMessageController@checkDeleteInboxMessage');
-    Route::get('buyer-seller/auto-reply', 'ChatMessageController@sendAutoMessage');
-
-    Route::post('/blogs/save-other-liks', 'BlogController@addBlogLinks');
-});
+/*
+|--------------------------------------------------------------------------
+| Authentication Routes
+|--------------------------------------------------------------------------
+*/
 
 Auth::routes();
 
-Route::get('/load-latest-messages', 'MessagesController@getLoadLatestMessages')->name('load-latest-message');
-Route::post('/send', 'MessagesController@postSendMessage')->name('send-message');
-Route::post('/send/del', 'MessagesController@deleteMessage');
-Route::get('/fetch-old-messages', 'MessagesController@getOldMessages')->name('old-message');
+/*
+|--------------------------------------------------------------------------
+| Buyer (cart/checkout) Routes
+|--------------------------------------------------------------------------
+*/
 
-Route::get('/get-user-card/{card_id}', 'BillingAccountController@getCardDetails');
+Route::prefix('buyer')
+    ->name('buyer.')
+    ->middleware(['auth', 'buyer'])
+    ->group(function () {
+        Route::get('/shopping-cart', [CartController::class, 'index'])->name('cart.index');
+        Route::get('/update-card', [CartController::class, 'updateCard'])->name('update.card');
+        Route::post('/update-card', [CartController::class, 'updateCard'])->name('update.card.post');
 
-Route::get('/buyer/{id}', [PublicProfileController::class, 'index'])->name('web.buyer.public.profile');
-Route::get('/seller/{id}', 'PublicProfileController@create')->name('seller-public-profile');
-Route::post('/profile-visitor', 'PublicProfileController@visitorProfile')->name('profile-visitor');
+        Route::post('/shopping-cart-hot', [CartController::class, 'stripeHotpay'])->name('cart.index.hot');
+        Route::post('/shopping-cart-ps', [CartController::class, 'stripePaymentSelectpay'])->name('cart.index.ps');
+        Route::post('/shopping-cart', [CartController::class, 'storeStripe'])->name('cart.index.post');
+        Route::post('/deleteCartItem', [CartController::class, 'deleteCartItem'])->name('cart.delete-item');
+    });
+
+Route::post('/checkout', [CartController::class, 'afterpayment'])->name('checkout.credit-card');
+
+/*
+|--------------------------------------------------------------------------
+| Payments (PayPal / Stripe)
+|--------------------------------------------------------------------------
+*/
+
+Route::post('paypal', [PaymentController::class, 'postPaymentWithpaypal'])->name('addmoney.paypal');
+Route::get('paypal', [PaymentController::class, 'getPaymentStatus'])->name('payment.status');
+
+Route::post('pay-with-stripe', [PaymentController::class, 'payWithStripe'])->name('pay-with-stripe');
+
+Route::get('paypal-payment-cancel', [PaymentController::class, 'paymentCancel'])->name('payment.cancel');
+Route::get('paypal-payment-success', [PaymentController::class, 'paymentSuccess'])->name('payment.success');
+
+/*
+|--------------------------------------------------------------------------
+| Account Management (Delete Account)
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/delete-account', [CommonuserController::class, 'index'])->name('user.delete-account');
+Route::post('/post-delete-account', [CommonuserController::class, 'deleteAccount'])->name('delete-account');
+
+/*
+|--------------------------------------------------------------------------
+| Riders
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('riders')
+    ->name('riders.')
+    ->middleware(['auth'])
+    ->group(function () {
+        Route::get('/', [RidersController::class, 'index'])->name('index');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Image Upload
+|--------------------------------------------------------------------------
+*/
+
+Route::post('/image-upload', [SellerController::class, 'imageUpload'])->name('image-upload');
+
+/*
+|--------------------------------------------------------------------------
+| Chat Message System (legacy buyer-seller)
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('buyer-seller')->group(function () {
+    Route::get('/chat-message/{id}', [ChatMessageController::class, 'chat']);
+    Route::get('/refresh-message/{lmi}/{rec}', [ChatMessageController::class, 'refreshMessage']);
+    Route::post('/chat-message', [ChatMessageController::class, 'sendMessage']);
+    Route::get('/inbox-message/{cond}', [ChatMessageController::class, 'getInboxMessage']);
+    Route::get('/getalluser', [ChatMessageController::class, 'getAllUser']);
+    Route::get('/getallreaduser', [ChatMessageController::class, 'getAllReadMsg']);
+    Route::get('/getallunreaduser', [ChatMessageController::class, 'getAllUnreadMsg']);
+    Route::get('/delete-message/{id}', [ChatMessageController::class, 'deleteInboxMessage']);
+    Route::post('/check-delete-message', [ChatMessageController::class, 'checkDeleteInboxMessage']);
+    Route::get('/auto-reply', [ChatMessageController::class, 'sendAutoMessage']);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Real-time Chat (Pusher / MessagesController)
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/load-latest-messages', [MessagesController::class, 'getLoadLatestMessages'])
+    ->name('load-latest-message');
+
+Route::post('/send', [MessagesController::class, 'postSendMessage'])
+    ->name('send-message');
+
+Route::post('/send/del', [MessagesController::class, 'deleteMessage']);
+
+Route::get('/fetch-old-messages', [MessagesController::class, 'getOldMessages'])
+    ->name('old-message');
+
+/*
+|--------------------------------------------------------------------------
+| Billing & Cards
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/get-user-card/{card_id}', [BillingAccountController::class, 'getCardDetails']);
+
+/*
+|--------------------------------------------------------------------------
+| Public Profiles
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/buyer/{id}', [PublicProfileController::class, 'index'])
+    ->name('web.buyer.public.profile');
+
+Route::get('/seller/{id}', [PublicProfileController::class, 'create'])
+    ->name('seller-public-profile');
+
+Route::post('/profile-visitor', [PublicProfileController::class, 'visitorProfile'])
+    ->name('profile-visitor');
+
+/*
+|--------------------------------------------------------------------------
+| Blogs - misc additional actions
+|--------------------------------------------------------------------------
+*/
+
+Route::post('/blogs/save-other-liks', [BlogController::class, 'addBlogLinks'])
+    ->name('blogs.save-other-links');
+    

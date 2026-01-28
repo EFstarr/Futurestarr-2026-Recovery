@@ -1,427 +1,492 @@
 @extends('layouts.talent')
 
 @section('content')
-<!-- Importing Google Fonts -->
-<link href="https://fonts.googleapis.com/css2?family=Play:wght@700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Rowdies&display=swap" rel="stylesheet">
+@php
+  $isAuthed = Auth::check();
+  $heroBg = asset('assets/images/star-search/bg.jpg');
 
-<!-- Inline CSS for styling -->
+  // Optional AI hero override (add later in DB)
+  // $heroBg = !empty($aiHeroUrl) ? $aiHeroUrl : $heroBg;
+
+  // Curated category cards (swap to dynamic later)
+  $featured = [
+    ['title' => 'Actors', 'img' => asset('assets/images/Layer 8.png'), 'slug' => 'actors'],
+    ['title' => 'Musicians', 'img' => asset('assets/images/Layer 3.png'), 'slug' => 'musicians'],
+    ['title' => 'Models', 'img' => asset('assets/images/model.jpeg'), 'slug' => 'models'],
+    ['title' => 'Authors', 'img' => asset('assets/images/Layer 5.png'), 'slug' => 'authors'],
+    ['title' => 'Teachers', 'img' => asset('assets/images/Layer 7.png'), 'slug' => 'teachers'],
+  ];
+@endphp
+
+@vite([
+  'resources/css/pages/public-profile.css',
+  'resources/js/pages/public-profile.js'
+])
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Play:wght@700&family=Rowdies&display=swap" rel="stylesheet">
+
 <style>
+  /* 2026: keep most styling in resources/css; minimal local glue here */
+  :root{
+    --fs-bg:#07070A;
+    --fs-card: rgba(0,0,0,.45);
+    --fs-border: rgba(255,255,255,.14);
+    --fs-text: rgba(255,255,255,.92);
+    --fs-muted: rgba(255,255,255,.72);
+    --fs-accent: #ff214f;
+    --fs-accent2: #f9d423;
+  }
 
-.star-search nav.navbar.navbar-inverse.fixed-top {
-    background-color: rgba(0, 0, 0, 0.9) !important; 
-}
+  .star-search nav.navbar.navbar-inverse.fixed-top { background-color: rgba(0,0,0,.9) !important; }
 
-/* Ensure the search results start below the input */
+  .fs-hero {
+    min-height: 92vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: url('{{ $heroBg }}') center/cover no-repeat;
+    position:relative;
+    padding: 28px 0;
+  }
+  .fs-hero::before{
+    content:"";
+    position:absolute; inset:0;
+    background: radial-gradient(60% 60% at 50% 40%, rgba(0,0,0,.35), rgba(0,0,0,.85));
+  }
+  .fs-hero__card{
+    position:relative;
+    z-index:2;
+    width:min(760px, calc(100% - 24px));
+    background: var(--fs-card);
+    border: 1px solid var(--fs-border);
+    border-radius: 18px;
+    padding: 28px 18px;
+    text-align:center;
+    backdrop-filter: blur(10px);
+  }
+  @media(min-width:992px){
+    .fs-hero__card{ padding: 38px 34px; }
+  }
 
-.search-container {
-    position: relative; /* Ensure container holds absolute children */
-    width: 100%; /* Set the container width */
-}
-
-.search-results {
-    position: absolute;
-    top: 100%; /* Makes the list appear right below the search bar */
- width:100%
-    background-color: #fff;
-    z-index: 1000;
-    border: 1px solid #ccc; 
-    max-height: 300px;
-    overflow-y: auto; 
-    overflow-x: hidden;
-    list-style-type: none; 
-    padding: 0;
+  .fs-brand{
+    font-family: 'Rowdies', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    letter-spacing: 2px;
+    font-size: 42px;
+    color: #fff;
     margin: 0;
-       width: calc(100% - 10px) !important;
-    /* scrollbar-width: thin;  */
-}
+  }
+  .fs-sub{
+    margin: 8px 0 0;
+    color: var(--fs-muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .fs-tagline{
+    margin-top: 14px;
+    color: var(--fs-text);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 800;
+  }
 
-/* Style individual search results */
-.search-results li {
-    padding: 10px;
-    cursor: pointer;
-    border-bottom: 1px solid #ddd;
-}
-
-.search-results li:hover {
-    background-color: #f0f0f0;
-}
-
-/* Hide scrollbar until needed (for Chrome, Edge, Safari) */
-.search-results::-webkit-scrollbar {
-    width: 0px;
-    background: transparent; 
-}
-
-/* Show scrollbar when hovering over the list */
-.search-results:hover::-webkit-scrollbar {
-    width: 5px;
-}
-
-.search-results::-webkit-scrollbar-thumb {
-    background-color: #ccc;
-    border-radius: 5px;
-}
-
-
- #search::placeholder {
-    color: #000; /* Set the color to dark (black) */
-    font-weight: bold; /* Set the font weight to bold */
-    opacity: 1;  /* Ensure the color is fully opaque */
-}
-
-@media (max-width: 768px) {
-    .footer .col-sm-3 {
-        width: 100%;
-        flex: 0 0 54%;
-        max-width: 100%;
-    }
-
-    .footer .row {
-        display: flex;
-        flex-wrap: wrap;
-    }
-}
-
-
-.s1 {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    background-color: #000; /* Set background color to black */
-}
-
-.custom-card {
-    background-color: rgba(0, 0, 0, 0.5); /* Black background with opacity */
-    padding: 35px;
-    border-radius: 10px;
-    text-align: center; /* Center align content */
-    max-width: 100%; /* Responsive width */
-    margin: 0 auto; /* Center the card horizontally */
-}
-
-.card-body1 {
-    color: white;
-}
-
-.img-fluid {
-    max-width: 100%;
-    height: auto;
-}
-
-.search-container {
-    margin-top: 20px;
+  .fs-search {
+    margin-top: 18px;
     position: relative;
-    display: flex;
-    justify-content: center;
-        margin-bottom: 20px;
-    
-}
-
-.search-container input {
-    /* width: 80%;
-    padding: 10px 40px 10px 10px; 
-    border-radius: 25px;
-    border: none;
-    box-shadow: none; */
-
-
     width: 100%;
-    padding: 6px 20px 5px 10px;
-    border-radius: 25px;
-    border: none;
-    box-shadow: none;
-}
-
-.search-container i {
-    position: absolute;
-    right: 0%;
+    display:flex;
+    justify-content:center;
+  }
+  .fs-search__wrap{
+    width:min(560px, 100%);
+    position:relative;
+  }
+  .fs-search input{
+    width:100%;
+    padding: 12px 46px 12px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.14);
+    outline: none;
+    background: rgba(255,255,255,.92);
+    color: #111;
+    font-weight: 700;
+  }
+  .fs-search input::placeholder{ color:#111; opacity:.85; font-weight:800; }
+  .fs-search__icon{
+    position:absolute;
+    right: 6px;
     top: 50%;
     transform: translateY(-50%);
-    color: #000;
-    background-color: yellow; /* Set background color to yellow */
-    padding: 10px;
-    border-radius: 0 20px 17px 0; /* Rounded corners on the right side */
-}
-
-.card-text {
-    margin-top: 20px;
-    font-size: 20px !important;
-    line-height: 23px !important;
-    word-break: break-word; /* Allows words to break in half */
-    hyphens: auto; /* Adds hyphenation to broken words */
-}
-
-
-
-/* Background image for the section */
- .hpfs01 {
-            width: 100%;
-            height: 100vh;
-            background: url('{{ asset('assets/images/star-search/bg.jpg') }}');
-            background-size: cover;
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-
-
-
-   .card {
-            margin-bottom: 20px;
-            border: 2px solid yellow; /* Yellow border */
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* Shadow effect */
-            height: 300px; /* Fixed height for the card */
-            display: flex;
-            flex-direction: column;
-            border-radius : 0px !important;
-        }
-
-        .card-img-top {
-            height: 50%; /* Fixed height for images (50% of the card height) */
-            object-fit: cover; /* Ensure image covers the space */
-        }
-
-        .card-body {
-            background-color: #151829; /* Dark blue background for the card body */
-            color: white; /* White text color */
-            display: flex;
-            flex-direction: column;
-            justify-content: center; /* Center content vertically */
-            align-items: center; /* Center content horizontally */
-            text-align: center; /* Center content horizontally */
-            height: 50%; /* Fixed height for the card body (50% of the card height) */
-            padding: 15px; /* Padding inside the card body */
-        }
-
-        .card-title {
-            margin-top: 10px; /* Space between the top of the card body and the title */
-          
-            color: white; /* White text color */
-        }
-
-        .btn-view-profile {
-            background-color: #ff214f;
-    color: #ececed;
-    border-radius: 7px;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
     border: none;
-    padding: 2px 10px;
-    font-size: 11px;
-    text-transform: lowercase;
-    font-weight: 500;
-        }
-
-        .card:hover {
-  /* Hover effect */
-  transform: translateY(-10px); /* Moves the card up */
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2); /* Enhances the shadow */
-}
-        .btn-view-profile:hover {
-            background-color: #f0f0f0; /* Light grey background on hover */
-            color: #151829; /* Dark text color on hover */
-            text-decoration: none; /* Remove underline on hover */
-        }
- 
-@media (max-width: 768px) {
-    
-    .row {
-        margin-left: 0;
-        margin-right: 0;
-    }
-
-    .col-md-2 {
-        flex: 0 0 100%;
-        max-width: 60%;
-        padding-left: 0;
-        padding-right: 0;
-        margin-bottom: 20px;
-    }
-
-   .card {
-    margin-left: 10px;
-    margin-right: 10px;
-    border-radius: 5px !important; /* Set the border-radius */
-    border: 1px solid rgba(0, 0, 0, 0.5); /* Black border with reduced opacity */
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Optional: add a subtle shadow to cards */
-    overflow: hidden; /* Ensure rounded corners work properly */
-}
-
-   
-
-    .btn-view-profile {
-        margin-top: 10px;
-    }
-}
-
-i.fa.fa-search {
-    font-size: 17px !important;
+    background: var(--fs-accent2);
     color: #4a3629;
-    }
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+  }
 
+  /* Results dropdown */
+  .fs-results{
+    position:absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    background:#fff;
+    border: 1px solid rgba(0,0,0,.12);
+    border-radius: 14px;
+    overflow:hidden;
+    max-height: 320px;
+    overflow-y:auto;
+    z-index: 1000;
+    display:none;
+    box-shadow: 0 18px 50px rgba(0,0,0,.24);
+  }
+  .fs-results.is-open{ display:block; }
+  .fs-results__item{
+    display:flex;
+    align-items:center;
+    gap: 12px;
+    padding: 10px 12px;
+    cursor:pointer;
+    border-bottom: 1px solid rgba(0,0,0,.06);
+  }
+  .fs-results__item:hover{ background:#f6f6f7; }
+  .fs-results__item:last-child{ border-bottom:none; }
+
+  /* Featured cards */
+  .fs-featured{
+    background: #0b0b10;
+    padding: 28px 0 40px;
+  }
+  .fs-featured__grid{
+    display:grid;
+    grid-template-columns: repeat(1, minmax(0,1fr));
+    gap: 14px;
+    justify-items:center;
+  }
+  @media(min-width:768px){
+    .fs-featured__grid{ grid-template-columns: repeat(5, minmax(0,1fr)); gap: 16px; }
+  }
+  .fs-tile{
+    width: 100%;
+    max-width: 240px;
+    border-radius: 16px;
+    overflow:hidden;
+    border: 1px solid rgba(255,255,255,.10);
+    background: #12121a;
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .fs-tile:hover{
+    transform: translateY(-6px);
+    box-shadow: 0 18px 40px rgba(0,0,0,.35);
+  }
+  .fs-tile__img{
+    height: 150px;
+    width: 100%;
+    object-fit: cover;
+    display:block;
+  }
+  .fs-tile__body{
+    padding: 12px 12px 14px;
+    text-align:center;
+  }
+  .fs-tile__title{
+    color:#fff;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 11px;
+    font-weight: 900;
+    margin: 0 0 10px;
+  }
+  .fs-tile__btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap: 8px;
+    border-radius: 999px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255,255,255,.16);
+    background: transparent;
+    color: rgba(255,255,255,.92);
+    font-weight: 800;
+    font-size: 12px;
+    text-decoration:none;
+  }
+  .fs-tile__btn:hover{
+    background: rgba(255,255,255,.06);
+    color:#fff;
+    text-decoration:none;
+  }
+
+  .scroll-top-arrow{ z-index: 50; }
+
+  @media (max-width: 768px) {
+    .footer .col-sm-3 { width: 100%; flex: 0 0 54%; max-width: 100%; }
+    .footer .row { display:flex; flex-wrap:wrap; }
+  }
 </style>
 
-<!-- Main Content -->
-<section class="s1 p-0 parallax mobile-height wow fadeIn hpfs01" data-stellar-background-ratio="0.5">
-    <div class="custom-card">
-        <div class="card-body1 " style="text-align: center">
-            {{-- <span class="star-text">Star</span><br> --}}
-            {{-- <span class="search-text">Search</span> --}}
-            <h2 class="main_heading">
-                STARR
-            </h2>
-            <h6 style="font-size: 18px; font-weight: 600; color: #fff; text-transform: uppercase; letter-spacing: 2px; position: relative; display: inline-block;">
-                Search
-                <span class="line-design"></span>
-            </h6>
+{{-- HERO SEARCH --}}
+<section class="fs-hero" aria-label="Starr Search">
+  <div class="fs-hero__card">
+    <h1 class="fs-brand">STARR</h1>
+    <div class="fs-sub">Search</div>
 
-            <div class="search-container">
-                <input class="mb-0 bg-search-theme-light text-dark" name="name" id="search" placeholder="Search" type="text" autocomplete="off">
-                <i class="fa fa-search" aria-hidden="true"></i>
-                 <ul class="search-results list-unstyled"></ul>
-            </div>
-            <h4 class="text-white mt-3" style="text-transform: uppercase;">
-                The ultimate Talent Marketplace 
-            </h4>
-        </div>
+    <div class="fs-search" data-fs-search
+         data-search-url="{{ route('search.index') }}"
+         data-auth="{{ $isAuthed ? 1 : 0 }}">
+      <div class="fs-search__wrap">
+        <input id="fsSearchInput" name="name" placeholder="Search creators, categories, products…" type="text" autocomplete="off" />
+        <button class="fs-search__icon" type="button" aria-label="Search">
+          <i class="fa fa-search" aria-hidden="true"></i>
+        </button>
+
+        {{-- Results injected by JS --}}
+        <div id="fsSearchResults" class="fs-results" role="listbox" aria-label="Search results"></div>
+      </div>
     </div>
+
+    <div class="fs-tagline">The ultimate talent marketplace</div>
+
+    {{-- Conversion actions (mass signups) --}}
+    <div class="mt-3 d-flex justify-content-center flex-wrap" style="gap:10px;">
+      @if($isAuthed)
+        <a href="{{ route('talent.index') }}" class="fs-tile__btn" style="border-color: rgba(255,255,255,.22);">
+          <i class="fa fa-shopping-cart" aria-hidden="true"></i>
+          Buy talent
+        </a>
+        <a href="{{ route('seller.index') }}" class="fs-tile__btn" style="border-color: rgba(255,255,255,.22);">
+          <i class="fa fa-plus-circle" aria-hidden="true"></i>
+          Sell talent
+        </a>
+      @else
+        <button type="button" class="fs-tile__btn" data-toggle="modal" data-target="#register_my_model">
+          <i class="fa fa-user-plus" aria-hidden="true"></i>
+          Join free
+        </button>
+        <button type="button" class="fs-tile__btn" data-toggle="modal" data-target="#register_my_model">
+          <i class="fa fa-shopping-cart" aria-hidden="true"></i>
+          Buy talent
+        </button>
+      @endif
+    </div>
+
+    {{-- Live + AI cues (kept lightweight; real implementation ties to your livestream + AI pipeline) --}}
+    <div class="mt-3" style="color: var(--fs-muted); font-weight:700; font-size: 13px;">
+      LiveStream-ready • AI visuals optional • Digital products at scale
+    </div>
+  </div>
 </section>
-  <section class="container-fluid" style="padding: 33px 0 !important" >
-    <div class="row justify-content-center ">
-        <div class="col-md-2">
-            <div class="card-design shadow-lg ">
-                <img src="assets/images/Layer 8.png" alt="Actors" class="card-img-top">
-                <div class="card-body">
-                    <h5 class="card-title" style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px;">Actors</h5>
-                    <a href="#" class="btn-card">View Profile</a>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2">
-            <div class="card-design shadow-lg ">
-                <img src="assets/images/Layer 3.png" alt="Musicians" class="card-img-top" >
-                <div class="card-body text-center">
-                    <h4 class="card-title fw-bold" style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px;">Talented Musicians</h4>
-                    <a href="#" class="btn-card" >
-                        View Profile
-                    </a>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2">
-            <div class="card-design shadow-lg ">
-                <img src="assets/images/model.jpeg" alt="Models" class="card-img-top">
-                <div class="card-body">
-                    <h5 class="card-title" style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px;">Models</h5>
-                    <a href="#" class="btn-card">View Profile</a>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2">
-            <div class="card-design shadow-lg ">
-                <img src="assets/images/Layer 5.png" alt="Authors" class="card-img-top">
-                <div class="card-body">
-                    <h5 class="card-title" style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px;">Authors</h5>
-                    <a href="#" class="btn-card">View Profile</a>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2">
-            <div class="card-design shadow-lg ">
-                <img src="assets/images/Layer 7.png" alt="Teachers" class="card-img-top">
-                <div class="card-body">
-                    <h5 class="card-title" style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px;">Teachers</h5>
-                    <a href="#" class="btn-card">View Profile</a>
-                </div>
-            </div>
-        </div>
+
+{{-- FEATURED CATEGORIES --}}
+<section class="fs-featured" aria-label="Featured categories">
+  <div class="container">
+    <div class="text-center mb-4">
+      <h2 style="color:#fff; font-weight:900; letter-spacing:.4px; margin:0;">Explore categories</h2>
+      <div style="color:rgba(255,255,255,.70); font-weight:700; margin-top:6px;">
+        Fast entry points designed for conversion
+      </div>
     </div>
-</section> 
 
+    <div class="fs-featured__grid">
+      @foreach($featured as $item)
+        <div class="fs-tile">
+          <img class="fs-tile__img" src="{{ $item['img'] }}" alt="{{ $item['title'] }}" loading="lazy">
+          <div class="fs-tile__body">
+            <div class="fs-tile__title">{{ $item['title'] }}</div>
 
-<a class="scroll-top-arrow" href="javascript:void(0);" style="display: inline;">
-    <i class="ti-arrow-up"></i>
+            {{-- Use your existing category route if different; this is a safe default pattern --}}
+            <a class="fs-tile__btn" href="{{ route('search.index', $item['slug']) }}">
+              View
+              <i class="fa fa-arrow-right" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      @endforeach
+    </div>
+  </div>
+</section>
+
+<a class="scroll-top-arrow" href="javascript:void(0);" style="display:inline;">
+  <i class="ti-arrow-up"></i>
 </a>
 
-<!-- Buy Your Talent Modal -->
+{{-- Buy Your Talent Modal --}}
 <div class="modal-ask-to-login fade" id="askToJoinAsBuyer" role="dialog">
-    <div class="modal-dialog">
-        <form>
-            <div class="ask-to-login">
-                <div class="modal-body">
-                    <h3 class="ask-register">To use this feature please register as Buyer or Seller. <br /> <small>By clicking Register, you will be logged out from your current account.</small></h3>
-                </div>
-                <div class="modal-footer">
-                    <button type="submit" class="btn btn-danger" data-dismiss="modal">REGISTER</button>
-                    <button type="button" class="btn btn-default btn-d" data-dismiss="modal">CANCEL</button>
-                </div>
-            </div>
-        </form>
-    </div>
+  <div class="modal-dialog">
+    <form>
+      <div class="ask-to-login">
+        <div class="modal-body">
+          <h3 class="ask-register">
+            To use this feature please register as Buyer or Seller.
+            <br />
+            <small>By clicking Register, you will be logged out from your current account.</small>
+          </h3>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-danger" data-dismiss="modal">REGISTER</button>
+          <button type="button" class="btn btn-default btn-d" data-dismiss="modal">CANCEL</button>
+        </div>
+      </div>
+    </form>
+  </div>
 </div>
 
-<!-- Ask to Login Modal -->
+{{-- Ask to Login Modal --}}
 <div class="modal-ask-to-login fade" id="askToLogin" role="dialog">
-    <div class="modal-dialog">
-        <form>
-            <div class="ask-to-login">
-                <div class="modal-body">
-                    <div class="form-group text-spinner">
-                        <h3 class="deleteConfirmation">Please login to use this feature!</h3>
-                        <i class="fa fa-circle-o-notch fa-spin"></i>
-                    </div>
-                </div>
-            </div>
-        </form>
-    </div>
+  <div class="modal-dialog">
+    <form>
+      <div class="ask-to-login">
+        <div class="modal-body">
+          <div class="form-group text-spinner">
+            <h3 class="deleteConfirmation">Please login to use this feature!</h3>
+            <i class="fa fa-circle-o-notch fa-spin"></i>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
 </div>
 
 @endsection
 
 @section('javascript')
-<script type="text/javascript">
-    var timeout;
-    $(window).scroll(function() {
-        if (typeof timeout === "number") {
-            window.clearTimeout(timeout);
-            delete timeout;
-        }
-        timeout = window.setTimeout(loadMoreData, 100);
+<script>
+/**
+ * 2026: no jQuery. This page does:
+ * - Search dropdown UI (results populated by a JSON endpoint you implement)
+ * - Infinite scroll hook (keeps your existing server HTML append contract)
+ *
+ * IMPORTANT:
+ * For best performance at scale, create a JSON search endpoint for typeahead:
+ *   GET /starr/suggest?q=...
+ * returning [{label, url, type, thumb}]
+ */
+
+(function () {
+  const qs = (s, r=document) => r.querySelector(s);
+
+  // ---------- Typeahead (UI only; wire to your endpoint) ----------
+  const input = qs('#fsSearchInput');
+  const results = qs('#fsSearchResults');
+  const wrap = input ? input.closest('[data-fs-search]') : null;
+
+  function closeResults() {
+    if (results) results.classList.remove('is-open');
+    if (results) results.innerHTML = '';
+  }
+
+  function openResults() {
+    if (results) results.classList.add('is-open');
+  }
+
+  function renderItems(items) {
+    if (!results) return;
+    if (!items || !items.length) { closeResults(); return; }
+
+    results.innerHTML = items.map((it) => {
+      const safeLabel = (it.label || '').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const thumb = it.thumb ? `<img src="${it.thumb}" alt="" style="width:34px;height:34px;border-radius:10px;object-fit:cover;">` : '';
+      return `
+        <div class="fs-results__item" data-url="${it.url || '#'}" role="option" tabindex="0">
+          ${thumb}
+          <div style="display:flex;flex-direction:column;gap:2px;">
+            <div style="font-weight:900;color:#111;line-height:1.1;">${safeLabel}</div>
+            ${it.type ? `<div style="font-size:12px;color:rgba(0,0,0,.60);font-weight:700;">${it.type}</div>` : ``}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    openResults();
+  }
+
+  async function fetchSuggest(q) {
+    // Replace with your real JSON endpoint for scale
+    // Example:
+    // const url = `/starr/suggest?q=${encodeURIComponent(q)}`;
+    // const res = await fetch(url, { headers:{ 'Accept':'application/json' }});
+    // return await res.json();
+
+    // Fallback: no endpoint -> don't show dropdown
+    return [];
+  }
+
+  let t = null;
+  if (input && results) {
+    input.addEventListener('input', () => {
+      const q = (input.value || '').trim();
+      if (t) clearTimeout(t);
+      if (!q || q.length < 2) { closeResults(); return; }
+
+      t = setTimeout(async () => {
+        const items = await fetchSuggest(q).catch(() => []);
+        renderItems(items);
+      }, 180);
     });
 
-    function loadMoreData() {
-        if ($(window).scrollTop() >= ($(document).height() - $(window).height() - 200)) {
-            var last_id = $(".post-id:last").attr("id");
-            var div_even_odd = $(".post-id:last").data('even-odd');
-            
-            $.ajax({
-                url: "{!! route('search.index') !!}/" + last_id,
-                type: "GET",
-                data: { event: div_even_odd },
-                beforeSend: function() {
-                    $('.ajax-loading').show();
-                },
-                success: function(response) {
-                    if (response.state === 1) {
-                        $(".starr-search-area").append(response.messages);
-                    }
-                },
-                error: function(data) {
-                    console.log('error', data);
-                }
-            });
-        }
-    }
-</script>
+    document.addEventListener('click', (e) => {
+      if (!results.contains(e.target) && e.target !== input) closeResults();
+    });
 
- <!--<script>
-    var navbar = document.getElementById("navbar");
-    if (window.location.href === "https://www.futurestarr.com/starr") {
-        if (navbar) {
-            navbar.style.display = "none";
-        }
+    results.addEventListener('click', (e) => {
+      const row = e.target.closest('.fs-results__item');
+      if (!row) return;
+      const url = row.getAttribute('data-url');
+      if (url) window.location.href = url;
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeResults();
+    });
+  }
+
+  // ---------- Infinite scroll (keeps your existing server contract) ----------
+  // This assumes you have:
+  // - .post-id elements with id and data-even-odd
+  // - .starr-search-area container to append response.messages (HTML)
+  // If this page doesn’t have those elements, this does nothing.
+  let scrollTimer = null;
+
+  async function loadMoreData() {
+    const last = document.querySelector('.post-id:last-of-type');
+    const area = document.querySelector('.starr-search-area');
+    if (!last || !area) return;
+
+    const nearBottom = (window.scrollY + window.innerHeight) >= (document.documentElement.scrollHeight - 200);
+    if (!nearBottom) return;
+
+    const lastId = last.getAttribute('id');
+    const ev = last.getAttribute('data-even-odd') || 'odd';
+    if (!lastId) return;
+
+    const urlBase = @json(route('search.index'));
+    const url = `${urlBase}/${encodeURIComponent(lastId)}?event=${encodeURIComponent(ev)}`;
+
+    try {
+      const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }});
+      const data = await res.json().catch(() => null);
+      if (data && data.state === 1 && data.messages) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = data.messages;
+        while (tmp.firstChild) area.appendChild(tmp.firstChild);
+      }
+    } catch (err) {
+      // silent fail
     }
-</script> -->
+  }
+
+  window.addEventListener('scroll', () => {
+    if (scrollTimer) clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(loadMoreData, 120);
+  });
+
+})();
+</script>
 @endsection

@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Illuminate\Http\Middleware\TrustProxies as Middleware;
+use Illuminate\Http\Request;
+
+/**
+ * TrustProxies middleware (modern Laravel-compatible).
+ *
+ * Replaces the old Fideloper\Proxy implementation to avoid "Class ... not found"
+ * errors on newer Laravel installs. Reads TRUSTED_PROXIES from .env.
+ */
+class TrustProxies extends Middleware
+{
+    /**
+     * The trusted proxies for this application.
+     *
+     * @var array|string|null
+     */
+    protected $proxies;
+
+    /**
+     * The headers that should be used to detect proxies.
+     *
+     * Some older/newer platform combinations may not define HEADER_X_FORWARDED_ALL.
+     * To avoid "Undefined constant" errors we explicitly compose the header mask.
+     *
+     * @var int
+     */
+    protected $headers = Request::HEADER_X_FORWARDED_FOR
+                       | Request::HEADER_X_FORWARDED_HOST
+                       | Request::HEADER_X_FORWARDED_PORT
+                       | Request::HEADER_X_FORWARDED_PROTO;
+
+    /**
+     * Configure trusted proxies from environment.
+     *
+     * - If TRUSTED_PROXIES is '*' the middleware will trust all proxies (not recommended).
+     * - If TRUSTED_PROXIES contains a comma-separated list, those values will be used.
+     * - If empty, leave proxies null to let the framework use conservative defaults.
+     */
+    public function __construct()
+    {
+        $trusted = trim((string) env('TRUSTED_PROXIES', ''));
+
+        if ($trusted === '*') {
+            // Trust all proxies (explicit). Use with extreme caution.
+            $this->proxies = '*';
+        } elseif ($trusted !== '') {
+            // Comma-separated list of IPs/CIDRs
+            $this->proxies = array_map('trim', explode(',', $trusted));
+        } else {
+            // Let the framework decide (null) — safest default if you don't know your proxy IPs
+            $this->proxies = null;
+        }
+    }
+}

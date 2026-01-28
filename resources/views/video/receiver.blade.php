@@ -1,216 +1,241 @@
-<!DOCTYPE html>
-<html>
-    <head>
-        <meta name="csrf-token" content="{{ csrf_token() }}">
-        <style>
-#video-call-div 
-{
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    display: none;
-}
+{{-- resources/views/.../video-call-receiver.blade.php (or whatever this file is) --}}
+@extends('layouts.talent')
 
-#local-video 
-{
-    position: absolute;
-    top: 4%;
-    left: 1%;
-    border-radius: 16px;
-    max-width: 80%;
-    padding-left: 60px; 
-    max-height: 22%;
-    background: black;
-}
+@section('title', 'Video Call | Receiver')
 
-#remote-video 
-{
-    width: 100%;
-    height: 100%;
-    background: black;
-}
+@section('content')
+<section class="min-h-[100svh] bg-black">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
 
-.call-action-div 
-{
-    position: absolute;
-    left: 45%;
-    bottom: 32px;
-}
+  <input type="hidden" id="username-input" value="{{ $id ?? '' }}"/>
 
-button 
-{
-    cursor: pointer;
-}
-        </style>
+  <div id="video-call-div" class="relative w-full min-h-[100svh]">
+    <video
+      id="remote-video"
+      class="absolute inset-0 w-full h-[100svh] object-cover bg-black"
+      autoplay
+      playsinline
+    ></video>
 
+    <video
+      id="local-video"
+      class="absolute top-4 left-4 w-[28vw] max-w-[360px] aspect-video rounded-2xl bg-black border border-white/10 shadow-2xl"
+      muted
+      autoplay
+      playsinline
+    ></video>
 
-    </head>
-    <body>
-        <div>
-          
-            <input placeholder="Enter username..."
-                    type="hidden"
-                    id="username-input" value="{{$id}}" /><br>
-        </div>
-        <div id="video-call-div">
-            <video muted id="local-video" autoplay></video>
-            <video id="remote-video" autoplay></video>
+    <div class="absolute left-1/2 -translate-x-1/2 bottom-6 flex gap-3">
+      <button id="btn-mute-audio" type="button" class="px-4 py-2 rounded-full bg-white/10 text-white border border-white/10">
+        Mute Audio
+      </button>
+      <button id="btn-mute-video" type="button" class="px-4 py-2 rounded-full bg-white/10 text-white border border-white/10">
+        Mute Video
+      </button>
+      <button id="btn-end" type="button" class="px-4 py-2 rounded-full bg-red-600 text-white">
+        End
+      </button>
+    </div>
+  </div>
+</section>
+@endsection
 
-            <div class="call-action-div">
-               <!--  <button onclick="muteVideo()">Mute Video</button>
-                <button onclick="muteAudio()">Mute Audio</button> -->
-                <!-- <button onclick="endCall()">End Call</button> -->
-            </div>
-        </div>
-        <!-- <script src="./receiver.js"></script> -->
-        <script>
-            const webSocket = new WebSocket("wss://futurestarr.com:3002")
+@push('scripts')
+<script>
+/**
+ * WebRTC Receiver (has local media) — 2026 safe for Blade + Vite + Inertia:
+ * - No full HTML document inside Blade (prevents layout collisions / 500s)
+ * - Modern WebRTC: addTrack + ontrack (keeps compatibility)
+ * - Preserves signalling contract:
+ *   - receives: offer, candidate
+ *   - sends: join_call, send_answer, send_candidate
+ * - Removes setTimeout race; starts on DOM ready + WS open
+ */
 
-webSocket.onmessage = (event) => {
-    handleSignallingData(JSON.parse(event.data)) }
+(() => {
+  const WS_URL = "wss://futurestarr.com:3002";
+  const ICE_SERVERS = [{ urls: [
+    "stun:stun.l.google.com:19302",
+    "stun:stun1.l.google.com:19302",
+    "stun:stun2.l.google.com:19302",
+  ]}];
 
-function handleSignallingData(data) 
-{
-    switch (data.type) 
-    {
-        case "offer":peerConn.setRemoteDescription(data.offer)
-             createAndSendAnswer()
-             break
-        case "candidate":
-             peerConn.addIceCandidate(data.candidate)
+  const username = (document.getElementById("username-input")?.value || "").toString().trim();
+  const div = document.getElementById("video-call-div");
+  const localVideo = document.getElementById("local-video");
+  const remoteVideo = document.getElementById("remote-video");
+
+  const btnMuteAudio = document.getElementById("btn-mute-audio");
+  const btnMuteVideo = document.getElementById("btn-mute-video");
+  const btnEnd = document.getElementById("btn-end");
+
+  if (!username) {
+    console.error("Missing username/receiver id");
+    return;
+  }
+
+  let ws = null;
+  let pc = null;
+  let localStream = null;
+
+  let audioEnabled = true;
+  let videoEnabled = true;
+
+  function safeSend(payload) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ ...payload, username }));
+  }
+
+  async function ensureLocalMedia() {
+    if (localStream) return localStream;
+
+    // Use modern API; avoid deprecated getUserMedia callback form.
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        frameRate: { ideal: 24, max: 30 },
+        width: { ideal: 720, max: 1280 },
+        aspectRatio: 4/3,
+      },
+      audio: true,
+    });
+
+    if (localVideo) {
+      localVideo.srcObject = localStream;
+      const p = localVideo.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
     }
-}
 
-function createAndSendAnswer () 
-{
-    peerConn.createAnswer((answer) => {
-        peerConn.setLocalDescription(answer)
-        sendData({
-            type: "send_answer",
-            answer: answer
-        })
-    }, error => {
-        console.log(error)
-    })
-}
+    return localStream;
+  }
 
-function sendData(data) 
-{
-    data.username = username
-    webSocket.send(JSON.stringify(data))
-}
+  async function ensurePeer() {
+    if (pc) return pc;
 
-let localStream
-let peerConn
-let username
+    pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
 
-function joinCall() 
-{
-    username = document.getElementById("username-input").value
+    pc.onicecandidate = (e) => {
+      if (!e.candidate) return;
+      safeSend({ type: "send_candidate", candidate: e.candidate });
+    };
 
-    document.getElementById("video-call-div")
-    .style.display = "inline"
+    pc.ontrack = (e) => {
+      const stream = e.streams && e.streams[0] ? e.streams[0] : null;
+      if (stream && remoteVideo) {
+        remoteVideo.srcObject = stream;
+        remoteVideo.playsInline = true;
+        const p = remoteVideo.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      }
+    };
 
-    navigator.getUserMedia({
-        video: {
-            frameRate: 24,
-            width: {
-                min: 480, ideal: 720, max: 1280
-            },
-            aspectRatio: 1.33333
-        },
-        audio: true
-    }, (stream) => {
-        localStream = stream
-        document.getElementById("local-video").srcObject = localStream
+    pc.onconnectionstatechange = () => {
+      if (!pc) return;
+      if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
+        // Keep it simple; avoid reconnect storms
+        console.warn("Peer connection state:", pc.connectionState);
+      }
+    };
 
-        let configuration = {
-            iceServers: [
-                {
-                    "urls": ["stun:stun.l.google.com:19302", 
-                    "stun:stun1.l.google.com:19302", 
-                    "stun:stun2.l.google.com:19302"]
-                }
-            ]
-        }
-        peerConn = new RTCPeerConnection(configuration)
-        peerConn.addStream(localStream)
+    // Add local tracks
+    const stream = await ensureLocalMedia();
+    stream.getTracks().forEach((track) => pc.addTrack(track, stream));
 
-        peerConn.onaddstream = (e) => {
-            document.getElementById("remote-video")
-            .srcObject = e.stream }
+    return pc;
+  }
 
-        peerConn.onicecandidate = ((e) => {
-            if (e.candidate == null)
-                return
-            
-            sendData({
-                type: "send_candidate",
-                candidate: e.candidate
-            })
-        })
+  async function handleOffer(offer) {
+    const pcRef = await ensurePeer();
+    try {
+      await pcRef.setRemoteDescription(offer);
+      const answer = await pcRef.createAnswer();
+      await pcRef.setLocalDescription(answer);
+      safeSend({ type: "send_answer", answer });
+    } catch (e) {
+      console.error("Offer/Answer error:", e);
+    }
+  }
 
-        sendData({ type: "join_call" })
+  async function handleCandidate(candidate) {
+    if (!pc) return;
+    try { await pc.addIceCandidate(candidate); } catch {}
+  }
 
-    }, (error) => {
-        console.log(error)
-    })
-
-     // $.ajax({
-     //        url: '{!! route('api.video.videostoredata') !!}',
-     //        type: 'GET',
-     //        data: {
-     //                "_token": "{{ csrf_token() }}",
-     //                "sender_id": 7315,
-     //                "receiver_id": 7316,
-     //                "status":0
-     //             },
-     //             success: function(response) 
-     //             {
-     //               console.log('sender success in start call',response)
-     //             },
-     //             error:function(error) 
-     //             {
-     //                console.log('error', error);
-     //             }
-     //       });
-}
-
-let isAudio = true
-function muteAudio() 
-{
-    isAudio = !isAudio
-    localStream.getAudioTracks()[0].enabled = isAudio
-}
-
-let isVideo = true
-function muteVideo() 
-{
-    isVideo = !isVideo
-    localStream.getVideoTracks()[0].enabled = isVideo
-}
-
-function endCall()
-{
-     // Stream Disconnect code
-    peerConn.close();
-    webSocket.close();
-
-    const tracks = localStream.getTracks();
-    tracks.forEach((track) => {
-        track.stop();
+  function bindUI() {
+    if (btnMuteAudio) {
+      btnMuteAudio.addEventListener("click", () => {
+        if (!localStream) return;
+        audioEnabled = !audioEnabled;
+        localStream.getAudioTracks().forEach(t => t.enabled = audioEnabled);
+        btnMuteAudio.textContent = audioEnabled ? "Mute Audio" : "Unmute Audio";
       });
-    console.log('End Call Socket Close');
-  // Stream Disconnect code
-}
-setTimeout(function(){
-    console.log("hi");
-    joinCall()
-}, 3000);
+    }
 
+    if (btnMuteVideo) {
+      btnMuteVideo.addEventListener("click", () => {
+        if (!localStream) return;
+        videoEnabled = !videoEnabled;
+        localStream.getVideoTracks().forEach(t => t.enabled = videoEnabled);
+        btnMuteVideo.textContent = videoEnabled ? "Mute Video" : "Unmute Video";
+      });
+    }
+
+    if (btnEnd) btnEnd.addEventListener("click", cleanup);
+  }
+
+  function cleanup() {
+    try { safeSend({ type: "hangup" }); } catch {}
+
+    if (pc) {
+      try { pc.close(); } catch {}
+      pc = null;
+    }
+
+    if (ws) {
+      try { ws.close(); } catch {}
+      ws = null;
+    }
+
+    if (localStream) {
+      try { localStream.getTracks().forEach(t => t.stop()); } catch {}
+      localStream = null;
+    }
+  }
+
+  function start() {
+    bindUI();
+    if (div) div.style.display = "block";
+
+    ws = new WebSocket(WS_URL);
+
+    ws.onopen = async () => {
+      await ensurePeer();
+      safeSend({ type: "join_call" });
+    };
+
+    ws.onmessage = async (event) => {
+      let data;
+      try { data = JSON.parse(event.data); } catch { return; }
+      if (!data?.type) return;
+
+      switch (data.type) {
+        case "offer":
+          if (data.offer) await handleOffer(data.offer);
+          break;
+        case "candidate":
+          if (data.candidate) await handleCandidate(data.candidate);
+          break;
+        case "hangup":
+          cleanup();
+          break;
+      }
+    };
+
+    ws.onerror = (e) => console.error("WS error", e);
+    ws.onclose = () => { /* no-op */ };
+  }
+
+  start();
+  window.addEventListener("beforeunload", cleanup);
+})();
 </script>
-</body>
-
-</html>
+@endpush

@@ -1,473 +1,324 @@
-@if(count($talents) > 0)
-  @foreach($talents as $talent)
-  <li class="design web photography grid-item wow fadeInUp last-paragraph-no-margin">
-    <figure>
-      @php
-          $defaultImage = asset('assets/images/star-logo.png');
-          $mediaPath = $talent->commercialMedia[0]->image_path ?? $talent->sampleMedia[0]->image_path ?? null;
-          $allowedImages = ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/svg+xml'];
-          $allowedVideos = ['mp4', 'ogv', 'mkv'];
-          $allowedAudios = ['mp3', 'mpeg'];
+// resources/js/app-v2/modules/talent-grid.js
+// 2026 re-optimized: Vite + Inertia safe, no jQuery, idempotent boot, abortable fetch,
+// concurrency-friendly (debounce + in-flight cancellation), tolerant response parsing,
+// single WS session, sequential joins, safe re-init on Inertia navigations.
 
-          $contentType = null;
-          $extension = null;
+let _booted = false;
+let _abortFilter = null;
+let _abortLoadMore = null;
+let _filterTimer = null;
 
-          if ($mediaPath && file_exists(public_path($mediaPath))) {
-              $extension = strtolower(pathinfo($mediaPath, PATHINFO_EXTENSION));
-              $contentType = mime_content_type(public_path($mediaPath));
-          }
-      @endphp
+let _ws = null;
+let _peer = null;
+let _currentUserId = null;
 
-      @if(in_array($extension, $allowedVideos))
-          <video muted autoplay loop controls style="width: 100%;">
-              <source src="{{ asset($mediaPath) }}" type="video/{{ $extension === 'mkv' ? 'x-matroska' : ($extension === 'ogv' ? 'ogg' : 'mp4') }}">
-              Your browser does not support HTML5 video.
-          </video>
-      @elseif(in_array($extension, $allowedAudios))
-          <audio controls style="width: 100%;">
-              <source src="{{ asset($mediaPath) }}" type="audio/mpeg">
-              Your browser does not support HTML5 audio.
-          </audio>
-      @elseif(in_array($contentType, $allowedImages))
-          <a href="javascript:void(0);" class="cursor position-relative">
-              <img class="optional_video_live{{ $talent['getUserData']['id'] }}" alt="productInfo" src="{{ asset($mediaPath) }}" style="width: 100%;">
-              @php $liveCount = 0; @endphp
-              @foreach($livestream_data_get as $livestream)
-                  @if($livestream->user_id == $talent['getUserData']['id'] && $livestream->status == 1)
-                      @php $liveCount++; @endphp
-                      <div class="user_live{{ $talent['getUserData']['id'] }}" style="display: none; position: absolute; padding: 0 6px; background-color: #ef174f; border-radius: 2px; text-transform: uppercase; left:5px; top:5px; color: white; font-weight: 600;">Live</div>
-                      <video class="remote-video-stream-view{{$livestream->user_id}}" autoplay style="min-height: 16vw; width: 95%;"></video>
-                      <input type="hidden" value="{{ $livestream->user_id }}" class="live_page_userid">
-                      <input type="hidden" class="loop_stream_count" value="{{ $liveCount }}">
-                  @endif
-              @endforeach
-          </a>
-      @else
-          @php
-              $sampleImagePath = 'assets/images/star-logo.png';
-              if (!empty($talent->sampleMedia[0]->image_path) && file_exists(public_path($talent->sampleMedia[0]->image_path))) {
-                  $sampleContentType = mime_content_type(public_path($talent->sampleMedia[0]->image_path));
-                  if(in_array($sampleContentType, $allowedImages)) {
-                      $sampleImagePath = $talent->sampleMedia[0]->image_path;
-                  }
-              }
-          @endphp
-          <a href="javascript:void(0);" class="cursor">
-              <img src="{{ asset($sampleImagePath) }}" alt="productInfo" style="width: 100%;">
-          </a>
-      @endif
+function safeJSON(text) {
+  try { return JSON.parse(text); } catch { return null; }
+}
 
-      <figcaption class="bg-white p-3 border border-top-0">
-        <div class="portfolio-hover-main">
-          <div class="portfolio-hover-box">
-            <div class="portfolio-hover-content position-relative text-left">
-              <a href="{{ route('talent.productInfo', $talent->slug )}}">
-                <span class="line-height-normal font-weight-600 text-small margin-5px-bottom text-extra-dark-gray display-block pro-tit">{{ $talent->title }}</span>
-              </a>
-              <p class="text-medium-gray text-extra-small mb-0 pro-info">{{ Str::limit($talent->product_info,35) }}</p>
-              <p class="d-flex justify-content-between text-primary pt-1 mt-2 pro-pri">
-                <strong>${{ $talent->price }}</strong>
-                <a class="pro-more text-uppercase text-small" href="{{ route('talent.productInfo', $talent->slug )}}">View more <i class="fa fa-arrow-right"></i></a>
-              </p>
-              <p class="trophy-cust">
-                @for($i = 1; $i <= 5; $i++)
-                  <i class="fa fa-trophy {{ $talent->get_talent_awards_count >= $i ? 'gold' : 'grey' }}"></i>
-                @endfor
-                <span class="cmt-count">({{ $talent->get_talent_awards_count }})</span>
-                <a class="moreless-button" data-id="{{$talent->id}}" href="javascript:void(0)">Read more</a>
-                <p class="moretext{{$talent->id}}" style="display: none; margin-top: 30px; text-align: justify;">{{$talent->product_info}}</p>
-              </p>
-            </div>
-          </div>
-        </div>
-      </figcaption>
-    </figure>
-  </li>
-  @endforeach
-@endif
-   @foreach($talents as $talent)
-   <li class="design web photography grid-item wow fadeInUp last-paragraph-no-margin">                              
-      <figure>
+async function postJSON(url, body, csrf, signal) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-TOKEN': csrf,
+      'X-Requested-With': 'XMLHttpRequest',
+      'Accept': 'application/json, text/plain, */*',
+    },
+    body: JSON.stringify(body),
+    credentials: 'same-origin',
+    signal,
+  });
 
-                                 @if(!empty($talent->commercialMedia[0]->image_path))
-                                 @php 
-                                    $video = explode(".",$talent->commercialMedia[0]->image_path) 
-                                 @endphp
-                                  
-                                 @if(strtolower(end($video)) =="mp4" || strtolower(end($video)) =="ogv")
+  const rawText = await res.text();
+  const json = safeJSON(rawText);
 
-                                    <video muted autoplay loop id="my-player" poster=""  controls>
-                                       <source src="{{asset($talent->commercialMedia[0]->image_path)}}" type="video/mp4">
-                                       <source src="{{asset($talent->commercialMedia[0]->image_path)}}" type="video/oggy">
-                                       Your browser does not support
-                                       HTML5 video.
-                                    </video>
+  // backend may return JSON OR HTML OR JSON with embedded HTML
+  return json ?? { raw: rawText };
+}
 
-                                 @endif
+function getCfg() {
+  return window.FS?.talentGrid?.config || null;
+}
 
-                                 @if(strtolower(end($video)) =="mkv")
+function $(sel, root = document) {
+  return root.querySelector(sel);
+}
+function $all(sel, root = document) {
+  return Array.from(root.querySelectorAll(sel));
+}
 
-                                    <video muted autoplay loop id="my-player" poster=""  controls>
-                                       <source src="{{asset($talent->commercialMedia[0]->image_path)}}" type="video/x-matroska">
-                                       <source src="{{asset($talent->commercialMedia[0]->image_path)}}" type="video/x-matroska">
-                                       Your browser does not support
-                                       HTML5 video.
-                                    </video>
+// -----------------------------
+// Read more toggles (delegated)
+// -----------------------------
+function bindReadMore() {
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-moreless]');
+    if (!btn) return;
 
-                                 @endif
+    const id = btn.getAttribute('data-target');
+    const el = id ? document.getElementById(id) : null;
+    if (!el) return;
 
-                                 @if(strtolower(end($video)) =="mp3" || strtolower(end($video)) =="mpeg")
-                                    <video muted autoplay loop poster="{{asset('assets/images/talent-mall/audio-bg.png')}}"  controls>
-                                       <source src="{{asset($talent->commercialMedia[0]->image_path)}}" type="video/mp3">
-                                       <source src="{{asset($talent->commercialMedia[0]->image_path)}}" type="video/ogg">
-                                       Your browser does not support
-                                       HTML5 mp3.
-                                    </video>
-                                 @endif
+    const isHidden = getComputedStyle(el).display === 'none';
+    el.style.display = isHidden ? 'block' : 'none';
+    btn.textContent = isHidden ? 'Read less' : 'Read more';
+  });
+}
 
-                                 @if(strtolower(end($video)) =="png" || strtolower(end($video)) =="jpg" || strtolower(end($video)) =="jpeg")
-                                 @if(file_exists($talent->commercialMedia[0]->image_path))
-                                  
-                                    @php 
-                                        $image = $talent->commercialMedia[0]->image_path 
-                                    @endphp
-                                 @else
-                                      
-                                      @php  $image = 'assets/images/star-logo.png'; @endphp
-                                 @endif
-                                  <a href="javascript:void(0);"  class="cursor">
-                                    <img class="optional_video_live{{ $talent['getUserData']['id'] }}" alt="productInfo" src="{{ asset($image)}}"/>
-                                    @php
-                                      $count = 0; //Initialize variable
-                                    @endphp
-                                    @foreach($livestream_data_get as $livestream_data)
-                                       @if( ($livestream_data->user_id == $talent['getUserData']['id']) && ($livestream_data->status == 1))
-                                       @php
-                                         $count ++;
-                                       @endphp
-                                      
-                                       <div class="user_live{{ $talent['getUserData']['id'] }}" style="display: none; position: absolute;padding: 0px 6px;background-color: #ef174f;border-radius: 2px;text-transform: uppercase;left:5px;top:5px;color: white;font-weight: 600;">Live</div>
-                                      <video style="min-height: 16vw!important; width: 95%;" class="remote-video-stream-view{{$livestream_data->user_id}}" autoplay>
-                                      </video>
-                                      <input type="hidden" value="{{ $livestream_data->user_id }}" class="live_page_userid">
-                                       <input type="hidden" class="loop_stream_count" value="{{($count)}}" name="">
-                                       
-                                      
-                                      @endif
-                                    @endforeach
+// -----------------------------
+// Filters + Load more (fetch)
+// -----------------------------
+function getFilters() {
+  const price = $('#customRange1')?.value ?? null;
 
-                                 </a>
-                                 @endif
+  const categories = $all('[id^="checkbox"]:checked')
+    .map((el) => el.getAttribute('data-cat-id') || el.dataset.catId)
+    .filter(Boolean);
 
-                                 @elseif(!empty($talent->sampleMedia[0]->image_path))
+  const stars = $all('[id^="star-check"]:checked')
+    .map((el) => el.getAttribute('data-star') || el.dataset.star)
+    .filter(Boolean);
 
-                                 @php
-                                 $allowedMimeTypes = ['image/jpeg','image/gif','image/png','image/bmp','image/svg+xml'];
-                                 $contentType = mime_content_type($talent->sampleMedia[0]->image_path);
-                                 if(in_array($contentType, $allowedMimeTypes) && file_exists($talent->sampleMedia[0]->image_path))
-                                 {
-                                    $imagePath = $talent->sampleMedia[0]->image_path;       
-                                 } 
-                                 else 
-                                 {
-                                    $imagePath= 'assets/images/star-logo.png';       
-                                 }
-                                 @endphp
+  return { price, categories, stars };
+}
 
-                                 <div class="portfolio-img bg-extra-dark-gray position-relative text-center overflow-hidden border border-bottom-0">
-                                    <a href="javascript:void(0);"  class="cursor">
-                                      <img src="{{ asset($imagePath)}}" alt="productInfo"/>
-                                    </a>
-                                 </div>
-                                 @else 
+function setLoading(show) {
+  const loading = $('.loding');
+  if (!loading) return;
+  loading.style.display = show ? '' : 'none';
+}
 
-                                 <div class="portfolio-img bg-extra-dark-gray position-relative text-center overflow-hidden border border-bottom-0">
-                                    <a href="javascript:void(0);"  class="cursor">
-                                    <img src="{{ asset('assets/images/star-logo.png')}}" alt="logo"/>
-                                    </a>
-                                 </div>
-                                 @endif
-                                 <figcaption class="bg-white p-3 border border-top-0">
-                                    <div class="portfolio-hover-main">
-                                       <div class="portfolio-hover-box">
-                                          <div class="portfolio-hover-content position-relative text-left">
-                                             <a href="{{ route('talent.productInfo', $talent->slug )}}" >
-                                             <span  class="line-height-normal font-weight-600 text-small margin-5px-bottom text-extra-dark-gray display-block pro-tit">{{$talent->title}}
-                                             </span>
-                                             </a>
-                                             <p  class="text-medium-gray text-extra-small mb-0 pro-info">{{ Str::limit($talent->product_info,35) }}
-                                             </p>
-                                             <p class="d-flex justify-content-between text-primary pt-1 mt-2 pro-pri"><strong>${{$talent->price}}</strong>   
-                                                <a class="pro-more" href="{{ route('talent.productInfo', $talent->slug )}}" class="text-uppercase text-small">View more <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
-                                             </p>
-                                             <p class="trophy-cust">
-                                                <i class="fa fa-trophy {{ $talent->get_talent_awards_count >= 1 ? 'gold' : 'grey' }}" aria-hidden="true"></i>
-                                                <i class="fa fa-trophy {{ $talent->get_talent_awards_count >= 2 ? 'gold' : 'grey' }}" aria-hidden="true"></i>
-                                                <i class="fa fa-trophy {{ $talent->get_talent_awards_count >= 3 ? 'gold' : 'grey' }}" aria-hidden="true"></i>
-                                                <i class="fa fa-trophy {{ $talent->get_talent_awards_count >= 4 ? 'gold' : 'grey' }}" aria-hidden="true"></i>
-                                                <i class="fa fa-trophy {{ $talent->get_talent_awards_count >= 5 ? 'gold' : 'grey' }}" aria-hidden="true"></i>
-                                                <span class="cmt-count">({{$talent->get_talent_awards_count}})</span>
+function debounceFilterRun(fn, wait = 200) {
+  if (_filterTimer) window.clearTimeout(_filterTimer);
+  _filterTimer = window.setTimeout(fn, wait);
+}
 
-                                               <!--  <a class="pro-more" style="float: right;" href="javascript:void(0);" data-toggle="modal" data-target="#myModal-desc" class="text-uppercase text-small">Read more <i class="fa fa-arrow-right" aria-hidden="true"></i></a> -->
-                                               <a class="moreless-button" data-id="{{$talent->id}}" href="javascript: void(0)">Read more</a>
-                                                <p style="display: none;margin-top: 30px; text-align: justify;" class="moretext{{$talent->id}}">{{$talent->product_info}}</p>
-                                             </p>
-                                          </div>
-                                       </div>
-                                    </div>
-                                 </figcaption>
-                              </figure>
-@endforeach
-@endif
-<script>
-   $(document).ready(function() 
-   {
-       //const live_page_userid = $('#live_page_userid').val();
-      
-       // Start Live Page View Code
-         
-      const webSocketstreamview = new WebSocket("wss://futurestarr.com:3000");
+async function runFilter(cfg) {
+  const talentList = $('#talent_list');
+  const pagination = $('.pagination');
+  if (!talentList || !pagination) return;
 
-    webSocketstreamview.onmessage = (event) => {
-        handleSignallingDatastreamview(JSON.parse(event.data))
+  if (_abortFilter) _abortFilter.abort();
+  _abortFilter = new AbortController();
+
+  const { price, categories, stars } = getFilters();
+
+  const data = await postJSON(
+    cfg.routes.filter,
+    { price, categories, stars },
+    cfg.csrf,
+    _abortFilter.signal
+  ).catch(() => null);
+
+  if (!data) return;
+
+  // Keep existing backend keys
+  if (data.talnets !== undefined) talentList.innerHTML = data.talnets;
+  if (data.load_more !== undefined) pagination.innerHTML = data.load_more;
+
+  // If backend returned raw HTML, don’t crash—just ignore.
+}
+
+function bindFilters(cfg) {
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t) return;
+
+    const id = String(t.id || '');
+    if (id === 'customRange1' || id.startsWith('checkbox') || id.startsWith('star-check')) {
+      debounceFilterRun(() => runFilter(cfg).catch(() => {}), 200);
     }
+  });
+}
 
-function handleSignallingDatastreamview(data) 
-{
-    switch (data.type) 
-    {
-        case "offer":
-             // console.log(data.offer,'offer')
-            peerConnstreamview.setRemoteDescription(data.offer)
-            createAndSendAnswerstreamview()
-            break
-        case "candidate":
-             // console.log(data.candidate,'candidate')
-            peerConnstreamview.addIceCandidate(data.candidate)
+async function runLoadMore(cfg, btn) {
+  const talentList = $('#talent_list');
+  const pagination = $('.pagination');
+  if (!talentList || !pagination) return;
+
+  if (_abortLoadMore) _abortLoadMore.abort();
+  _abortLoadMore = new AbortController();
+
+  const talentId = btn?.getAttribute('id');
+  const { price, categories, stars } = getFilters();
+
+  if (btn) btn.style.display = 'none';
+  setLoading(true);
+
+  const data = await postJSON(
+    cfg.routes.loadMore,
+    { price, categories, stars, talent_id: talentId },
+    cfg.csrf,
+    _abortLoadMore.signal
+  ).catch(() => null);
+
+  setLoading(false);
+
+  // Remove old load-more buttons (backend returns fresh one)
+  $all('.show_more').forEach((el) => el.remove());
+
+  if (!data) return;
+
+  if (data.talnets !== undefined) {
+    talentList.insertAdjacentHTML('beforeend', data.talnets);
+  }
+  if (data.load_more !== undefined) {
+    pagination.innerHTML = data.load_more;
+  }
+}
+
+function bindLoadMore(cfg) {
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.show_more');
+    if (!btn) return;
+    runLoadMore(cfg, btn).catch(() => {});
+  });
+}
+
+// ---------------------------------------
+// Live previews (WebRTC viewer, 1 WS only)
+// ---------------------------------------
+function closePeer() {
+  try { _peer?.close(); } catch {}
+  _peer = null;
+}
+
+function closeWS() {
+  try { _ws?.close(); } catch {}
+  _ws = null;
+}
+
+function createPeer(videoEl, cfg) {
+  const pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: ['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302'] }
+    ]
+  });
+
+  // Modern event
+  pc.ontrack = (e) => {
+    const stream = e.streams?.[0];
+    if (!stream) return;
+    videoEl.srcObject = stream;
+
+    // optional UI hooks
+    const poster = videoEl.closest('a')?.querySelector('.fs-live-poster');
+    if (poster) poster.style.display = 'none';
+
+    const badge =
+      videoEl.closest('li')?.querySelector('.badge-danger') ||
+      videoEl.closest('li')?.querySelector('.talent-live-badge');
+    if (badge) badge.style.display = '';
+  };
+
+  // Back-compat (some older senders still trigger addstream)
+  pc.onaddstream = (e) => {
+    if (!e?.stream) return;
+    videoEl.srcObject = e.stream;
+  };
+
+  pc.onicecandidate = (e) => {
+    if (!e.candidate || !_ws || _ws.readyState !== WebSocket.OPEN) return;
+    _ws.send(JSON.stringify({ type: 'send_candidate', candidate: e.candidate, username: _currentUserId }));
+  };
+
+  return pc;
+}
+
+async function handleWSMessage(event) {
+  if (!_peer) return;
+
+  let data;
+  try { data = JSON.parse(event.data); } catch { return; }
+
+  if (data.type === 'offer' && data.offer) {
+    await _peer.setRemoteDescription(data.offer);
+    const answer = await _peer.createAnswer();
+    await _peer.setLocalDescription(answer);
+    _ws?.send(JSON.stringify({ type: 'send_answer', answer, username: _currentUserId }));
+  }
+
+  if (data.type === 'candidate' && data.candidate) {
+    try { await _peer.addIceCandidate(data.candidate); } catch {}
+  }
+}
+
+async function bootLive(cfg) {
+  const liveItems = $all('li[data-live="1"]');
+  if (!liveItems.length) return;
+
+  // Avoid duplicate WS sessions across Inertia navigations
+  if (_ws && (_ws.readyState === WebSocket.OPEN || _ws.readyState === WebSocket.CONNECTING)) return;
+
+  _ws = new WebSocket(cfg.wsUrl);
+
+  _ws.addEventListener('message', (event) => {
+    handleWSMessage(event).catch(() => {});
+  });
+
+  _ws.addEventListener('close', () => {
+    closePeer();
+    _ws = null;
+  });
+
+  _ws.addEventListener('open', async () => {
+    // sequential joins (server expects one username at a time)
+    for (const item of liveItems) {
+      const videoEl = item.querySelector('video.fs-remote-video');
+      const userId = item.getAttribute('data-user-id');
+
+      if (!videoEl || !userId) continue;
+
+      _currentUserId = userId;
+
+      // ensure correct visibility
+      const poster = item.querySelector('.fs-live-poster');
+      if (poster) poster.style.display = '';
+      const badge =
+        item.querySelector('.badge-danger') ||
+        item.querySelector('.talent-live-badge');
+      if (badge) badge.style.display = 'none';
+
+      closePeer();
+      _peer = createPeer(videoEl, cfg);
+
+      _ws.send(JSON.stringify({ type: 'join_call', username: _currentUserId }));
+
+      // small spacing avoids bursts
+      await new Promise((r) => setTimeout(r, 150));
     }
+  });
 }
 
-function createAndSendAnswerstreamview () 
-{
-    peerConnstreamview.createAnswer((answer) => {
-        peerConnstreamview.setLocalDescription(answer)
-        sendDatastreamview({
-            type: "send_answer",
-            answer: answer
-        })
-    }, error => {
-        console.log(error)
-    })
+// ---------------------------------------
+// Public init (idempotent)
+// ---------------------------------------
+export function initTalentGrid() {
+  const cfg = getCfg();
+  if (!cfg) return;
+
+  // Allow re-init on Inertia navigations, but prevent double event listeners.
+  if (_booted) return;
+  _booted = true;
+
+  bindReadMore();
+  bindFilters(cfg);
+  bindLoadMore(cfg);
+
+  // Live streams boot only if live items exist.
+  bootLive(cfg).catch(() => {});
 }
 
-function sendDatastreamview(data) 
-{
-     data.username = username;
-    webSocketstreamview.send(JSON.stringify(data));
+// Optional: allow manual teardown if you wire it to Inertia events
+export function destroyTalentGrid() {
+  if (_abortFilter) _abortFilter.abort();
+  if (_abortLoadMore) _abortLoadMore.abort();
+  _abortFilter = null;
+  _abortLoadMore = null;
+
+  closePeer();
+  closeWS();
+
+  _booted = false;
 }
-
-
-let localStreamstreamview
-let peerConnstreamview
-
-function joinCallstreamview() 
-{
-    var live_page_userid_new = $(".live_page_userid");
-
-       console.log($(live_page_userid_new[0]).val(),'new data');
-        //var arrayids = [];
-      for(var i = 0; i < live_page_userid_new.length; i++) 
-         {
-            var ids = $(live_page_userid_new[i]).val();
-
-              // var obj = {};
-              // obj.username = ids
-              // arrayids.push(obj);
-
-            $(".optional_video_live"+ids).hide();
-            $(".user_live"+ids).show();
-           
-            console.log(ids,'get ids username');
-            username = ids;
-         }
-    // console.log(arrayids,"username get")
-
-    let configuration = {
-            iceServers: [
-                {
-                    "urls": ["stun:stun.l.google.com:19302", 
-                    "stun:stun1.l.google.com:19302", 
-                    "stun:stun2.l.google.com:19302"]
-                }
-            ]
-        }
-    peerConnstreamview = new RTCPeerConnection(configuration)
-    //peerConn.addStream(localStream)
-
-    peerConnstreamview.onaddstream = (e) => {
-                
-                for(var i = 0; i < live_page_userid_new.length; i++) 
-                {
-                  var remoteStream = e.stream;
-                  const videoEle = $('.remote-video-stream-view'+username)[i];
-                  videoEle.srcObject = remoteStream;
-                }
-               console.log(remoteStream,"remote Stream set");
-              // document.getElementById("remote-video-stream-view").srcObject = e.stream
-                
-               
-         };
-
-    peerConnstreamview.onicecandidate = ((e) => {
-            if (e.candidate == null)
-                return
-            
-            sendDatastreamview({
-                type: "send_candidate",
-                candidate: e.candidate
-            })
-        })
-
-        sendDatastreamview({ type: "join_call" })
-
-         peerConnstreamview.canTrickleIceCandidates = () => {
-            console.log('connected stream');
-        }
-}
-          
- setTimeout(joinCallstreamview, 3000);
-      // End Live Page View code
-
-
-     $('#customRange1, [id^="checkbox"], [id^="star-check"]').change(function(){ 
-      console.log('Yes check checkbox Set');
-      var hasClass = $("#talent_list").hasClass('talent_list');
-      if(hasClass) 
-      {
-         $("#talent_list").removeClass('talent_list');
-      }
-      var getid = $(this).data('cat-id');
-      var hasClass = $('#list-checkbox'+getid).hasClass('custom-active-talent-li');
-      if(hasClass == true) 
-      {
-          $('#list-checkbox'+getid).removeClass('custom-active-talent-li');
-      }
-      var price = $("#customRange1").val();
-      $("#priceValue").text(price);
-      var category = [];
-   
-      $('[id^="checkbox"]:checked').each(function() 
-      {
-            category.push($(this).data('cat-id'));
-            $('#list-checkbox'+$(this).data('cat-id')).addClass('custom-active-talent-li');
-      }); 
-      var star = [];
-        $('[id^="star-check"]:checked').each(function() 
-        {
-            star.push($(this).data('star'));
-        }); 
-      var selected_values = category;
-      var star_values = star;
-      var url = "{!! route('talent.show') !!}";
-      $.ajax({
-              type: "post",
-              url: url,
-              data: {
-                    "_token": "{{ csrf_token() }}",
-                    "price":price,  
-                    "categories" : selected_values,
-                    "stars" : star_values 
-              },
-              success: function(response){
-                 console.log('talent response', response);
-                 if(response) {
-                   
-                   if(response.customClass == true) {
-                     var addClass = 'talent_list';
-                     console.log('blank checked');
-                   } else {
-                     var addClass = '';
-                     // $('input:checkbox').removeAttr('checked');
-                   
-                   }
-                   $("#talent_list").html(response.talnets).fadeIn(2000).addClass(addClass);
-                   $("#talent_list").addClass(response.customClass);
-                   $(".pagination").html(response.load_more);
-
-                 }
-              },
-              error: function(data){
-                  
-              }
-          });
-     });
-   });
-
-   $(function()
-   {
-
-      $('.moreless-button').click(function() 
-         {
-            var moreless_id = $(this).data('id');
-            console.log(moreless_id,"test");
-           $('.moretext'+moreless_id).slideToggle();
-           if ($('.moreless-button').text() == "Read more") 
-           {
-             $(this).text("Read less")
-           } 
-           else 
-           {
-             $(this).text("Read more")
-           }
-         });
-
-      $(document).on('click', '.show_more', function() {
-            var talent_id = $(this).attr('id');
-            var price = $("#customRange1").val();
-            var category = [];
-            $('[id^="checkbox"]:checked').each(function() {
-                  category.push($(this).data('cat-id'));
-                  $('#list-checkbox'+$(this).data('cat-id')).addClass('custom-active-talent-li');
-            }); 
-            var star = [];
-            $('[id^="star-check"]:checked').each(function() {
-               star.push($(this).data('star'));
-            }); 
-            var url = '{!! route('show.more.talent') !!}';
-            $('.show_more').hide();
-            $('.loding').show();
-
-            $.ajax({
-                  type: "post",
-                  url: url,
-                  data: {
-                     "_token" : "{{ csrf_token() }}",
-                     "price" : price,  
-                     "categories" : category,
-                     "stars" : star,
-                     'talent_id' : talent_id 
-                  },
-                  success: function(response) 
-                  {
-                      $('.loding').remove();
-                      $(".show_more").remove();
-                      if(response.customClass == true) 
-                      {
-                        var addClass = 'talent_list';
-                      } 
-                      else 
-                      {
-                        var addClass = '';
-                      }
-                      $("#talent_list").append(response.talnets);
-                      $(".pagination").html(response.load_more);
-                  }, 
-                  error: function(error) 
-                  {
-
-                  }
-            });
-      });
-   });
-</script>
-

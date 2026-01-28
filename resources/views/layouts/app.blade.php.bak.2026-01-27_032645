@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+
+        <title inertia>{{ config('app.name', 'FutureStarr') }}</title>
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Overpass:wght@100..900&display=swap" rel="stylesheet">
+
+        @routes
+
+        {{-- Core app assets (always loaded) --}}
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+        {{-- Only load a specific Inertia page component when $page is available --}}
+        @isset($page)
+            @vite("resources/js/Pages/{$page['component']}.vue")
+        @endisset
+
+        @inertiaHead
+    </head>
+    <body class="font-sans antialiased">
+        {{-- If this is an Inertia request, @inertia will render the SPA root --}}
+        @inertia
+
+        {{-- Fallback for plain Blade views that extend this layout --}}
+        @yield('content')
+    </body>
+</html>

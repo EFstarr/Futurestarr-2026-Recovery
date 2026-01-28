@@ -1,0 +1,8 @@
+public function hosts()
+{
+    return [
+        '^(.+\.)?futurestarr\.com$',
+        '^66\.42\.108\.217$', // optional if IP hits are expected
+    ];
+}
+

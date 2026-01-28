@@ -1,183 +1,280 @@
-@extends('layouts.talent') @section('content')
-<ngx-loading [show]="loading" [config]="{ backdropBorderRadius: '14px' }"></ngx-loading>
-<div id="main-header">
-   <app-header></app-header>
-</div>
-<div>
-   <img class="star-search-banner" src="{{asset('assets/images/talent-mall/chekout-bg.jpg')}}" style="height:325px;" />
-</div>
-<style type="text/css">
- .custom-cart {
-    background: url('../cart/empty-cart.png') no-repeat center;height: 500px;text-align: center;padding: 10px;}.cart-sec{padding:20px;border:1px solid #ccc;margin:20px 0}.credit-sec{display:flex;justify-content:space-between;border-bottom:1px solid #ccc;margin:0 0 20px}.payment-btn-sec button{border-color:#ff503f;background:#ff503f}.payment-btn-sec button{border-color:#ff503f;background:#ff503f;font-size:16px}.payment-btn-sec{margin:0 0 40px}.img-cards.paypal img{width:100px}.side-payment img{width:110px;border-radius:5px}.side-payment{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;border-bottom:1px solid #ccc;padding-bottom:20px;margin-right:0}.side-payment.total{float:right}
-	
-	button.btn-continue {
-    font-size: 12px;
-    text-transform: uppercase;
-    background: #ff503f;
-    border: 1px solid #ff503f;
-    padding: 5px 20px;
-    color: #fff;
-    border-radius: 5px;
-}
-button.btn-cancel {
-	text-transform: uppercase;
-	font-size: 12px;
-    background: #fff;
-    border: 1px solid #b7b7b7;
-    padding: 5px 20px;
-    color: #333333;
-    border-radius: 5px;
-}
-button.btn-cancel:hover {
-	color:#fff;
-    background: #ff503f;
-    border: 1px solid #ff503f;
-}
+{{-- 2026-optimized: Update Card (Blade)
+     Fixes / upgrades:
+     - Removes Angular-only tags (<ngx-loading>, <app-header>) from Blade; uses Blade-friendly hooks
+     - Moves CSS into @push('styles'); cleans and namespaces selectors
+     - Fixes validation selector bug (.required was on label only); now uses required inputs + robust checks
+     - Avoids wiping all text inputs ($form.find('input[type=text]').empty()) which breaks submit
+     - Removes irrelevant sellers/talentId logic (belongs to cart checkout, not update-card)
+     - Adds basic input constraints (autocomplete hints, inputmode/pattern)
+     - Prevents double-submit + shows loading state
+     - Keeps Stripe.js v2 tokenization flow for minimal backend impact (recommended upgrade: Elements/SetupIntents)
+--}}
 
+@extends('layouts.talent')
 
-.modal-footer {
-    border-top: 2px solid #e2e2e2;
-}
-.modal-body p {
-    font-size: 24px!important;
-    max-width: 500px;
-    margin: 0 auto 30px;
-}
-.modal-dialog {
-    max-width: 650px;
-}
+@section('title', 'Future Starr | Update Card')
+
+@section('content')
+
+@push('styles')
+<style>
+  .fs-card-hero img{ width:100%; height:325px; object-fit:cover; display:block; }
+  .fs-cart-sec{ padding:20px; border:1px solid #ccc; margin:20px 0; background:#fff; }
+  .fs-credit-sec{ display:flex; justify-content:space-between; border-bottom:1px solid #ccc; margin:0 0 20px; padding-bottom:12px; }
+  .fs-card-panel{ max-width: 520px; }
+
+  .fs-btn{ font-size:14px; }
+  .fs-btn-primary{ background:#ff503f; border-color:#ff503f; color:#fff; }
+  .fs-btn-outline{ background:#fff; border:1px solid #b7b7b7; color:#333; }
+  .fs-btn-outline:hover{ background:#ff503f; border-color:#ff503f; color:#fff; }
+
+  .fs-hidden{ display:none; }
+
+  .fs-form-error{ display:none; margin-top:10px; }
+  .fs-form-error.is-open{ display:block; }
+
+  .fs-loading{ opacity: .7; pointer-events:none; }
 </style>
+@endpush
+
+<div class="fs-card-hero">
+  <img
+    class="star-search-banner"
+    src="{{ asset('assets/images/talent-mall/chekout-bg.jpg') }}"
+    alt="Checkout background"
+    loading="lazy"
+    decoding="async"
+  />
+</div>
+
 <section class="buyer-con-section">
-   <div class="container">
-   <div class="row">
+  <div class="container">
+    <div class="row">
       <div class="col-md-12 col-sm-12 col-xs-12">
-         <h1>Update Card</h1>
-         <div class="cart-sec">
-            <div class="row">
-               <div class="col-md-6 col-sm-6 col-xs-12">
-                  <div class="card-body inner" id="update_card_form" style="display:none">
-                     <form role="form" action="{{route('update.card.post')}}" method="post" class="require-validation" data-cc-on-file="false" data-stripe-publishable-key="{{ env('STRIPE_KEY_PK_LIVE') }}"  id="payment-form">
-                        @csrf
-                        <div class='form-row row'>
-                           <div class='col-xs-12 form-group cvc'>
-                              <label class='control-label required'>Card Number</label>
-                              <input autocomplete='off' class='form-control card-number' name="card_number" maxlength="16" size='20' type='text' placeholder='1234 1234 1234 1234' aria-label="Credit or debit card number">               
-                           </div>
-                        </div>
-                        <div class='form-row row'>
-                           <div class='col-xs-12 col-md-4 form-group cvc'>
-                              <label class='control-label required'>CVC</label> 
-                              <input autocomplete='off'  class='form-control card-cvc' maxlength="3" placeholder='ex. 311' size='4' type='text'>
-                           </div>
-                           <div class='col-xs-12 col-md-4 form-group expiration'>
-                              <label class='control-label required'>Expiration Month</label>
-                              <input class='form-control card-expiry-month' placeholder='MM' size='2'  type='text'>
-                           </div>
-                           <div class='col-xs-12 col-md-4 form-group expiration'>
-                              <label class='control-label required'>Expiration Year</label> <input class='form-control card-expiry-year' placeholder='YY' maxlength="2" size='2' type='text'>
-                           </div>
-                        </div>
-                        <div class="row">
-                           <div class="col-xs-12">
-                              <button class="btn btn-primary btn-md btn-block" type="submit" data-toggle="modal" data-target="#myModal1">Update Card</button>
-                              <button class="btn btn-primary btn-md btn-block mt-0" id="cancel" type="reset">Cancel</button>
-                           </div>
-                        </div>
-                     </form>
+        <h1>Update Card</h1>
+
+        <div class="fs-cart-sec">
+          <div class="row">
+            <div class="col-md-6 col-sm-6 col-xs-12 fs-card-panel">
+
+              {{-- UPDATE FORM --}}
+              <div class="card-body inner fs-hidden" id="update_card_form">
+                <form
+                  role="form"
+                  action="{{ route('update.card.post') }}"
+                  method="post"
+                  class="require-validation"
+                  data-cc-on-file="false"
+                  data-stripe-publishable-key="{{ env('STRIPE_KEY_PK_LIVE') }}"
+                  id="stripe-update-card-form"
+                >
+                  @csrf
+
+                  <div class="form-row row">
+                    <div class="col-xs-12 form-group">
+                      <label class="control-label" for="card_number">Card Number</label>
+                      <input
+                        id="card_number"
+                        name="card_number"
+                        autocomplete="cc-number"
+                        class="form-control card-number"
+                        inputmode="numeric"
+                        pattern="[0-9 ]*"
+                        maxlength="19"
+                        type="text"
+                        placeholder="1234 1234 1234 1234"
+                        aria-label="Credit or debit card number"
+                        required
+                      >
+                    </div>
                   </div>
-                  <div class="card-body inner" id="view_card">
-                     <div class='form-row row'>
-                        <div class='col-xs-12 form-group cvc'>
-                           <label class='control-label required'>Card Number</label>
-                           <input disabled class='form-control card-number' name="" maxlength="16" size='20' type='text' placeholder="**** **** **** {{($last4)? $last4: '****'}}" aria-label="Credit or debit card number">               
-                        </div>
-                     </div>
-                     @if($last4)
-                     <div class="row">
-                           <div class="col-xs-12">
-                              <button class="btn btn-primary btn-md btn-block" type="button" id="update_card">Update Card</button>
-                           </div>
-                     </div>
-                     @endif
+
+                  <div class="form-row row">
+                    <div class="col-xs-12 col-md-4 form-group">
+                      <label class="control-label" for="card_cvc">CVC</label>
+                      <input
+                        id="card_cvc"
+                        autocomplete="cc-csc"
+                        class="form-control card-cvc"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        maxlength="4"
+                        placeholder="ex. 311"
+                        type="text"
+                        required
+                      >
+                    </div>
+
+                    <div class="col-xs-12 col-md-4 form-group">
+                      <label class="control-label" for="card_exp_month">Expiration Month</label>
+                      <input
+                        id="card_exp_month"
+                        class="form-control card-expiry-month"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        maxlength="2"
+                        placeholder="MM"
+                        type="text"
+                        required
+                      >
+                    </div>
+
+                    <div class="col-xs-12 col-md-4 form-group">
+                      <label class="control-label" for="card_exp_year">Expiration Year</label>
+                      <input
+                        id="card_exp_year"
+                        class="form-control card-expiry-year"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        maxlength="2"
+                        placeholder="YY"
+                        type="text"
+                        required
+                      >
+                    </div>
                   </div>
-               </div>
-         </div>
+
+                  <div class="fs-form-error alert alert-danger" id="fs-form-error">
+                    Please correct the highlighted fields and try again.
+                  </div>
+
+                  <div class="row">
+                    <div class="col-xs-12">
+                      <button class="btn btn-md btn-block fs-btn fs-btn-primary" type="submit" id="btn_update_card">
+                        Update Card
+                      </button>
+                      <button class="btn btn-md btn-block fs-btn fs-btn-outline" id="cancel" type="button">
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+
+              {{-- VIEW MODE --}}
+              <div class="card-body inner" id="view_card">
+                <div class="form-row row">
+                  <div class="col-xs-12 form-group">
+                    <label class="control-label">Card Number</label>
+                    <input
+                      disabled
+                      class="form-control"
+                      type="text"
+                      value="**** **** **** {{ $last4 ? $last4 : '****' }}"
+                      aria-label="Saved card last four"
+                    >
+                  </div>
+                </div>
+
+                @if(!empty($last4))
+                  <div class="row">
+                    <div class="col-xs-12">
+                      <button class="btn btn-primary btn-md btn-block fs-btn fs-btn-primary" type="button" id="update_card">
+                        Update Card
+                      </button>
+                    </div>
+                  </div>
+                @endif
+              </div>
+
+            </div>
+          </div>
+        </div>
+
       </div>
-   </div>
+    </div>
+  </div>
 </section>
 
 @endsection
+
 @section('javascript')
+<script>
+  (function($){
+    const $view = $('#view_card');
+    const $formWrap = $('#update_card_form');
+    const $form = $('#stripe-update-card-form');
+    const $error = $('#fs-form-error');
+    const $submitBtn = $('#btn_update_card');
 
+    function showForm(show){
+      if(show){
+        $view.hide();
+        $formWrap.show();
+      } else {
+        $formWrap.hide();
+        $view.show();
+        $error.removeClass('is-open');
+        $form.get(0)?.reset();
+        $submitBtn.prop('disabled', false);
+        $form.removeClass('fs-loading');
+      }
+    }
 
-<script type="text/javascript">
+    $(function(){
+      $('#update_card').on('click', function(){ showForm(true); });
+      $('#cancel').on('click', function(){ showForm(false); });
 
-   $(function() {
-      $('#update_card').on('click', function(e) {
-         $("#view_card").hide();
-         $("#update_card_form").show();
+      // Stripe v2 tokenization submit handler (minimal-change approach)
+      $form.on('submit', function(e){
+        e.preventDefault();
+        $error.removeClass('is-open');
+
+        // Basic validation
+        const cardNumber = ($('.card-number').val() || '').trim();
+        const cvc = ($('.card-cvc').val() || '').trim();
+        const expMonth = ($('.card-expiry-month').val() || '').trim();
+        const expYear = ($('.card-expiry-year').val() || '').trim();
+
+        let valid = true;
+
+        // very light checks (server/Stripe will still validate)
+        if(cardNumber.length < 12) valid = false;
+        if(cvc.length < 3) valid = false;
+        if(expMonth.length < 1 || Number(expMonth) < 1 || Number(expMonth) > 12) valid = false;
+        if(expYear.length < 2) valid = false;
+
+        if(!valid){
+          $error.addClass('is-open');
+          return;
+        }
+
+        if(typeof Stripe === 'undefined'){
+          toastr.error('Stripe is not loaded.');
+          return;
+        }
+
+        // Lock UI to prevent double submit
+        $submitBtn.prop('disabled', true);
+        $form.addClass('fs-loading');
+
+        Stripe.setPublishableKey($form.data('stripe-publishable-key'));
+
+        Stripe.createToken({
+          number: cardNumber,
+          cvc: cvc,
+          exp_month: expMonth,
+          exp_year: expYear
+        }, function(status, response){
+          if(response.error){
+            toastr.error(response.error.message);
+            $submitBtn.prop('disabled', false);
+            $form.removeClass('fs-loading');
+            return;
+          }
+
+          // Add token to form and submit normally to your backend route
+          const token = response.id;
+
+          // Ensure we don't stack multiple hidden inputs
+          $form.find('input[name="stripeToken"]').remove();
+          $form.append("<input type='hidden' name='stripeToken' value='" + token + "'/>");
+
+          $form.get(0).submit();
+        });
       });
-      $('#cancel').on('click', function(e) {
-         $("#view_card").show();
-         $("#update_card_form").hide();
-      });
-     var $form   = $(".require-validation");
-     $('form.require-validation').bind('submit', function(e) {
-       var $form         = $(".require-validation"),
-           inputSelector = ['input[type=email]', 'input[type=password]',
-                            'input[type=text]', 'input[type=file]',
-                            'textarea'].join(', '),
-           $inputs       = $form.find('.required').find(inputSelector),
-           $errorMessage = $form.find('div.error'),
-           valid         = true;
-           $errorMessage.addClass('hide');
-           $('.has-error').removeClass('has-error');
-       $inputs.each(function(i, el) {
-         var $input = $(el);
-         if ($input.val() === '') {
-           $input.parent().addClass('has-error');
-           $errorMessage.removeClass('hide');
-           e.preventDefault();
-         }
-       });
-       if (!$form.data('cc-on-file')) {
-         e.preventDefault();
-         Stripe.setPublishableKey($form.data('stripe-publishable-key'));
-         Stripe.createToken({
-           number: $('.card-number').val(),
-           cvc: $('.card-cvc').val(),
-           exp_month: $('.card-expiry-month').val(),
-           exp_year: $('.card-expiry-year').val()
-         }, stripeResponseHandler);
-       }
-     });
-     function stripeResponseHandler(status, response) {
-   
-           if (response.error) {
-              toastr.error(response.error.message);
-           } else {
-               // $("#myModal").modal('hide');
-                var sellers = [];
-                $('[id^="sub_total"]').each(function() {
-                     sellers.push($(this).data('seller-id')+'-'+$(this).data('sub-total'));
-                }); 
-                var talentId = [];
-                $('[id^="talent_id"]').each(function() {
-                     talentId.push($(this).data('talent-id'));
-                });
-               // token contains id, last4, and card type
-              // alert(talentId);
-               var token = response['id'];
-               var totalAmount = 0;
-               // insert the token into the form so it gets submitted to the server
-               $form.find('input[type=text]').empty();
-               $form.append("<input type='hidden' name='stripeToken' value='" + token + "'/>");
-               $form.append("<input type='hidden' name='sellers' value='" + sellers + "'/>");
-               $form.append("<input type='hidden' name='talent_id' value='" + talentId + "'/>");
-               $form.get(0).submit();
-           }
-       }
-   });
+
+    });
+  })(jQuery);
 </script>
 @stop
-

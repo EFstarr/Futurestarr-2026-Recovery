@@ -1,0 +1,77 @@
+/* Preview grid */
+#fsGallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.fs-preview {
+  position: relative;
+}
+
+.fs-preview video {
+  width: 194px;
+  border: none;
+}
+
+.fs-preview img.pip {
+  height: 175px;
+  width: 188px;
+  object-fit: cover;
+}
+
+.fs-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: rgba(255,255,255,0.9);
+  border: 0;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+
+.fs-file {
+  width: 194px;
+  min-height: 80px;
+  padding: 10px;
+  border: 1px solid #ddd;
+  background: #fff;
+  border-radius: 4px;
+}
+
+.fs-file-name {
+  font-size: 13px;
+  word-break: break-word;
+}
+
+/* Modal overlays (kept compatible with your existing markup) */
+.error-pop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.56);
+  z-index: 999;
+}
+
+.error-pop .error-pop-inner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 120px auto 0;
+  background: #fff;
+  width: min(600px, 92vw);
+  box-shadow: 0 0 6px 2px #555;
+  border-radius: 3px;
+}
+
+.error-pop .close-error-pop-btn {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+

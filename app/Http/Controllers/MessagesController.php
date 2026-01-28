@@ -1,2 +1,18 @@
 <?php
-// Moved by BLOT → /home/forge/staging2.futurestarr.com/app/Http/Controllers/Legacy/20250615_110105_MessagesController.php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+
+class MessagesController extends Controller
+{
+    public function __call($name, $arguments)
+    {
+        return response("Placeholder controller: MessagesController@{$name}", 200);
+    }
+
+    public function index(Request $request)
+    {
+        return response("Placeholder route: MessagesController@index", 200);
+    }
+}

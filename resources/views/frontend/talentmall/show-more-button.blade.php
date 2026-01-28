@@ -1,12 +1,26 @@
- 
- @if(count($totalCount) > 9)
-      
-      @php
-          $index = count($talents) - 1;
-      @endphp
+@if(count($totalCount) > count($talents))
+    @php
+        $lastId = $talents->last()->id ?? null;
+    @endphp
 
-	  <a href="javascript:void(0);" id="{{ $talents[$index]->id }}" class="show_more btn btn-success text-center" title="Load more posts" data-category="">Show more</a>
-	  <span class="loding btn btn-success text-center" style="display: none;">
-	       <span class="loding_txt">Loading...</span>
-	  </span>
- @endif
+    @if($lastId)
+        <div class="pagination-row text-center mt-4">
+            <a
+                href="javascript:void(0);"
+                class="btn btn-success"
+                data-action="load-more"
+                data-last-id="{{ $lastId }}"
+            >
+                Show more
+            </a>
+
+            <span
+                class="btn btn-success"
+                data-loading
+                hidden
+            >
+                <span class="loding_txt">Loading…</span>
+            </span>
+        </div>
+    @endif
+@endif
