@@ -84,3 +84,6 @@ storage/telescope
 
 # Laravel Horizon
 storage/horizon
+# Runtime
+/storage/logs/
+/storage/framework/
